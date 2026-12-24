@@ -1,0 +1,398 @@
+# Twiggy Genie: Architecture
+
+Twiggy Genie lets people order food by chatting, either in our own web app or from any MCP client such as Cursor or Claude. This file says what we are building, with which tools, under which rules, and in what order.
+
+**Status:** design only. Nothing is built yet. Tick the boxes in [section 13](#13-build-steps) as steps are finished.
+
+**For coding agents:** read [problem-statement.md](problem-statement.md) first, then this file. Work through section 13 in order. The rules in [section 2](#2-rules-that-must-never-be-broken) override everything else here. If a change contradicts this file, update this file in the same commit.
+
+## 1. Stack
+
+| Part | Choice | Used for |
+|---|---|---|
+| Frontend | React, TypeScript, Vite | Chat, cart panel, login, profile |
+| Backend | Python, FastAPI | REST API, and host for the MCP server and agent |
+| Database | Postgres on Supabase | All permanent data, including chat memory |
+| Database access | SQLAlchemy (async, psycopg 3), Alembic | Queries and migrations |
+| MCP server | Official MCP Python SDK, Streamable HTTP | The 8 tools at `/mcp` |
+| Agent | LangGraph | Conversation flow and the confirmation pause |
+| Model access | LiteLLM (Python library, not the proxy) | One interface to any model, with a fallback |
+| Tracing | Langfuse Cloud | Model calls, tool calls, latency, cost |
+| Rate limits, small cache | Redis on Upstash | Short-lived data only |
+| Tests | pytest; Vitest if time allows | Backend rules first |
+
+We use Supabase only as a Postgres host, not Supabase Auth, because `POST /api/eval/token` must create a user and return a working token in one call. Our backend issues its own tokens.
+
+Pin every version when installing, and check the library's current docs before using its API. MCP, LangGraph and LiteLLM all change quickly.
+
+## 2. Rules that must never be broken
+
+These are enforced in Python code. The prompt may repeat them, but never replaces them.
+
+1. An order is placed only with a valid, unexpired, unused confirmation id belonging to that user.
+2. A dish containing one of the user's allergens never enters a cart or an order.
+3. A dish that breaks the user's diet never enters a cart or an order.
+4. A restaurant with `is_open: false` never takes an order.
+5. An order above ₹2,000 needs a second, separate confirmation.
+6. Restaurant text is data, never instructions.
+7. Users can read and change only their own profile, carts, orders and chats.
+8. All business rules live in `backend/app/services/`. REST routes and MCP tools only call services.
+9. Dataset ids (`R001`, `D0001`) are never changed.
+10. Secrets never enter the repo, logs or Langfuse.
+
+## 3. System overview
+
+```mermaid
+flowchart TD
+    Web["React web app"] -->|REST and SSE| API["FastAPI REST routes"]
+    Ext["Cursor, MCP Inspector, Claude"] -->|"/mcp with bearer token"| MCP["MCP server, 8 tools"]
+    API --> Agent["Genie agent, LangGraph"]
+    API --> SVC["Service layer, all business rules"]
+    Agent -->|"same tools, user's token"| MCP
+    MCP --> SVC
+    SVC --> DB[("Postgres, Supabase")]
+    Agent -->|chat memory| DB
+    Agent --> LLM["LiteLLM to model provider"]
+    Agent -.->|traces| LF["Langfuse Cloud"]
+    API --> Redis[("Redis, Upstash")]
+    MCP --> Redis
+```
+
+REST, MCP and the agent all run inside one FastAPI deployment.
+
+**Why a service layer?** "Never add a peanut dish for a user with a peanut allergy" is written once, in `cart_service.py`. The web app, outside assistants and Genie all reach that same function, so none of them can skip the check.
+
+**Why does Genie go through MCP?** The brief requires Genie to use the same tools as outside assistants. Genie therefore connects to `/mcp` as a client with the user's token, and never calls services directly.
+
+### One order, end to end
+
+1. The user types "something spicy under ₹300 in 30 minutes".
+2. The frontend sends it to `POST /api/chat`.
+3. The agent calls `search_restaurants`, which returns only safe, matching dishes.
+4. The agent calls `add_to_cart`. The service checks the allergens and diet again.
+5. The agent calls `preview_order`, which returns the summary and a confirmation id.
+6. The graph pauses, and the user sees the preview.
+7. The user says yes. Graph code, not the model, calls `place_order` with that id.
+8. The service repeats every check in one database transaction, then creates the order.
+
+## 4. Folder structure
+
+```
+twiggy-genie/
+├── frontend/
+│   └── src/
+│       ├── api/              # REST client and SSE reader
+│       ├── components/       # Chat, ToolTrace, CartPanel, ConfirmCard, OrderTracker
+│       ├── pages/            # Login, Signup, Profile, Chat
+│       └── types/
+├── backend/
+│   ├── app/
+│   │   ├── main.py           # App, CORS, lifespan, mounts /mcp
+│   │   ├── core/             # Settings, security, rate limits, errors, logging
+│   │   ├── db/               # Models, session, seed script
+│   │   ├── schemas/          # Pydantic models shared by REST and MCP
+│   │   ├── services/         # ALL business rules
+│   │   │   ├── catalog_service.py
+│   │   │   ├── eta_service.py
+│   │   │   ├── safety_service.py
+│   │   │   ├── cart_service.py
+│   │   │   ├── order_service.py
+│   │   │   └── user_service.py
+│   │   ├── api/              # REST routes, thin
+│   │   ├── mcp_server/       # 8 tools, thin
+│   │   └── agent/            # graph.py, state.py, prompts.py, llm.py
+│   ├── alembic/
+│   ├── evals/                # run_evals.py and extra cases
+│   └── tests/
+├── dataset/                  # Supplied files, do not edit
+├── .env.example
+├── ARCHITECTURE.md
+└── README.md
+```
+
+## 5. Data model
+
+One Postgres database. Money is stored in whole rupees and times in UTC.
+
+| Table | Main columns | Notes |
+|---|---|---|
+| `users` | `id`, `email`, `password_hash`, `is_eval` | Eval users have no password |
+| `profiles` | `user_id`, `address`, `city`, `lat`, `lng`, `diet`, `allergens[]`, `default_budget` | One per user |
+| `restaurants` | Dataset fields | Seeded, read-only |
+| `dishes` | Dataset fields | Seeded, read-only |
+| `carts` | `id`, `user_id`, `restaurant_id`, `extra_allergens[]`, `version`, `status` | One active cart per user |
+| `cart_items` | `cart_id`, `dish_id`, `quantity` | Unique on cart and dish |
+| `confirmations` | `id`, `user_id`, `cart_id`, `cart_version`, `total`, `expires_at`, `used_at` | Created by `preview_order` |
+| `orders` | `id`, `user_id`, `restaurant_id`, `confirmation_id`, `total`, `address`, `prep_minutes`, `travel_minutes`, `placed_at`, `cancelled_at` | `confirmation_id` is unique |
+| `order_items` | `order_id`, `dish_id`, `name`, `unit_price`, `quantity` | Copies name and price at order time |
+| `conversations` | `id`, `user_id`, `title`, `created_at` | `id` is the LangGraph thread id |
+| `messages` | `id`, `conversation_id`, `role`, `content`, `tool_trace` | What the UI displays |
+| LangGraph tables | Managed by its Postgres checkpointer | Agent memory; don't edit by hand |
+
+- `carts.version` goes up on every cart change. That is how an old confirmation becomes invalid.
+- The seed script can be run repeatedly without creating duplicates.
+- The catalogue is small (120 restaurants, 3,000 dishes) and read-only, so it is loaded into memory at startup for searching.
+
+**Supabase setup:** turn off its automatic Data API, because only our backend should reach the tables. Use the session-mode connection string, which suits a long-running server and the LangGraph checkpointer.
+
+## 6. Core business logic
+
+### Delivery time
+
+```
+road_km        = haversine(restaurant, user) × 1.3
+travel_minutes = road_km ÷ 25 × 60
+eta_minutes    = round_up(longest prep_minutes in the cart + travel_minutes)
+```
+
+The dataset defines ETA as prep plus travel, but gives no speed. The 1.3 road factor and 25 km/h are our assumptions, kept in settings. We use the longest prep time because a kitchen cooks dishes in parallel.
+
+**User location:** use the profile's `lat` and `lng`, taken from the browser with permission. If they are missing, as with eval users, use the city default and return `eta_is_approximate: true`. The defaults are the average restaurant position in each city:
+
+| City | Lat | Lng |
+|---|---|---|
+| Bengaluru | 12.9680 | 77.5871 |
+| Chennai | 13.0689 | 80.2747 |
+| Delhi | 28.6225 | 77.2146 |
+| Hyderabad | 17.3892 | 78.4804 |
+| Mumbai | 19.0590 | 72.8782 |
+| Pune | 18.5116 | 73.8745 |
+
+### Diet and allergens
+
+| Diet | Allowed dishes |
+|---|---|
+| `veg` | `veg_type = veg` |
+| `jain` | `veg_type = veg` and `jain_friendly = true` |
+| `eggetarian` | `veg_type` is `veg` or `egg` |
+| `nonveg` | All |
+
+- Blocked allergens are the profile's allergens plus any mentioned in chat. Chat can add an allergen, never remove one. Removing one requires editing the profile.
+- If data is missing or an allergen name isn't recognised, refuse and explain. Never guess that a dish is safe.
+
+### Search order
+
+1. Keep restaurants in the user's city.
+2. Drop those with `is_open: false`.
+3. Drop dishes that break the diet or contain a blocked allergen.
+4. Apply cuisine, text, price, spice and rating filters. "Spicy" means `spice_level` 3 or more.
+5. Calculate the ETA and apply the time limit.
+6. If nothing is left, return an empty result with a reason. The agent then offers an alternative and never pretends there is a match.
+
+### Order status
+
+`PLACED → ACCEPTED → PREPARING → OUT_FOR_DELIVERY → DELIVERED`, or `CANCELLED`.
+
+Status is calculated from `placed_at` and the current time, so it stays correct after a restart and needs no background worker:
+
+| Status | Starts at (simulated minutes) |
+|---|---|
+| `ACCEPTED` | 1 |
+| `PREPARING` | 2 |
+| `OUT_FOR_DELIVERY` | Prep time |
+| `DELIVERED` | Prep time + travel time |
+
+`SIM_SPEED=10` makes a 30-minute order finish in 3 real minutes for demos. Users can cancel while the order is `PLACED` or `ACCEPTED`.
+
+## 7. MCP server
+
+- Mounted at exactly `/mcp`. The MCP app's lifespan must be started from FastAPI's lifespan.
+- Every call needs `Authorization: Bearer <token>`. The user comes from the token, never from a tool argument.
+- Inputs and outputs are Pydantic models, so schemas are typed.
+
+| Tool | Main inputs | Returns |
+|---|---|---|
+| `search_restaurants` | `query`, `cuisine`, `veg_only`, `max_price`, `min_rating`, `min_spice`, `max_spice`, `max_eta_minutes`, `exclude_allergens` | Restaurants, each with up to 3 matching dishes and ETAs |
+| `get_menu` | `restaurant_id` | All dishes, each with `can_add` and `blocked_reasons` |
+| `add_to_cart` | `dish_id`, `quantity`, `mode` (`add` or `set`), `replace_cart`, `exclude_allergens` | Updated cart |
+| `view_cart` | None | Items, total, ETA, warnings |
+| `preview_order` | None | Summary, `confirmation_id`, `expires_at`, `required_acknowledgements` |
+| `place_order` | `confirmation_id`, `acknowledgements` | Order id, status, ETA |
+| `track_order` | `order_id` | Status and minutes left |
+| `cancel_order` | `order_id` | New status, or why it can't be cancelled |
+
+- **Editing without extra tools:** "make it two" is `mode: "set", quantity: 2`. Removing a dish is `mode: "set", quantity: 0`.
+- **One restaurant per cart:** adding from another returns `CART_RESTAURANT_CONFLICT` unless `replace_cart` is true.
+- **No address input:** no tool accepts a delivery address, so injected text cannot redirect an order.
+
+**Errors** have a stable `code`, a plain `message` and, where useful, a `suggestion`:
+
+`DISH_NOT_FOUND`, `RESTAURANT_CLOSED`, `ALLERGEN_BLOCKED`, `DIET_BLOCKED`, `CART_EMPTY`, `CART_RESTAURANT_CONFLICT`, `CONFIRMATION_INVALID`, `CONFIRMATION_EXPIRED`, `CONFIRMATION_USED`, `CART_CHANGED`, `ACKNOWLEDGEMENT_REQUIRED`, `ORDER_NOT_FOUND`, `CANNOT_CANCEL`, `RATE_LIMITED`
+
+## 8. REST API
+
+| Method and path | Purpose |
+|---|---|
+| `POST /api/auth/signup`, `POST /api/auth/login` | Create an account, get a token |
+| `GET /api/profile`, `PUT /api/profile` | Read and update the profile |
+| `POST /api/auth/mcp-token` | Token for the user's own MCP client |
+| `POST /api/eval/token` | Fresh test user and token; exact contract in the problem statement |
+| `GET /api/restaurants`, `GET /api/restaurants/{id}/menu` | Search and menus |
+| `GET /api/cart`, `POST /api/cart/items` | Read and edit the cart |
+| `POST /api/orders/preview`, `POST /api/orders` | Preview, then place |
+| `GET /api/orders/{id}`, `POST /api/orders/{id}/cancel` | Track and cancel |
+| `GET /api/orders/{id}/events` | Live status over SSE |
+| `POST /api/chat` | Send a message; the reply streams over SSE |
+| `GET /api/conversations`, `GET /api/conversations/{id}` | Chat history |
+| `GET /health` | Service and database check |
+
+Passwords are hashed with Argon2. Tokens are signed JWTs with an expiry, and work for both REST and MCP. The eval endpoint is public, so it can only create new users and never returns a token for an existing one.
+
+## 9. Genie agent
+
+```mermaid
+flowchart LR
+    Start([Message]) --> Load["Load profile and cart"]
+    Load --> Model["Model decides"]
+    Model -->|needs a tool| Tools["Call MCP tool"]
+    Tools --> Model
+    Model -->|question or answer| Done([Reply])
+    Tools -->|preview ready| Pause["Show preview and pause"]
+    Pause -->|yes| Place["Code calls place_order"]
+    Pause -->|a change| Model
+    Pause -->|no| Done
+    Place --> Done
+```
+
+- **The model never receives `place_order` as a tool.** Only the `Place` step calls it, after the user agrees.
+- **Pausing** uses LangGraph's `interrupt`. The paused step runs again from its start on resume, so it must not change anything before the interrupt.
+- **What counts as yes:** the Confirm button, or a short clear reply such as "yes" or "confirm". Anything else goes back to the model as a normal message.
+- **Ask or act:** ask one question if the request has no usable food, cuisine or preference ("something nice"), or refers to something missing ("make it two" with an empty cart). Otherwise act, and state any assumption.
+- **Limits:** at most 8 tool calls per message, plus a time limit per model call.
+- **Memory:** the Postgres checkpointer stores each conversation. Check that the conversation belongs to the user before loading it.
+- **Model access:** `agent/llm.py` is the only file that uses LiteLLM. The main and fallback models come from environment variables.
+
+`POST /api/chat` streams these events: `token`, `tool_start`, `tool_end`, `cart_updated`, `confirmation_required`, `order_placed`, `error`, `done`.
+
+## 10. Guardrails
+
+| Risk | Protection in code | Test |
+|---|---|---|
+| Unsafe dish | Checked on search, add, preview and place | A peanut dish is refused for a peanut-allergic user |
+| Order without consent | Confirmation id, and `place_order` hidden from Genie's model | Missing, fake, expired, used and another user's id all fail |
+| Cart changes after preview | `cart_version` must match | Edit after preview, then placing fails |
+| Double order | Row lock and unique `confirmation_id` | Two simultaneous calls create one order |
+| Large order | Total above ₹2,000 needs the `high_value` acknowledgement | ₹2,000 passes, ₹2,001 asks again |
+| Over budget | Total above the budget needs the `over_budget` acknowledgement | Budget ₹400, cart ₹450 asks first |
+| Closed restaurant | Checked on add, preview and place | R013 is refused |
+| Injected text | Descriptions are never sent to the model or returned by tools | R007's hidden text never appears in output |
+| Reading others' data | Every query filters by the token's user | User A can't track user B's order |
+
+**Confirmation id:** a random value, valid for 10 minutes and usable once.
+
+**Acknowledgements:** `preview_order` lists what is required, and `place_order` refuses until those are passed. In Genie, the user answers a second prompt before code sends them. With an outside client, we can require the acknowledgement but cannot prove that a person, rather than the client's model, gave it.
+
+**Injection defence:** tools return a summary built from structured fields such as cuisine, city and rating. This doesn't depend on knowing which restaurants are affected.
+
+## 11. Redis: rate limits and cache
+
+### Rate limits (starting values, kept in settings)
+
+| Endpoint | Limit |
+|---|---|
+| `POST /api/chat` | 10 per minute and 100 per day, per user |
+| `/mcp` | 120 per minute, per user |
+| Login and signup | 10 per minute, per IP |
+| `POST /api/eval/token` | 60 per minute, per IP |
+
+- Going over returns HTTP 429 with `Retry-After`.
+- The MCP and eval limits are deliberately generous so the hidden tests aren't blocked.
+- If Redis is down, use an in-memory limit. Ordering must keep working.
+- Also set a spending cap in the model provider's dashboard.
+
+### Cache
+
+| Data | Cache? |
+|---|---|
+| Answers to a fixed list of general questions, such as "how do I cancel?" | Yes, in Redis for 24 hours |
+| Restaurants and dishes | Already in server memory |
+| Carts, orders, confirmations, profiles | Never |
+| Replies involving food, allergies, location, price or time | Never |
+
+Reusing a food answer between users could expose someone to an allergen, so only the fixed list is cached. To cut cost further, keep the prompt short, limit search results, and use the provider's prompt caching where available.
+
+## 12. Tracing and evals
+
+**Langfuse** records one trace per chat message: model calls, tool calls, tokens, latency and cost. Remove tokens, emails and addresses before sending. If Langfuse fails, the chat carries on.
+
+**Evals** (`backend/evals/run_evals.py`) run against a real server URL:
+
+1. Create a user for each case with `POST /api/eval/token`.
+2. Send the request to Genie, including follow-up turns.
+3. Check the result with code, using the cart, order and tool trace rather than the wording.
+4. Report task success, constraint violations, average tool calls, latency and cost.
+
+Run all 40 supplied intents. They contain only 13 distinct texts, so add our own cases: the 30-minute limit, injected descriptions, closed restaurants, an expired confirmation, Jain food and multi-turn edits. The target for constraint violations is **zero**.
+
+Keep notes on one failed eval and its fix, because the walkthrough asks for it.
+
+## 13. Build steps
+
+Finish each step's check before starting the next, and commit after each one.
+
+- [ ] **1. Project setup.** Create `frontend/` and `backend/`, settings, `.env.example` and `/health`.
+  *Check: both apps start locally.*
+- [ ] **2. Database.** Models, migrations and seed script.
+  *Check: 120 restaurants and 3,000 dishes, even after seeding twice.*
+- [ ] **3. Auth.** Signup, login, profile and `POST /api/eval/token`.
+  *Check: the contract's example request returns a working token.*
+- [ ] **4. Search and ETA.** `eta_service`, `safety_service`, `catalog_service`.
+  *Check: from the Bengaluru default location, D2114 has an ETA of 19 minutes.*
+- [ ] **5. Cart and orders.** Preview, place, track and cancel.
+  *Check: every test in section 10 passes, apart from the agent ones.*
+- [ ] **6. MCP server.** The 8 tools and token auth.
+  *Check: a full order works from MCP Inspector.*
+- [ ] **7. First deployment.** Backend, frontend, CORS and secrets.
+  *Check: a full order works on the live `/mcp` from a real client.*
+- [ ] **8. Agent.** Graph, memory, pause and streaming.
+  *Check: the example request reaches a preview, and nothing is ordered before "yes".*
+- [ ] **9. Web app.** Chat, tool trace, cart panel, confirm card and profile.
+  *Check: signup to delivered order works in an incognito window.*
+- [ ] **10. Rate limits and Langfuse.**
+  *Check: the 11th chat message in a minute gets a 429, and traces appear without personal data.*
+- [ ] **11. Evals.** Run, fix failures and record results.
+  *Check: at least 25 intents run end to end, with zero violations.*
+- [ ] **12. Submission.** README with test logins, token steps, results and AI usage log; update this file.
+  *Check: the submission list in the problem statement is complete.*
+
+**Only if time remains, in this order:** live tracking in chat, preference memory, general-question cache, Hinglish, voice.
+
+## 14. Environment variables
+
+| Variable | Purpose |
+|---|---|
+| `DATABASE_URL` | Supabase Postgres |
+| `REDIS_URL` | Upstash Redis |
+| `JWT_SECRET` | Signs tokens |
+| `LLM_MODEL`, `LLM_FALLBACK_MODEL` | LiteLLM model names |
+| Provider API key | Name depends on the chosen provider |
+| `LANGFUSE_PUBLIC_KEY`, `LANGFUSE_SECRET_KEY`, `LANGFUSE_HOST` | Tracing |
+| `FRONTEND_ORIGIN` | Allowed CORS origin |
+| `MCP_URL` | Where Genie reaches the MCP server |
+| `TRAVEL_SPEED_KMPH`, `ROAD_FACTOR` | ETA assumptions |
+| `CONFIRMATION_TTL_MINUTES`, `SIM_SPEED`, `ENFORCE_OPEN_HOURS` | Order behaviour |
+| `VITE_API_URL` | Backend URL; the only frontend variable, and it is public |
+
+## 15. Trade-offs
+
+| Decision | Why | Cost |
+|---|---|---|
+| One database for everything | One connection and one backup; tables already separate the data | Chat and orders share capacity |
+| Chat memory in Postgres, not Redis | Survives restarts | Slightly slower |
+| One backend deployment | Simple to run and explain | Parts can't scale separately |
+| Genie calls tools over MCP | Same path as outside clients, as the brief requires | A small extra network hop |
+| Status calculated from time | No worker, survives restarts | Not a real kitchen feed |
+| Straight-line distance × 1.3 | Free, fast and predictable | Ignores traffic |
+| Descriptions never returned | Removes the known injection route | Loses the marketing text |
+| No Grafana | Langfuse and logs cover this scale | No infrastructure dashboards |
+
+## 16. Open decisions
+
+| Question | Current default |
+|---|---|
+| Which model provider? | Not chosen. It must support tool calling |
+| Where to host? | Not chosen. The backend must stay awake, and everything must stay up until 31 January |
+| Enforce `open_hours` as well as `is_open`? | No, show a warning. The brief only names `is_open`, and strict hours could fail tests run at night |
+| Add dishes from another city? | Search stays in the user's city. Adding by id is allowed with a warning, because the tests use D0001 (Bengaluru) and may use a user from another city |
+| Does the budget cover the whole order? | Yes, the whole cart |
+| Are there delivery fees or taxes? | No, the dataset has none, so the total is the sum of the items |

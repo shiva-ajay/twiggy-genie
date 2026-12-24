@@ -8,3 +8,8 @@ node_modules/
 
 # Duplicate of the files in dataset/
 dataset/*.zip
+
+# Python
+.venv/
+__pycache__/
+.pytest_cache/
