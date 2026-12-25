@@ -13,8 +13,11 @@ class Settings(BaseSettings):
     # extra="ignore" lets .env hold values for features that aren't built yet.
     model_config = SettingsConfigDict(env_file=BACKEND_DIR / ".env", extra="ignore")
 
-    # SecretStr keeps the password out of logs and error messages.
+    # SecretStr keeps secrets out of logs and error messages.
     database_url: SecretStr = SecretStr("")
+    jwt_secret: SecretStr = SecretStr("")
+    access_token_days: int = 7
+    mcp_token_days: int = 30
     frontend_origin: str = "http://localhost:5173"
 
 

@@ -4,13 +4,20 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
-from app.api.health import router as health_router
+from app.api import auth, eval, health, profile
 from app.core.config import get_settings
+from app.core.errors import add_error_handlers
+from app.core.logs import log_request, set_up_logs
+from app.core.security import get_jwt_secret
 from app.db.session import get_engine
+
+
+set_up_logs()
 
 
 @asynccontextmanager
 async def lifespan(_: FastAPI) -> AsyncIterator[None]:
+    get_jwt_secret()  # refuse to start without a strong secret
     yield
     engine = get_engine()
     if engine is not None:
@@ -26,4 +33,8 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-app.include_router(health_router)
+app.middleware("http")(log_request)
+add_error_handlers(app)
+
+for module in (health, auth, profile, eval):
+    app.include_router(module.router)

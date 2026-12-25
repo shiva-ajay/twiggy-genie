@@ -13,6 +13,8 @@ from sqlalchemy.ext.asyncio import (
 
 from app.core.config import get_settings
 
+LOCAL_HOSTS = ("localhost", "127.0.0.1")
+
 
 def get_database_url() -> URL | None:
     """Return the database address, or None if DATABASE_URL is not set."""
@@ -20,7 +22,11 @@ def get_database_url() -> URL | None:
     if not raw_url:
         return None
     # Supabase gives a "postgresql://" URL; SQLAlchemy needs the driver named.
-    return make_url(raw_url).set(drivername="postgresql+psycopg")
+    url = make_url(raw_url).set(drivername="postgresql+psycopg")
+    if url.host not in LOCAL_HOSTS and "sslmode" not in url.query:
+        # Without this, Postgres may silently fall back to an unencrypted connection.
+        url = url.update_query_dict({"sslmode": "require"})
+    return url
 
 
 @lru_cache
@@ -35,6 +41,7 @@ def get_engine() -> AsyncEngine | None:
         max_overflow=5,
         pool_pre_ping=True,  # replaces connections the server has dropped
         connect_args={"connect_timeout": 5},
+        hide_parameters=True,  # keeps emails and hashes out of error logs
     )
 
 

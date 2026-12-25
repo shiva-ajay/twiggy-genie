@@ -2,7 +2,7 @@
 
 Twiggy Genie lets people order food by chatting, either in our own web app or from any MCP client such as Cursor or Claude. This file says what we are building, with which tools, under which rules, and in what order.
 
-**Status:** the backend skeleton and database are built. Tick the boxes in [section 13](#13-build-steps) as steps are finished.
+**Status:** the backend skeleton, database and accounts are built. Tick the boxes in [section 13](#13-build-steps) as steps are finished.
 
 **For coding agents:** read [problem-statement.md](problem-statement.md) first, then this file. Work through section 13 in order. The rules in [section 2](#2-rules-that-must-never-be-broken) override everything else here. If a change contradicts this file, update this file in the same commit.
 
@@ -236,7 +236,21 @@ Status is calculated from `placed_at` and the current time, so it stays correct 
 | `GET /api/conversations`, `GET /api/conversations/{id}` | Chat history |
 | `GET /health` | Service and database check |
 
-Passwords are hashed with Argon2. Tokens are signed JWTs with an expiry, and work for both REST and MCP. The eval endpoint is public, so it can only create new users and never returns a token for an existing one.
+### Accounts and security
+
+| Topic | Decision |
+|---|---|
+| Passwords | Hashed with Argon2id (19 MiB, 2 passes), 8 to 128 characters. A hash can't be reversed, unlike encryption |
+| Tokens | JWTs signed with `JWT_SECRET` (HS256). Login and eval tokens last 7 days, MCP tokens 30. The server won't start with a secret under 32 characters |
+| One token type | The same check, `user_service.get_user_by_token`, serves REST and MCP |
+| In transit | TLS is required for the database. The host must provide HTTPS |
+| Login errors | A wrong password and an unknown email get the same reply, in about the same time |
+| Signup | Diet and allergens must be sent, even if the allergen list is empty. Unknown values are refused |
+| `PUT /api/profile` | Replaces the whole profile, so send every field |
+| Eval endpoint | Public, so it only creates new users and never opens an existing account |
+| Errors | `{"error": {"code", "message"}}`. Input is never repeated, because it could hold a password |
+
+**Known limits:** a token can't be cancelled before it expires, except by changing `JWT_SECRET`, which logs everyone out. There is no email verification or password reset. Login attempts are unlimited until step 10 adds rate limits.
 
 ## 9. Genie agent
 
@@ -334,7 +348,7 @@ Finish each step's check before starting the next, and commit after each one.
   *Check: both apps start locally.*
 - [x] **2. Database.** Models, migrations and seed script.
   *Check: 120 restaurants and 3,000 dishes, even after seeding twice.*
-- [ ] **3. Auth.** Signup, login, profile and `POST /api/eval/token`.
+- [x] **3. Auth.** Signup, login, profile and `POST /api/eval/token`.
   *Check: the contract's example request returns a working token.*
 - [ ] **4. Search and ETA.** `eta_service`, `safety_service`, `catalog_service`.
   *Check: from the Bengaluru default location, D2114 has an ETA of 19 minutes.*
@@ -364,6 +378,7 @@ Finish each step's check before starting the next, and commit after each one.
 | `DATABASE_URL` | Supabase Postgres |
 | `REDIS_URL` | Upstash Redis |
 | `JWT_SECRET` | Signs tokens |
+| `ACCESS_TOKEN_DAYS`, `MCP_TOKEN_DAYS` | How long tokens last |
 | `LLM_MODEL`, `LLM_FALLBACK_MODEL` | LiteLLM model names |
 | Provider API key | Name depends on the chosen provider |
 | `LANGFUSE_PUBLIC_KEY`, `LANGFUSE_SECRET_KEY`, `LANGFUSE_HOST` | Tracing |

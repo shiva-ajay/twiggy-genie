@@ -15,7 +15,7 @@ You need [uv](https://docs.astral.sh/uv/getting-started/installation/), which in
 
 ```bash
 cd backend
-cp .env.example .env    # then set DATABASE_URL
+cp .env.example .env    # then set DATABASE_URL and JWT_SECRET
 uv sync
 uv run alembic upgrade head       # create the tables
 uv run python -m app.db.seed      # load 120 restaurants and 3,000 dishes
@@ -25,7 +25,27 @@ uv run uvicorn app.main:app --reload
 - Health check: http://localhost:8000/health
 - API docs: http://localhost:8000/docs
 
-Run the tests with `uv run pytest`.
+### Getting a test token
+
+```bash
+curl -X POST http://localhost:8000/api/eval/token \
+  -H "Content-Type: application/json" \
+  -d '{"diet": "veg", "allergens": ["peanut"], "city": "Pune", "budget": 500}'
+```
+
+This creates a fresh test user and returns `{"token": "..."}`. Send it as `Authorization: Bearer <token>`.
+
+### Running the tests
+
+The database tests need a throwaway local Postgres, because they delete all users. They refuse to run on a remote database.
+
+```bash
+docker run -d --rm --name twiggy-test-db -e POSTGRES_PASSWORD=local -p 127.0.0.1:55432:5432 postgres:17-alpine
+TEST_DATABASE_URL=postgresql://postgres:local@127.0.0.1:55432/postgres uv run pytest
+docker stop twiggy-test-db
+```
+
+Without `TEST_DATABASE_URL`, those tests are skipped.
 
 Without uv, use Python 3.13: create a virtual environment, run `pip install -r requirements.txt`, and drop `uv run` from the commands above.
 
