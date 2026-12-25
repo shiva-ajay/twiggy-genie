@@ -17,6 +17,8 @@ You need [uv](https://docs.astral.sh/uv/getting-started/installation/), which in
 cd backend
 cp .env.example .env    # then set DATABASE_URL
 uv sync
+uv run alembic upgrade head       # create the tables
+uv run python -m app.db.seed      # load 120 restaurants and 3,000 dishes
 uv run uvicorn app.main:app --reload
 ```
 
@@ -24,3 +26,26 @@ uv run uvicorn app.main:app --reload
 - API docs: http://localhost:8000/docs
 
 Run the tests with `uv run pytest`.
+
+Without uv, use Python 3.13: create a virtual environment, run `pip install -r requirements.txt`, and drop `uv run` from the commands above.
+
+### Changing the database
+
+Tables are defined in `backend/app/db/models/`. Alembic keeps every change as a numbered file in `backend/alembic/versions/`.
+
+```bash
+uv run alembic revision --autogenerate -m "what changed"   # then read the new file
+uv run alembic upgrade head                                # apply it
+uv run alembic current                                     # show the current version
+```
+
+`uv run alembic downgrade -1` undoes the last change. It can delete data, so be careful with it.
+
+### Adding a package
+
+`uv.lock` is the source of truth, and `requirements.txt` is generated from it:
+
+```bash
+uv add <package>
+uv export --no-dev --no-hashes --no-emit-project -o requirements.txt
+```

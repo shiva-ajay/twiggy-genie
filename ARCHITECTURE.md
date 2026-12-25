@@ -2,7 +2,7 @@
 
 Twiggy Genie lets people order food by chatting, either in our own web app or from any MCP client such as Cursor or Claude. This file says what we are building, with which tools, under which rules, and in what order.
 
-**Status:** design only. Nothing is built yet. Tick the boxes in [section 13](#13-build-steps) as steps are finished.
+**Status:** the backend skeleton and database are built. Tick the boxes in [section 13](#13-build-steps) as steps are finished.
 
 **For coding agents:** read [problem-statement.md](problem-statement.md) first, then this file. Work through section 13 in order. The rules in [section 2](#2-rules-that-must-never-be-broken) override everything else here. If a change contradicts this file, update this file in the same commit.
 
@@ -89,7 +89,7 @@ twiggy-genie/
 │   ├── app/
 │   │   ├── main.py           # App, CORS, lifespan, mounts /mcp
 │   │   ├── core/             # Settings, security, rate limits, errors, logging
-│   │   ├── db/               # Models, session, seed script
+│   │   ├── db/               # models/ (all tables), session.py, seed.py
 │   │   ├── schemas/          # Pydantic models shared by REST and MCP
 │   │   ├── services/         # ALL business rules
 │   │   │   ├── catalog_service.py
@@ -101,7 +101,7 @@ twiggy-genie/
 │   │   ├── api/              # REST routes, thin
 │   │   ├── mcp_server/       # 8 tools, thin
 │   │   └── agent/            # graph.py, state.py, prompts.py, llm.py
-│   ├── alembic/
+│   ├── alembic/              # Database version history
 │   ├── evals/                # run_evals.py and extra cases
 │   └── tests/
 ├── dataset/                  # Supplied files, do not edit
@@ -120,7 +120,7 @@ One Postgres database. Money is stored in whole rupees and times in UTC.
 | `profiles` | `user_id`, `address`, `city`, `lat`, `lng`, `diet`, `allergens[]`, `default_budget` | One per user |
 | `restaurants` | Dataset fields | Seeded, read-only |
 | `dishes` | Dataset fields | Seeded, read-only |
-| `carts` | `id`, `user_id`, `restaurant_id`, `extra_allergens[]`, `version`, `status` | One active cart per user |
+| `carts` | `id`, `user_id`, `restaurant_id`, `extra_allergens[]`, `version`, `status` | `active` or `ordered`; one active cart per user |
 | `cart_items` | `cart_id`, `dish_id`, `quantity` | Unique on cart and dish |
 | `confirmations` | `id`, `user_id`, `cart_id`, `cart_version`, `total`, `expires_at`, `used_at` | Created by `preview_order` |
 | `orders` | `id`, `user_id`, `restaurant_id`, `confirmation_id`, `total`, `address`, `prep_minutes`, `travel_minutes`, `placed_at`, `cancelled_at` | `confirmation_id` is unique |
@@ -332,7 +332,7 @@ Finish each step's check before starting the next, and commit after each one.
 
 - [ ] **1. Project setup.** Create `frontend/` and `backend/`, settings, `.env.example` and `/health`.
   *Check: both apps start locally.*
-- [ ] **2. Database.** Models, migrations and seed script.
+- [x] **2. Database.** Models, migrations and seed script.
   *Check: 120 restaurants and 3,000 dishes, even after seeding twice.*
 - [ ] **3. Auth.** Signup, login, profile and `POST /api/eval/token`.
   *Check: the contract's example request returns a working token.*
