@@ -1,37 +1,17 @@
 """Search and menus, checked against the JSON files rather than our own code."""
 
-import asyncio
 from datetime import time
 from typing import Any
 
 import pytest
 from fastapi.testclient import TestClient
-from sqlalchemy import Engine
 
-from app.db.seed import load_rows, seed
+from app.db.seed import load_rows
 from app.services.catalog_service import is_within_hours
 from tests.test_accounts import bearer, error_code
 
 RESTAURANTS = {row["id"]: row for row in load_rows("restaurants.json")}
 DISHES = {row["id"]: row for row in load_rows("dishes.json")}
-
-
-@pytest.fixture(scope="session")
-def catalogue(database: Engine) -> None:
-    from app.db.session import get_engine, get_session_factory
-
-    async def load() -> None:
-        await seed()
-        await get_engine().dispose()  # the app opens its own connections
-
-    asyncio.run(load())
-    get_engine.cache_clear()
-    get_session_factory.cache_clear()
-
-
-@pytest.fixture
-def api(catalogue: None, client: TestClient) -> TestClient:
-    return client
 
 
 def login(api: TestClient, city: str = "Bengaluru", diet: str = "nonveg", *allergens: str):

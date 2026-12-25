@@ -1,5 +1,6 @@
 """Test setup. Database tests use a throwaway local Postgres, never Supabase."""
 
+import asyncio
 import os
 import secrets
 from collections.abc import Iterator
@@ -21,7 +22,12 @@ from fastapi.testclient import TestClient  # noqa: E402
 from sqlalchemy import Engine, create_engine, text  # noqa: E402
 
 from app.core.config import BACKEND_DIR  # noqa: E402
-from app.db.session import get_database_url  # noqa: E402
+from app.db.seed import seed  # noqa: E402
+from app.db.session import (  # noqa: E402
+    get_database_url,
+    get_engine,
+    get_session_factory,
+)
 from app.main import app  # noqa: E402
 
 
@@ -48,3 +54,22 @@ def client(running_app: TestClient, database: Engine) -> TestClient:
     with database.begin() as connection:
         connection.execute(text("TRUNCATE users CASCADE"))
     return running_app
+
+
+@pytest.fixture(scope="session")
+def catalogue(database: Engine) -> None:
+    """Load the restaurants and dishes once."""
+
+    async def load() -> None:
+        await seed()
+        await get_engine().dispose()  # the app opens its own connections
+
+    asyncio.run(load())
+    get_engine.cache_clear()
+    get_session_factory.cache_clear()
+
+
+@pytest.fixture
+def api(catalogue: None, client: TestClient) -> TestClient:
+    """A client with the restaurants and dishes loaded."""
+    return client

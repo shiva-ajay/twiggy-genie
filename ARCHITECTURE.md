@@ -205,7 +205,7 @@ Status is calculated from `placed_at` and the current time, so it stays correct 
 | `search_restaurants` | `query`, `cuisine`, `veg_only`, `max_price`, `min_rating`, `min_spice`, `max_spice`, `max_eta_minutes`, `exclude_allergens`, `limit` | Restaurants, each with up to 3 matching dishes and ETAs |
 | `get_menu` | `restaurant_id` | All dishes, each with `can_add` and `blocked_reasons` |
 | `add_to_cart` | `dish_id`, `quantity`, `mode` (`add` or `set`), `replace_cart`, `exclude_allergens` | Updated cart |
-| `view_cart` | None | Items, total, ETA, warnings |
+| `view_cart` | None | Items, total, ETA, problems (block the order) and warnings |
 | `preview_order` | None | Summary, `confirmation_id`, `expires_at`, `required_acknowledgements` |
 | `place_order` | `confirmation_id`, `acknowledgements` | Order id, status, ETA |
 | `track_order` | `order_id` | Status and minutes left |
@@ -213,11 +213,12 @@ Status is calculated from `placed_at` and the current time, so it stays correct 
 
 - **Editing without extra tools:** "make it two" is `mode: "set", quantity: 2`. Removing a dish is `mode: "set", quantity: 0`.
 - **One restaurant per cart:** adding from another returns `CART_RESTAURANT_CONFLICT` unless `replace_cart` is true.
+- **Same city only:** dishes from a restaurant outside the user's city are refused.
 - **No address input:** no tool accepts a delivery address, so injected text cannot redirect an order.
 
 **Errors** have a stable `code`, a plain `message` and, where useful, a `suggestion`:
 
-`DISH_NOT_FOUND`, `RESTAURANT_CLOSED`, `ALLERGEN_BLOCKED`, `DIET_BLOCKED`, `CART_EMPTY`, `CART_RESTAURANT_CONFLICT`, `CONFIRMATION_INVALID`, `CONFIRMATION_EXPIRED`, `CONFIRMATION_USED`, `CART_CHANGED`, `ACKNOWLEDGEMENT_REQUIRED`, `ORDER_NOT_FOUND`, `CANNOT_CANCEL`, `RATE_LIMITED`
+`DISH_NOT_FOUND`, `RESTAURANT_CLOSED`, `RESTAURANT_IN_ANOTHER_CITY`, `QUANTITY_TOO_HIGH`, `ALLERGEN_BLOCKED`, `DIET_BLOCKED`, `CART_EMPTY`, `CART_RESTAURANT_CONFLICT`, `CONFIRMATION_INVALID`, `CONFIRMATION_EXPIRED`, `CONFIRMATION_USED`, `CART_CHANGED`, `ACKNOWLEDGEMENT_REQUIRED`, `ORDER_NOT_FOUND`, `CANNOT_CANCEL`, `RATE_LIMITED`
 
 ## 8. REST API
 

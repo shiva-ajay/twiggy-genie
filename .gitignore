@@ -13,3 +13,6 @@ dataset/*.zip
 .venv/
 __pycache__/
 .pytest_cache/
+
+# Personal notes, kept only on this computer
+/API_GUIDE.md
