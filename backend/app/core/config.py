@@ -3,7 +3,7 @@
 from functools import lru_cache
 from pathlib import Path
 
-from pydantic import SecretStr
+from pydantic import Field, SecretStr
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 BACKEND_DIR = Path(__file__).resolve().parents[2]
@@ -18,6 +18,9 @@ class Settings(BaseSettings):
     jwt_secret: SecretStr = SecretStr("")
     access_token_days: int = 7
     mcp_token_days: int = 30
+    # Our assumptions for delivery time; the dataset has no speed.
+    travel_speed_kmph: float = Field(default=25, gt=0)
+    road_factor: float = Field(default=1.3, ge=1)
     frontend_origin: str = "http://localhost:5173"
 
 

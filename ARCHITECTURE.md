@@ -4,7 +4,7 @@ Twiggy Genie lets people order food by chatting, either in our own web app or fr
 
 **Status:** the backend skeleton, database and accounts are built. Tick the boxes in [section 13](#13-build-steps) as steps are finished.
 
-**For coding agents:** read [problem-statement.md](problem-statement.md) first, then this file. Work through section 13 in order. The rules in [section 2](#2-rules-that-must-never-be-broken) override everything else here. If a change contradicts this file, update this file in the same commit.
+**For coding agents:** read the problem statement first (kept out of this public repo), then this file. Work through section 13 in order. The rules in [section 2](#2-rules-that-must-never-be-broken) override everything else here. If a change contradicts this file, update this file in the same commit.
 
 ## 1. Stack
 
@@ -202,7 +202,7 @@ Status is calculated from `placed_at` and the current time, so it stays correct 
 
 | Tool | Main inputs | Returns |
 |---|---|---|
-| `search_restaurants` | `query`, `cuisine`, `veg_only`, `max_price`, `min_rating`, `min_spice`, `max_spice`, `max_eta_minutes`, `exclude_allergens` | Restaurants, each with up to 3 matching dishes and ETAs |
+| `search_restaurants` | `query`, `cuisine`, `veg_only`, `max_price`, `min_rating`, `min_spice`, `max_spice`, `max_eta_minutes`, `exclude_allergens`, `limit` | Restaurants, each with up to 3 matching dishes and ETAs |
 | `get_menu` | `restaurant_id` | All dishes, each with `can_add` and `blocked_reasons` |
 | `add_to_cart` | `dish_id`, `quantity`, `mode` (`add` or `set`), `replace_cart`, `exclude_allergens` | Updated cart |
 | `view_cart` | None | Items, total, ETA, warnings |
@@ -350,7 +350,7 @@ Finish each step's check before starting the next, and commit after each one.
   *Check: 120 restaurants and 3,000 dishes, even after seeding twice.*
 - [x] **3. Auth.** Signup, login, profile and `POST /api/eval/token`.
   *Check: the contract's example request returns a working token.*
-- [ ] **4. Search and ETA.** `eta_service`, `safety_service`, `catalog_service`.
+- [x] **4. Search and ETA.** `eta_service`, `safety_service`, `catalog_service`.
   *Check: from the Bengaluru default location, D2114 has an ETA of 19 minutes.*
 - [ ] **5. Cart and orders.** Preview, place, track and cancel.
   *Check: every test in section 10 passes, apart from the agent ones.*

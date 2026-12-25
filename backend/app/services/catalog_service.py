@@ -1,0 +1,200 @@
+"""Restaurant search and menus."""
+
+import logging
+from datetime import datetime, time, timedelta, timezone
+
+from sqlalchemy import select
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.core.errors import AppError
+from app.db.models import Dish, Profile, Restaurant
+from app.schemas.catalog import (
+    DishOutput,
+    MenuOutput,
+    RestaurantOutput,
+    RestaurantResult,
+    SearchFilters,
+    SearchOutput,
+)
+from app.services import eta_service, safety_service
+
+logger = logging.getLogger(__name__)
+
+INDIA_TIME = timezone(timedelta(hours=5, minutes=30))
+TOP_DISHES = 3
+
+# ---------- Search ----------
+
+
+async def search_restaurants(
+    session: AsyncSession, profile: Profile, filters: SearchFilters
+) -> SearchOutput:
+    restaurants = await get_open_restaurants(session, profile.city)
+    all_dishes = await get_dishes(session, restaurants)
+
+    results = []
+    too_slow = []  # delivery times that were over the limit
+    for restaurant in restaurants:
+        road_km = eta_service.get_road_km(restaurant, profile)
+
+        good_dishes = []
+        for dish in all_dishes:
+            if dish.restaurant_id != restaurant.id:
+                continue
+            if safety_service.get_blocked_reasons(dish, profile, filters.exclude_allergens):
+                continue
+            if not matches_filters(restaurant, dish, filters):
+                continue
+            eta = eta_service.get_eta_minutes(dish.prep_minutes, road_km)
+            if filters.max_eta_minutes is not None and eta > filters.max_eta_minutes:
+                too_slow.append(eta)
+                continue
+            good_dishes.append(dish_output(dish, eta, blocked_reasons=[]))
+
+        if good_dishes:
+            good_dishes.sort(key=lambda dish: dish.rating, reverse=True)
+            result = RestaurantResult(
+                restaurant=restaurant_output(restaurant, road_km),
+                matching_dishes=len(good_dishes),
+                top_dishes=good_dishes[:TOP_DISHES],
+            )
+            results.append(result)
+
+    results.sort(key=lambda result: result.restaurant.rating, reverse=True)
+
+    message = None
+    if not results:
+        message = explain_no_results(profile.city, too_slow)
+
+    logger.info("Search: user %s, %d restaurants found", profile.user_id, len(results))
+    return SearchOutput(
+        city=profile.city,
+        eta_is_approximate=not eta_service.has_exact_location(profile),
+        total_restaurants=len(results),
+        restaurants=results[: filters.limit],
+        message=message,
+    )
+
+
+async def get_open_restaurants(session: AsyncSession, city: str) -> list[Restaurant]:
+    query = (
+        select(Restaurant)
+        .where(Restaurant.city == city, Restaurant.is_open)
+        .order_by(Restaurant.id)
+    )
+    return list(await session.scalars(query))
+
+
+async def get_dishes(session: AsyncSession, restaurants: list[Restaurant]) -> list[Dish]:
+    """Get the dishes of all these restaurants with one query."""
+    ids = [restaurant.id for restaurant in restaurants]
+    query = select(Dish).where(Dish.restaurant_id.in_(ids)).order_by(Dish.id)
+    return list(await session.scalars(query))
+
+
+def matches_filters(restaurant: Restaurant, dish: Dish, filters: SearchFilters) -> bool:
+    """Check every filter except delivery time."""
+    if filters.query:
+        # Every word must appear, so "chicken biryani" finds "Hyderabadi Chicken Biryani".
+        text = f"{dish.name} {restaurant.name} {restaurant.cuisine}".lower()
+        if not all(word in text for word in filters.query.lower().split()):
+            return False
+    if filters.cuisine and restaurant.cuisine != filters.cuisine:
+        return False
+    if filters.veg_only and dish.veg_type != "veg":
+        return False
+    if filters.max_price is not None and dish.price > filters.max_price:
+        return False
+    if filters.min_rating is not None and float(restaurant.rating) < filters.min_rating:
+        return False
+    if filters.min_spice is not None and dish.spice_level < filters.min_spice:
+        return False
+    if filters.max_spice is not None and dish.spice_level > filters.max_spice:
+        return False
+    return True
+
+
+def explain_no_results(city: str, too_slow: list[int]) -> str:
+    if too_slow:
+        return (
+            "Nothing can arrive in that time. "
+            f"The fastest match takes {min(too_slow)} minutes."
+        )
+    return (
+        f"No open restaurant in {city} has a dish that matches these filters "
+        "and is safe for this user's diet and allergens."
+    )
+
+
+# ---------- Menu ----------
+
+
+async def get_menu(
+    session: AsyncSession, profile: Profile, restaurant_id: str
+) -> MenuOutput:
+    """Return every dish. Unsafe ones are marked, with the reason."""
+    restaurant = await session.get(Restaurant, restaurant_id.upper())
+    if restaurant is None:
+        raise AppError(404, "RESTAURANT_NOT_FOUND", "There is no restaurant with this id.")
+
+    road_km = eta_service.get_road_km(restaurant, profile)
+    dishes = []
+    for dish in await get_dishes(session, [restaurant]):
+        reasons = safety_service.get_blocked_reasons(dish, profile)
+        if not restaurant.is_open:
+            reasons.append("The restaurant is closed")
+        eta = eta_service.get_eta_minutes(dish.prep_minutes, road_km)
+        dishes.append(dish_output(dish, eta, reasons))
+
+    logger.info("Menu: user %s, restaurant %s", profile.user_id, restaurant.id)
+    return MenuOutput(
+        restaurant=restaurant_output(restaurant, road_km),
+        eta_is_approximate=not eta_service.has_exact_location(profile),
+        dishes=dishes,
+    )
+
+
+# ---------- Shared ----------
+
+
+def is_within_hours(open_hours: str, now: time) -> bool:
+    """open_hours looks like "10:00-23:00", or "18:00-02:00" when it passes midnight."""
+    parts = open_hours.split("-")
+    opens = time.fromisoformat(parts[0])
+    closes = time.fromisoformat(parts[1])
+    if opens < closes:
+        return opens <= now < closes
+    # It passes midnight, so it is open late at night or early in the morning.
+    return now >= opens or now < closes
+
+
+def restaurant_output(restaurant: Restaurant, road_km: float) -> RestaurantOutput:
+    time_now = datetime.now(INDIA_TIME).time()
+    return RestaurantOutput(
+        id=restaurant.id,
+        name=restaurant.name,
+        city=restaurant.city,
+        cuisine=restaurant.cuisine,
+        rating=float(restaurant.rating),
+        price_band=restaurant.price_band,
+        distance_km=round(road_km, 1),
+        open_hours=restaurant.open_hours,
+        is_open=restaurant.is_open,
+        within_open_hours=is_within_hours(restaurant.open_hours, time_now),
+    )
+
+
+def dish_output(dish: Dish, eta_minutes: int, blocked_reasons: list[str]) -> DishOutput:
+    return DishOutput(
+        id=dish.id,
+        name=dish.name,
+        price=dish.price,
+        veg_type=dish.veg_type,
+        jain_friendly=dish.jain_friendly,
+        spice_level=dish.spice_level,
+        allergens=dish.allergens,
+        rating=float(dish.rating),
+        eta_minutes=eta_minutes,
+        can_add=len(blocked_reasons) == 0,
+        blocked_reasons=blocked_reasons,
+    )
