@@ -23,7 +23,7 @@ async def change_cart(
     session: AsyncSession, profile: Profile, data: CartItemInput
 ) -> CartOutput:
     """Add a dish, change its quantity, or remove it."""
-    await lock_user(session, profile.user_id)
+    await lock_user(session, profile)
 
     dish = await session.get(Dish, data.dish_id.upper())
     if dish is None:
@@ -95,6 +95,14 @@ async def remove_dish(session: AsyncSession, cart: Cart, dish: Dish) -> None:
 # ---------- Checks ----------
 
 
+async def check_cart(session: AsyncSession, cart: Cart, profile: Profile) -> None:
+    """Check the whole cart again, just before a preview or an order."""
+    restaurant = await session.get_one(Restaurant, cart.restaurant_id)
+    check_restaurant(restaurant, profile)
+    for _, dish in await get_items(session, cart):
+        check_dish_is_safe(dish, profile, cart.extra_allergens)
+
+
 def check_restaurant(restaurant: Restaurant, profile: Profile) -> None:
     if not restaurant.is_open:
         raise AppError(409, "RESTAURANT_CLOSED", f"{restaurant.name} is closed.")
@@ -106,12 +114,12 @@ def check_restaurant(restaurant: Restaurant, profile: Profile) -> None:
 def check_dish_is_safe(dish: Dish, profile: Profile, extra_allergens: list[str]) -> None:
     reasons = safety_service.get_allergy_reasons(dish, profile, extra_allergens)
     if reasons:
-        message = f"{dish.name} can't be added: {', '.join(reasons)}."
+        message = f"{dish.name} can't be ordered: {', '.join(reasons)}."
         raise AppError(409, "ALLERGEN_BLOCKED", message)
 
     reasons = safety_service.get_diet_reasons(dish, profile)
     if reasons:
-        message = f"{dish.name} can't be added: {', '.join(reasons)}."
+        message = f"{dish.name} can't be ordered: {', '.join(reasons)}."
         raise AppError(409, "DIET_BLOCKED", message)
 
 
@@ -187,13 +195,22 @@ def get_warnings(restaurant: Restaurant, profile: Profile, total: int) -> list[s
 # ---------- Database helpers ----------
 
 
-async def lock_user(session: AsyncSession, user_id: uuid.UUID) -> None:
-    """Make this user's cart changes wait for each other.
+async def lock_user(session: AsyncSession, profile: Profile) -> None:
+    """Make this user's cart, order and profile changes wait for each other.
 
     Without it, two clicks at the same moment could overwrite one another.
     The lock ends when the change is saved or refused.
     """
-    await session.execute(select(User.id).where(User.id == user_id).with_for_update())
+    query = select(User.id).where(User.id == profile.user_id).with_for_update()
+    await session.execute(query)
+    await session.refresh(profile)  # it may have changed while we waited
+
+
+async def cancel_previews(session: AsyncSession, user_id: uuid.UUID) -> None:
+    """A new cart version makes every earlier order preview invalid."""
+    cart = await get_active_cart(session, user_id)
+    if cart is not None:
+        cart.version += 1
 
 
 async def get_active_cart(session: AsyncSession, user_id: uuid.UUID) -> Cart | None:

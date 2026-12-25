@@ -4,7 +4,7 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
-from app.api import auth, cart, eval, health, profile, restaurants
+from app.api import auth, cart, eval, health, orders, profile, restaurants
 from app.core.config import get_settings
 from app.core.errors import add_error_handlers
 from app.core.logs import log_request, set_up_logs
@@ -36,5 +36,5 @@ app.add_middleware(
 app.middleware("http")(log_request)
 add_error_handlers(app)
 
-for module in (health, auth, profile, eval, restaurants, cart):
+for module in (health, auth, profile, eval, restaurants, cart, orders):
     app.include_router(module.router)

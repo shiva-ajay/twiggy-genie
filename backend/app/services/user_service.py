@@ -23,6 +23,7 @@ from app.schemas.user import (
     SignupInput,
     TokenOutput,
 )
+from app.services import cart_service
 
 logger = logging.getLogger(__name__)
 
@@ -97,8 +98,11 @@ async def update_profile(
 ) -> Profile:
     """Replace the whole profile. Fields that were left out become empty."""
     profile = await get_profile(session, user)
+    await cart_service.lock_user(session, profile)
     for name, value in data.model_dump().items():
         setattr(profile, name, value)  # same as: profile.city = data.city, and so on
+    # A preview shows the address and total, so it must match the new profile.
+    await cart_service.cancel_previews(session, user.id)
     await session.commit()
     logger.info("Profile updated: user %s", user.id)
     return profile

@@ -21,6 +21,9 @@ class Settings(BaseSettings):
     # Our assumptions for delivery time; the dataset has no speed.
     travel_speed_kmph: float = Field(default=25, gt=0)
     road_factor: float = Field(default=1.3, ge=1)
+    confirmation_ttl_minutes: int = Field(default=10, gt=0)
+    # 10 = a 30-minute delivery takes 3 real minutes, which suits demos.
+    sim_speed: float = Field(default=10, gt=0)
     frontend_origin: str = "http://localhost:5173"
 
 

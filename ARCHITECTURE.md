@@ -129,7 +129,7 @@ One Postgres database. Money is stored in whole rupees and times in UTC.
 | `messages` | `id`, `conversation_id`, `role`, `content`, `tool_trace` | What the UI displays |
 | LangGraph tables | Managed by its Postgres checkpointer | Agent memory; don't edit by hand |
 
-- `carts.version` goes up on every cart change. That is how an old confirmation becomes invalid.
+- `carts.version` goes up on every cart change. That is how an old confirmation becomes invalid. Updating the profile raises it too, because the preview shows the address.
 - The seed script can be run repeatedly without creating duplicates.
 - The catalogue is small (120 restaurants, 3,000 dishes) and read-only, so it is loaded into memory at startup for searching.
 
@@ -192,7 +192,7 @@ Status is calculated from `placed_at` and the current time, so it stays correct 
 | `OUT_FOR_DELIVERY` | Prep time |
 | `DELIVERED` | Prep time + travel time |
 
-`SIM_SPEED=10` makes a 30-minute order finish in 3 real minutes for demos. Users can cancel while the order is `PLACED` or `ACCEPTED`.
+`SIM_SPEED=10` makes a 30-minute order finish in 3 real minutes for demos. Users can cancel until the food leaves the restaurant (`PLACED`, `ACCEPTED` or `PREPARING`).
 
 ## 7. MCP server
 
@@ -353,7 +353,7 @@ Finish each step's check before starting the next, and commit after each one.
   *Check: the contract's example request returns a working token.*
 - [x] **4. Search and ETA.** `eta_service`, `safety_service`, `catalog_service`.
   *Check: from the Bengaluru default location, D2114 has an ETA of 19 minutes.*
-- [ ] **5. Cart and orders.** Preview, place, track and cancel.
+- [x] **5. Cart and orders.** Preview, place, track and cancel.
   *Check: every test in section 10 passes, apart from the agent ones.*
 - [ ] **6. MCP server.** The 8 tools and token auth.
   *Check: a full order works from MCP Inspector.*
