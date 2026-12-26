@@ -6,7 +6,7 @@ import { AvatarPicker } from "../components/profile/AvatarPicker";
 import { EMPTY_PROFILE, ProfileFields } from "../components/profile/ProfileFields";
 
 // Only hides the link. The backend refuses signups by itself.
-const SIGNUP_OPEN = import.meta.env.VITE_SIGNUP_OPEN !== "false";
+const SIGNUP_OPEN = import.meta.env.VITE_SIGNUP_OPEN === "true";
 
 export function LoginPage({ onLogin }: { onLogin: (token: string) => void }) {
   const [isNew, setIsNew] = useState(false); // new = signing up
