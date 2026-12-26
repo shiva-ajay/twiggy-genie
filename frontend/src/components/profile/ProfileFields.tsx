@@ -1,5 +1,5 @@
 import type { Profile } from "../../types/types";
-import { CITIES } from "../../utils/location";
+import { CITIES, DEFAULT_CITY } from "../../utils/location";
 
 export const DIETS: Record<string, string> = {
   veg: "Vegetarian",
@@ -22,7 +22,7 @@ export const EMPTY_PROFILE: Profile = {
   phone: null,
   gender: null,
   avatar: null,
-  city: "Bengaluru",
+  city: DEFAULT_CITY,
   diet: "veg",
   allergens: [],
   address: null,

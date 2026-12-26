@@ -12,6 +12,7 @@ import type {
   SearchResult,
   ToolCall,
 } from "../types/types";
+import { DEFAULT_CITY } from "../utils/location";
 
 const API_URL = import.meta.env.VITE_API_URL ?? "http://localhost:8000";
 const TOKEN_KEY = "twiggy-token";
@@ -74,7 +75,7 @@ export const signUp = (email: string, password: string, profile: Profile) =>
 // Only for testing on your own computer. main.tsx uses it to skip the login page.
 export const createTestUser = () =>
   getJson<{ token: string }>("POST", "/api/eval/token", {
-    city: "Bengaluru",
+    city: DEFAULT_CITY,
     diet: "nonveg",
     allergens: [],
     budget: 1000,

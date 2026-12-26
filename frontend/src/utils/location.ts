@@ -11,6 +11,9 @@ const CITY_CENTERS: Record<string, { lat: number; lng: number }> = {
 };
 export const CITIES = Object.keys(CITY_CENTERS);
 
+// For a user who hasn't chosen a location yet.
+export const DEFAULT_CITY = "Hyderabad";
+
 // About 28 km. Farther than this from every centre, we don't deliver.
 const MAX_DEGREES = 0.25;
 

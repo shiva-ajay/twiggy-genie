@@ -12,7 +12,7 @@ export function LocationBar({ profile, onSaved }: Props) {
     <div className="location-bar">
       <button popoverTarget="location-panel">
         <span>Deliver to</span>
-        <strong>{profile.address ? `${profile.address}, ${profile.city}` : "Choose location"}</strong>
+        <strong>{profile.address ? `${profile.address}, ${profile.city}` : profile.city}</strong>
       </button>
       <div id="location-panel" popover="auto" ref={panel}>
         <h2>Where should we deliver?</h2>

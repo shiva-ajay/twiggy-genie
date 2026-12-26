@@ -40,6 +40,19 @@ export function MenuPage({ restaurantId, search, tools }: Props) {
   }
 
   const { restaurant, dishes } = menu;
+  // This happens when the user changes the city while a menu is open.
+  if (profile && restaurant.city !== profile.city) {
+    return (
+      <section className="page">
+        {back}
+        <h2>{restaurant.name}</h2>
+        <p>
+          This restaurant is in {restaurant.city} and doesn’t deliver to {profile.city}.
+        </p>
+      </section>
+    );
+  }
+
   // The dish you were looking for comes first.
   const wanted = new URLSearchParams(search).get("dish");
   const isWanted = (dish: MenuDish) =>

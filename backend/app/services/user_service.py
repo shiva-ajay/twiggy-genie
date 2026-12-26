@@ -99,6 +99,8 @@ async def update_profile(
     """Replace the whole profile. Fields that were left out become empty."""
     profile = await get_profile(session, user)
     await cart_service.lock_user(session, profile)
+    if data.city != profile.city:
+        await cart_service.empty_cart(session, user.id)  # restaurants deliver in one city
     for name, value in data.model_dump().items():
         setattr(profile, name, value)  # same as: profile.city = data.city, and so on
     # A preview shows the address and total, so it must match the new profile.

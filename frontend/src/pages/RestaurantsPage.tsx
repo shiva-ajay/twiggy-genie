@@ -1,9 +1,7 @@
 import { type FormEvent, useState } from "react";
 
 import { RestaurantList } from "../components/food/RestaurantList";
-import { LocationForm } from "../components/profile/LocationForm";
 import { useStore } from "../store/store";
-import type { Profile } from "../types/types";
 
 // What each button adds to the search.
 const FILTERS: Record<string, Record<string, string>> = {
@@ -18,10 +16,9 @@ const SORTS = { rating: "Best rated", time: "Fastest", price: "Lowest price" };
 
 type Props = {
   search: string; // "dish=Dosa", "cuisine=Chinese", "query=paneer" or "list=all"
-  onProfileSaved: (profile: Profile) => void;
 };
 
-export function RestaurantsPage({ search, onProfileSaved }: Props) {
+export function RestaurantsPage({ search }: Props) {
   const profile = useStore((store) => store.profile)!; // HomePage waits for it
   const [chosen, setChosen] = useState<string[]>([]);
   const [sort, setSort] = useState("rating");
@@ -47,48 +44,39 @@ export function RestaurantsPage({ search, onProfileSaved }: Props) {
       <h2>
         {title} in {profile.city}
       </h2>
-      {profile.address ? (
-        <>
-          <form className="search" role="search" onSubmit={searchFor}>
-            <input
-              name="query"
-              type="search"
-              maxLength={100}
-              defaultValue={wanted.query}
-              placeholder="A dish or restaurant"
-              aria-label="Search for a dish or restaurant"
-            />
-            <button className="primary">Search</button>
-          </form>
-          <div className="filters">
-            {Object.keys(FILTERS).map((name) => (
-              <button key={name} aria-pressed={chosen.includes(name)} onClick={() => toggle(name)}>
+      <form className="search" role="search" onSubmit={searchFor}>
+        <input
+          name="query"
+          type="search"
+          maxLength={100}
+          defaultValue={wanted.query}
+          placeholder="A dish or restaurant"
+          aria-label="Search for a dish or restaurant"
+        />
+        <button className="primary">Search</button>
+      </form>
+      <div className="filters">
+        {Object.keys(FILTERS).map((name) => (
+          <button key={name} aria-pressed={chosen.includes(name)} onClick={() => toggle(name)}>
+            {name}
+          </button>
+        ))}
+        <label>
+          Show first{" "}
+          <select value={sort} onChange={(event) => setSort(event.target.value)}>
+            {Object.entries(SORTS).map(([value, name]) => (
+              <option key={value} value={value}>
                 {name}
-              </button>
+              </option>
             ))}
-            <label>
-              Show first{" "}
-              <select value={sort} onChange={(event) => setSort(event.target.value)}>
-                {Object.entries(SORTS).map(([value, name]) => (
-                  <option key={value} value={value}>
-                    {name}
-                  </option>
-                ))}
-              </select>
-            </label>
-          </div>
-          <RestaurantList
-            key={JSON.stringify([filters, profile])} // a new search starts a new list
-            filters={filters}
-            search={search}
-          />
-        </>
-      ) : (
-        <>
-          <p>Where should we deliver? Then you see restaurants near you, and when food arrives.</p>
-          <LocationForm profile={profile} onSaved={onProfileSaved} />
-        </>
-      )}
+          </select>
+        </label>
+      </div>
+      <RestaurantList
+        key={JSON.stringify([filters, profile])} // a new search starts a new list
+        filters={filters}
+        search={search}
+      />
     </section>
   );
 }

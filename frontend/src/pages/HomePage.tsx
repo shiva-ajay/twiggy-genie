@@ -168,12 +168,12 @@ export function HomePage({ onLogOut }: { onLogOut: () => void }) {
 
   function handleProfileSaved(changed: Profile) {
     setProfile(changed);
+    setOtherDish(null);
     chat.forgetQuestion();
+    attempt(refresh); // the cart may be empty now, or have other problems and warnings
     if (waitingMessage !== null && changed.address) {
       setWaitingMessage(null);
       sendMessage(waitingMessage);
-    } else {
-      attempt(refresh); // the cart's problems and warnings may be different now
     }
   }
 
@@ -247,7 +247,6 @@ export function HomePage({ onLogOut }: { onLogOut: () => void }) {
                 <RestaurantsPage
                   key={search}
                   search={search}
-                  onProfileSaved={handleProfileSaved}
                 />
               </div>
             )}

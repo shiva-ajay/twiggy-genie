@@ -1,18 +1,22 @@
 import { type FormEvent, useState } from "react";
 
 import { saveProfile } from "../../api/api";
+import { useStore } from "../../store/store";
 import type { Profile } from "../../types/types";
 import { CITIES, findCity, getCurrentPlace } from "../../utils/location";
+import { ClearCartQuestion } from "./ClearCartQuestion";
 
 type Props = { profile: Profile; onSaved: (profile: Profile) => void };
 
 // Used at the top of the page, and in the chat when Genie asks where to deliver.
 export function LocationForm({ profile, onSaved }: Props) {
-  const [city, setCity] = useState(profile.address ? profile.city : ""); // "" = not chosen
+  const [city, setCity] = useState(profile.city);
   const [address, setAddress] = useState(profile.address ?? "");
   const [place, setPlace] = useState({ lat: profile.lat, lng: profile.lng });
   const [message, setMessage] = useState("");
   const [busy, setBusy] = useState(false);
+  const [isAsking, setIsAsking] = useState(false); // whether the cart may be emptied
+  const hasCart = useStore((store) => store.cart !== null && store.cart.items.length > 0);
 
   // Runs an action, and shows its error if it fails.
   async function attempt(action: () => Promise<void>) {
@@ -44,7 +48,18 @@ export function LocationForm({ profile, onSaved }: Props) {
 
   function submit(event: FormEvent) {
     event.preventDefault();
+    if (hasCart && city !== profile.city) setIsAsking(true);
+    else save();
+  }
+
+  function save() {
     attempt(async () => onSaved(await saveProfile({ ...profile, ...place, city, address })));
+  }
+
+  function answer(yes: boolean) {
+    setIsAsking(false);
+    if (yes) save();
+    else changeCity(profile.city);
   }
 
   return (
@@ -56,9 +71,6 @@ export function LocationForm({ profile, onSaved }: Props) {
       <label>
         City
         <select required value={city} onChange={(event) => changeCity(event.target.value)}>
-          <option value="" disabled>
-            Choose your city
-          </option>
           {CITIES.map((name) => (
             <option key={name}>{name}</option>
           ))}
@@ -78,6 +90,7 @@ export function LocationForm({ profile, onSaved }: Props) {
       <button className="primary" disabled={busy} aria-busy={busy}>
         Deliver here
       </button>
+      {isAsking && <ClearCartQuestion city={city} onAnswer={answer} />}
     </form>
   );
 }

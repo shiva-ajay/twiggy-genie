@@ -2,7 +2,9 @@ import { type FormEvent, useState } from "react";
 
 import { saveProfile } from "../api/api";
 import { AvatarPicker } from "../components/profile/AvatarPicker";
+import { ClearCartQuestion } from "../components/profile/ClearCartQuestion";
 import { ProfileFields } from "../components/profile/ProfileFields";
+import { useStore } from "../store/store";
 import type { Profile } from "../types/types";
 
 type Props = {
@@ -18,14 +20,27 @@ export function ProfilePage({ saved, still, onSaved, onStill, onLogOut }: Props)
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  const [isAsking, setIsAsking] = useState(false); // whether the cart may be emptied
+  const hasCart = useStore((store) => store.cart !== null && store.cart.items.length > 0);
 
   function change(changed: Profile) {
     setProfile(changed);
     setMessage("");
   }
 
-  async function submit(event: FormEvent) {
+  function submit(event: FormEvent) {
     event.preventDefault();
+    if (hasCart && profile.city !== saved.city) setIsAsking(true);
+    else save();
+  }
+
+  function answer(yes: boolean) {
+    setIsAsking(false);
+    if (yes) save();
+    else change({ ...profile, city: saved.city });
+  }
+
+  async function save() {
     setError("");
     setBusy(true);
     try {
@@ -63,6 +78,7 @@ export function ProfilePage({ saved, still, onSaved, onStill, onLogOut }: Props)
           </p>
         )}
       </form>
+      {isAsking && <ClearCartQuestion city={profile.city} onAnswer={answer} />}
       <label className="checkbox">
         <input type="checkbox" checked={still} onChange={() => onStill(!still)} />
         Turn off animations

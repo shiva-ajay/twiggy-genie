@@ -252,6 +252,14 @@ async def cancel_previews(session: AsyncSession, user_id: uuid.UUID) -> None:
         cart.version += 1
 
 
+async def empty_cart(session: AsyncSession, user_id: uuid.UUID) -> None:
+    """Remove every dish. Allergies mentioned in the chat stay on the cart."""
+    cart = await get_active_cart(session, user_id)
+    if cart is not None:
+        await session.execute(delete(CartItem).where(CartItem.cart_id == cart.id))
+        cart.restaurant_id = None
+
+
 async def get_active_cart(session: AsyncSession, user_id: uuid.UUID) -> Cart | None:
     query = select(Cart).where(Cart.user_id == user_id, Cart.status == "active")
     return await session.scalar(query)

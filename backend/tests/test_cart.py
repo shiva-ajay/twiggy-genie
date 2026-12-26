@@ -186,6 +186,25 @@ def test_new_allergy_shows_a_problem_and_can_be_removed(api: TestClient) -> None
     assert removed.json()["items"] == []
 
 
+def test_changing_city_empties_the_cart(api: TestClient) -> None:
+    headers = login(api, "Hyderabad")
+    change(api, headers, find_dish("Hyderabad")["id"], exclude_allergens=["peanut"])
+    profile = {"city": "Hyderabad", "diet": "nonveg", "allergens": []}
+    api.put("/api/profile", json=profile | {"address": "1 New Street"}, headers=headers)
+    assert len(view(api, headers)["items"]) == 1  # another street in the same city
+    preview = api.post("/api/orders/preview", headers=headers).json()
+
+    api.put("/api/profile", json=profile | {"city": "Bengaluru"}, headers=headers)
+    cart = view(api, headers)
+    assert cart["items"] == [] and cart["restaurant_name"] is None
+    assert cart["extra_allergens"] == ["peanut"]  # an allergy is never forgotten
+    order = {"confirmation_id": preview["confirmation_id"]}
+    assert api.post("/api/orders", json=order, headers=headers).status_code == 409
+
+    added = change(api, headers, find_dish("Bengaluru", allergens=[])["id"])
+    assert added.status_code == 200
+
+
 def test_budget_and_high_value_warnings(api: TestClient) -> None:
     headers = login(api, "Pune")
     dish = find_dish("Pune")
