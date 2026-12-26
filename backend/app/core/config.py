@@ -16,6 +16,7 @@ class Settings(BaseSettings):
     # SecretStr keeps secrets out of logs and error messages.
     database_url: SecretStr = SecretStr("")
     jwt_secret: SecretStr = SecretStr("")
+    redis_url: SecretStr = SecretStr("")  # empty = no cache
     access_token_days: int = 7
     mcp_token_days: int = 30
     # Our assumptions for delivery time; the dataset has no speed.

@@ -8,6 +8,7 @@ from starlette.routing import Route
 from app.agent.graph import build_genie
 from app.agent.memory import open_memory
 from app.api import auth, cart, chat, eval, health, orders, profile, restaurants
+from app.core.cache import close_cache
 from app.core.config import get_settings
 from app.core.errors import add_error_handlers
 from app.core.logs import log_request, set_up_logs
@@ -24,6 +25,7 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     async with mcp.session_manager.run(), open_memory() as memory:
         app.state.genie = build_genie(memory)
         yield
+    await close_cache()
     engine = get_engine()
     if engine is not None:
         await engine.dispose()

@@ -103,11 +103,14 @@ The database tests need a throwaway local Postgres, because they delete all user
 
 ```bash
 docker run -d --rm --name twiggy-test-db -e POSTGRES_PASSWORD=local -p 127.0.0.1:55432:5432 postgres:17-alpine
-TEST_DATABASE_URL=postgresql://postgres:local@127.0.0.1:55432/postgres uv run pytest
-docker stop twiggy-test-db
+docker run -d --rm --name twiggy-test-redis -p 127.0.0.1:56379:6379 redis:8-alpine
+export TEST_DATABASE_URL=postgresql://postgres:local@127.0.0.1:55432/postgres
+export TEST_REDIS_URL=redis://127.0.0.1:56379
+uv run pytest
+docker stop twiggy-test-db twiggy-test-redis
 ```
 
-Without `TEST_DATABASE_URL`, those tests are skipped.
+Without `TEST_DATABASE_URL`, those tests are skipped. Without `TEST_REDIS_URL`, only the cache tests are.
 
 Without uv, use Python 3.13: create a virtual environment, run `pip install -r requirements.txt`, and drop `uv run` from the commands above.
 

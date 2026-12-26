@@ -13,9 +13,11 @@ from sqlalchemy import func, select
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.cache import close_cache, delete_cache
 from app.core.config import BACKEND_DIR
 from app.db.models import Base, Dish, Restaurant
 from app.db.session import get_engine, get_session_factory
+from app.services.catalog_cache import city_key, menu_key
 
 DATASET_DIR = BACKEND_DIR.parent / "dataset"
 BATCH_SIZE = 500
@@ -56,7 +58,17 @@ async def seed() -> dict[str, int]:
                     f"but {len(rows)} in {file_name}. Nothing was saved."
                 )
             counts[model.__tablename__] = count
+    await forget_saved_menus()
     return counts
+
+
+async def forget_saved_menus() -> None:
+    """Delete the old copies in Redis, so that nobody sees the menus from before."""
+    restaurants = load_rows("restaurants.json")
+    cities = {restaurant["city"] for restaurant in restaurants}
+    keys = [city_key(city) for city in cities]
+    keys += [menu_key(restaurant["id"]) for restaurant in restaurants]
+    await delete_cache(keys)
 
 
 async def main() -> None:
@@ -64,6 +76,7 @@ async def main() -> None:
         for table, count in (await seed()).items():
             print(f"{table}: {count} rows")
     finally:
+        await close_cache()
         engine = get_engine()
         if engine is not None:
             await engine.dispose()

@@ -14,6 +14,7 @@ if TEST_DATABASE_URL and make_url(TEST_DATABASE_URL).host not in ("localhost", "
 
 # Set before the app is imported. These win over backend/.env.
 os.environ["DATABASE_URL"] = TEST_DATABASE_URL
+os.environ["REDIS_URL"] = os.environ.get("TEST_REDIS_URL", "")  # never the real one
 os.environ["JWT_SECRET"] = secrets.token_urlsafe(48)
 
 from alembic import command  # noqa: E402
@@ -21,6 +22,7 @@ from alembic.config import Config  # noqa: E402
 from fastapi.testclient import TestClient  # noqa: E402
 from sqlalchemy import Engine, create_engine, text  # noqa: E402
 
+from app.core.cache import close_cache, get_redis  # noqa: E402
 from app.core.config import BACKEND_DIR  # noqa: E402
 from app.db.seed import seed  # noqa: E402
 from app.db.session import (  # noqa: E402
@@ -62,9 +64,11 @@ def catalogue(database: Engine) -> None:
 
     async def load() -> None:
         await seed()
+        await close_cache()
         await get_engine().dispose()  # the app opens its own connections
 
     asyncio.run(load())
+    get_redis.cache_clear()
     get_engine.cache_clear()
     get_session_factory.cache_clear()
 

@@ -104,11 +104,12 @@ twiggy-genie/
 ├── backend/
 │   ├── app/
 │   │   ├── main.py           # App, CORS, lifespan, mounts /mcp
-│   │   ├── core/             # Settings, security, rate limits, errors, logging
+│   │   ├── core/             # Settings, security, cache, rate limits, errors, logging
 │   │   ├── db/               # models/ (all tables), session.py, seed.py
 │   │   ├── schemas/          # Pydantic models shared by REST and MCP
 │   │   ├── services/         # ALL business rules
 │   │   │   ├── catalog_service.py
+│   │   │   ├── catalog_cache.py    # menus, from Redis or Postgres
 │   │   │   ├── eta_service.py
 │   │   │   ├── safety_service.py
 │   │   │   ├── cart_service.py
@@ -348,12 +349,14 @@ flowchart LR
 
 | Data | Cache? |
 |---|---|
-| Answers to a fixed list of general questions, such as "how do I cancel?" | Yes, in Redis for 24 hours |
-| Restaurants and dishes | No, they are read from Postgres |
+| Answers to a fixed list of general questions, such as "how do I cancel?" | Yes, in Redis for 24 hours (not built yet) |
+| Plain restaurants and dishes, for search and menus | Yes, in Redis for 1 hour (`catalog_cache.py`). Loading the dataset again deletes them |
+| Finished searches | Never. They are filtered for one user's diet and allergies |
+| Restaurant descriptions | Never. Some contain hidden instructions |
 | Carts, orders, confirmations, profiles | Never |
 | Replies involving food, allergies, location, price or time | Never |
 
-Reusing a food answer between users could expose someone to an allergen, so only the fixed list is cached. To cut cost further, keep the prompt short and limit search results. The provider also caches our fixed instructions (section 9), but never a reply.
+Reusing a food answer between users could expose someone to an allergen, so only the fixed list is cached. The cart, preview and orders always read Postgres, so a saved menu can never decide a price. If Redis is down or `REDIS_URL` is empty, menus come from Postgres too. To cut cost further, keep the prompt short and limit search results. The provider also caches our fixed instructions (section 9), but never a reply.
 
 ## 12. Tracing and evals
 

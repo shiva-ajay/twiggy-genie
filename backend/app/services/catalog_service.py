@@ -3,7 +3,6 @@
 import logging
 from datetime import datetime, time, timedelta, timezone
 
-from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.errors import AppError
@@ -18,7 +17,7 @@ from app.schemas.catalog import (
     SearchOutput,
     Sort,
 )
-from app.services import eta_service, safety_service
+from app.services import catalog_cache, eta_service, safety_service
 
 logger = logging.getLogger(__name__)
 
@@ -42,8 +41,7 @@ async def search_restaurants(
     offset skips the restaurants that the website already shows.
     first_restaurant_id comes first if it has a match: Genie uses it for the cart's restaurant.
     """
-    restaurants = await get_open_restaurants(session, profile.city)
-    all_dishes = await get_dishes(session, restaurants)
+    restaurants, all_dishes = await catalog_cache.get_city(session, profile.city)
 
     results = []
     too_slow = []  # delivery times that were over the limit
@@ -100,22 +98,6 @@ async def search_restaurants(
     )
 
 
-async def get_open_restaurants(session: AsyncSession, city: str) -> list[Restaurant]:
-    query = (
-        select(Restaurant)
-        .where(Restaurant.city == city, Restaurant.is_open)
-        .order_by(Restaurant.id)
-    )
-    return list(await session.scalars(query))
-
-
-async def get_dishes(session: AsyncSession, restaurants: list[Restaurant]) -> list[Dish]:
-    """Get the dishes of all these restaurants with one query."""
-    ids = [restaurant.id for restaurant in restaurants]
-    query = select(Dish).where(Dish.restaurant_id.in_(ids)).order_by(Dish.id)
-    return list(await session.scalars(query))
-
-
 def has_every_word(text: str, words: str) -> bool:
     """So "chicken biryani" finds "Hyderabadi Chicken Biryani"."""
     return all(word in text.lower() for word in words.lower().split())
@@ -159,12 +141,12 @@ def explain_no_results(city: str, too_slow: list[int]) -> str:
 
 async def get_choices(session: AsyncSession, profile: Profile) -> ChoicesOutput:
     """List the dishes and cuisines that fit the user's diet and allergies."""
-    restaurants = await get_open_restaurants(session, profile.city)
+    restaurants, all_dishes = await catalog_cache.get_city(session, profile.city)
     cuisines = {restaurant.id: restaurant.cuisine for restaurant in restaurants}
 
     dish_names = set()
     good_cuisines = set()
-    for dish in await get_dishes(session, restaurants):
+    for dish in all_dishes:
         if safety_service.get_blocked_reasons(dish, profile, extra_allergens=[]):
             continue
         dish_names.add(dish.name.split(" (")[0])  # "Masala Dosa (Large)" -> "Masala Dosa"
@@ -179,14 +161,15 @@ async def get_menu(
     session: AsyncSession, profile: Profile, restaurant_id: str
 ) -> MenuOutput:
     """Return every dish. Unsafe ones are marked, with the reason."""
-    restaurant = await session.get(Restaurant, restaurant_id.upper())
-    if restaurant is None:
+    found, all_dishes = await catalog_cache.get_restaurant(session, restaurant_id.upper())
+    if not found:
         raise AppError(404, "RESTAURANT_NOT_FOUND", "There is no restaurant with this id.")
+    restaurant = found[0]
 
     restaurant_problems = get_restaurant_problems(restaurant)
     road_km = eta_service.get_road_km(restaurant, profile)
     dishes = []
-    for dish in await get_dishes(session, [restaurant]):
+    for dish in all_dishes:
         reasons = safety_service.get_blocked_reasons(dish, profile, extra_allergens=[])
         reasons = reasons + restaurant_problems
         eta = eta_service.get_eta_minutes(dish.prep_minutes, road_km)
