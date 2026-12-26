@@ -196,7 +196,7 @@ The dataset defines ETA as prep plus travel, but gives no speed. The 1.3 road fa
 3. Drop dishes that break the diet or contain a blocked allergen.
 4. Apply cuisine, text, price, spice and rating filters. "Spicy" means `spice_level` 3 or more.
 5. Calculate the ETA and apply the time limit.
-6. If nothing is left, return an empty result with a reason. The agent then offers an alternative and never pretends there is a match.
+6. If nothing is left, return an empty result with the real reason: nobody in the city sells it, it doesn't suit the user, or it's outside the limits. The words must match the dish (or cuisine), the restaurant's name, or both if the query has the restaurant's whole name. The agent then offers an alternative and never pretends there is a match.
 
 ### Order status
 

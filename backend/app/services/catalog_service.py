@@ -52,6 +52,10 @@ async def search_restaurants(
     query = correct_spelling(typed, in_city, all_dishes)
 
     results = []
+    # Why dishes were left out. Needed only if nothing is left.
+    is_sold = False
+    blocked_reasons = set()  # such as "Contains peanut"
+    suits_user = False
     too_slow = []  # delivery times that were over the limit
     for restaurant in restaurants:
         road_km = eta_service.get_road_km(restaurant, profile)
@@ -60,14 +64,22 @@ async def search_restaurants(
         for dish in all_dishes:
             if dish.restaurant_id != restaurant.id:
                 continue
-            if safety_service.get_blocked_reasons(dish, profile, extra_allergens):
-                continue
-            if not matches_filters(restaurant, dish, filters):
-                continue
-            text = f"{dish.name} {restaurant.name} {restaurant.cuisine}"
-            if not has_every_word(text, query):  # no words = every dish matches
+            # First: is it what the user asked for?
+            if not matches_words(restaurant, dish, query):
                 continue
             if dish_name and not has_every_word(dish.name, dish_name):
+                continue
+            if filters.cuisine and restaurant.cuisine != filters.cuisine:
+                continue
+            is_sold = True
+            # Then: can this user have it?
+            reasons = safety_service.get_blocked_reasons(dish, profile, extra_allergens)
+            if reasons:
+                blocked_reasons.update(reasons)
+                continue
+            suits_user = True
+            # Last: does it fit the limits?
+            if not matches_filters(restaurant, dish, filters):
                 continue
             eta = eta_service.get_eta_minutes(dish.prep_minutes, road_km)
             if filters.max_eta_minutes is not None and eta > filters.max_eta_minutes:
@@ -107,7 +119,26 @@ async def search_restaurants(
         if filters.query:
             closed_names = await catalog_cache.get_closed_names(session, profile.city)
             closed = find_closed_restaurant(closed_names, filters.query)
-        message = explain_no_results(profile.city, too_slow, closed)
+        if closed:
+            message = f"{closed} is closed right now. Choose another restaurant."
+        elif not is_sold:
+            wanted = query or dish_name or filters.cuisine
+            message = (
+                f'Nobody in {profile.city} sells "{wanted}", at any price or time. '
+                "No restaurant there has this name either."
+            )
+        elif not suits_user:
+            message = (
+                f"This is sold in {profile.city}, but it doesn't suit your diet or "
+                f"allergies: {', '.join(sorted(blocked_reasons))}."
+            )
+        elif too_slow:
+            message = (
+                "Nothing can arrive in that time. "
+                f"The fastest match takes {min(too_slow)} minutes."
+            )
+        else:
+            message = "This is sold here and suits you, but not within these filters."
         if not restaurants:
             message = (
                 f"Your saved location is too far from our restaurants in {profile.city}. "
@@ -153,10 +184,23 @@ def has_every_word(text: str, words: str) -> bool:
     return all(word in text.lower() for word in words.lower().split())
 
 
-def matches_filters(restaurant: Restaurant, dish: Dish, filters: SearchFilters) -> bool:
-    """Check every filter except the words and the delivery time."""
-    if filters.cuisine and restaurant.cuisine != filters.cuisine:
+def matches_words(restaurant: Restaurant, dish: Dish, query: str) -> bool:
+    """Does the query mean this food, this restaurant, or this food from this restaurant?
+
+    "chicken biryani" must not find Butter Chicken from a restaurant called Biryani Hub, so
+    the two are only mixed if the query has the restaurant's name, such as "biryani hub".
+    """
+    food = f"{dish.name} {restaurant.cuisine}"
+    if has_every_word(food, query) or has_every_word(restaurant.name, query):
+        return True  # no words = every dish matches
+    name_without_number = restaurant.name.rsplit(" ", maxsplit=1)[0]
+    if name_without_number.lower() not in query.lower():
         return False
+    return has_every_word(f"{food} {restaurant.name}", query)
+
+
+def matches_filters(restaurant: Restaurant, dish: Dish, filters: SearchFilters) -> bool:
+    """Check every filter except the words, the cuisine and the delivery time."""
     if filters.veg_only and dish.veg_type != "veg":
         return False
     if filters.max_price is not None and dish.price > filters.max_price:
@@ -183,20 +227,6 @@ def find_closed_restaurant(closed_names: list[str], query: str) -> str | None:
         if query.lower().strip() == name_without_number.lower():
             return name
     return None
-
-
-def explain_no_results(city: str, too_slow: list[int], closed: str | None) -> str:
-    if closed:
-        return f"{closed} is closed right now. Choose another restaurant."
-    if too_slow:
-        return (
-            "Nothing can arrive in that time. "
-            f"The fastest match takes {min(too_slow)} minutes."
-        )
-    return (
-        f"No open restaurant in {city} has a dish that fits these filters "
-        "and the saved diet and allergies."
-    )
 
 
 # ---------- Start page ----------

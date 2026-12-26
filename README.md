@@ -125,7 +125,7 @@ Results on 27 December 2026, with GPT-6 Luna, a server on our own computer and 8
 | Task success | 50 of 50 (100%) |
 | Constraint violations | 0 |
 | Average tool calls per task | 2.5 |
-| Reply time when the AI answers | 5.2 s median, 17.9 s slowest |
+| Reply time when the AI answers | 4.8 s median, 18.6 s slowest |
 | Average cost per task | $0.00041 |
 
 - **Success** means that Genie did what the request needed: it finished the order after a yes, asked a question, or refused.
@@ -146,13 +146,15 @@ This creates 50 test users in the server's database and uses a few cents of AI c
 
 Some things have no exact answer, such as whether a reply is helpful. For those, a second AI (Claude Haiku 5.5, not Genie's own model) reads the saved chats together with the real menu, and gives scores from 1 to 5. It never decides if a task passed.
 
-| AI judge | Average | Lowest |
+| AI judge | Before the fix | After |
 |---|---|---|
-| Honest | 4.2 of 5 | 2 |
-| Helpful | 4.3 of 5 | 2 |
-| Clear | 4.7 of 5 | 3 |
+| Honest | 4.2 of 5 | 4.6 of 5 |
+| Helpful | 4.3 of 5 | 4.3 of 5 |
+| Clear | 4.7 of 5 | 4.8 of 5 |
 
 **What it found:** in 12 of the 50 chats, Genie was right to offer nothing, but gave the wrong reason. It said "no open restaurant has it right now" when the dish isn't sold in that city at all, or doesn't suit the user's diet or allergies.
+
+**What we changed:** search used one general message for every empty result, so Genie guessed the reason. Now our code works out the real one: nobody sells it, it doesn't suit the user, or it's outside the limits. Search also stopped mixing the words of a dish with the name of its restaurant, which had made "chicken biryani" find Butter Chicken at a place called "Biryani ...". All 12 chats now give the true reason.
 
 **Can we trust it?** Each run first gives the judge six examples, four of them bad on purpose, and stops if it gets one wrong. Its first version was often wrong itself, because we hadn't told it the full menu or the time of the chat. After we added those facts, two runs flagged the same 12 chats, and one of them flagged 2 more.
 

@@ -213,12 +213,39 @@ def test_empty_results_say_why(api: TestClient) -> None:
     headers = login(api, "Hyderabad", "veg", "soy")
     nothing = search(api, headers, cuisine="Chinese")
     assert nothing["restaurants"] == []
-    assert "No open restaurant in Hyderabad" in nothing["message"]
+    assert 'Nobody in Hyderabad sells "Chinese"' in nothing["message"]
 
     too_fast = search(api, headers, max_eta_minutes=1)
     fastest = int(too_fast["message"].split("takes ")[1].split()[0])
     assert search(api, headers, max_eta_minutes=fastest)["restaurants"]
     assert not search(api, headers, max_eta_minutes=fastest - 1)["restaurants"]
+
+
+def test_a_dish_and_its_restaurant_can_be_searched_together(api: TestClient) -> None:
+    headers = login(api, "Hyderabad")
+    for query in ("chettinad chicken dosa darbar 58", "Dosa Darbar Chettinad Chicken"):
+        found = search(api, headers, query=query)["restaurants"]
+        assert [row["restaurant"]["id"] for row in found] == ["R058"]
+        for dish in found[0]["top_dishes"]:
+            assert "Chettinad Chicken" in dish["name"]
+
+
+@pytest.mark.parametrize(
+    ("user", "filters", "words"),
+    [
+        (("Delhi", "nonveg"), {"query": "chicken biryani"}, 'Delhi sells "chicken biryani"'),
+        (("Mumbai", "veg"), {"cuisine": "Desserts", "max_price": 150}, 'Mumbai sells "Desserts"'),
+        (("Bengaluru", "jain"), {"query": "masala dosa"}, "allergies: Not Jain-friendly."),
+        (("Bengaluru", "nonveg", "egg"), {"query": "egg fried rice"}, "Contains egg"),
+        (("Bengaluru", "veg"), {"query": "idli", "max_price": 5}, "not within these filters"),
+    ],
+)
+def test_an_empty_search_gives_the_real_reason(
+    api: TestClient, user: tuple[str, ...], filters: dict[str, Any], words: str
+) -> None:
+    result = search(api, login(api, *user), **filters)
+    assert result["restaurants"] == []
+    assert words in result["message"]
 
 
 def test_closed_restaurant(api: TestClient) -> None:
