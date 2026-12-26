@@ -12,7 +12,7 @@ from pydantic import SecretStr
 
 from app.core import cache, rate_limits
 from app.core.config import get_settings
-from tests.test_accounts import error_code
+from tests.test_accounts import bearer, error_code, signup
 from tests.test_chat import FakeAI, ai, post, say  # noqa: F401
 from tests.test_mcp import call, refused
 from tests.test_restaurants import login
@@ -119,6 +119,30 @@ def test_chat_is_limited_per_user(
     assert item.status_code == 200
 
 
+def test_new_test_users_do_not_give_more_chat(
+    api: TestClient,
+    ai: FakeAI,  # noqa: F811
+    monkeypatch: pytest.MonkeyPatch,
+    clock: dict[str, float],
+) -> None:
+    monkeypatch.setattr(get_settings(), "render", True)
+    set_limit(monkeypatch, "chat_per_day_per_ip", 2)
+    set_limit(monkeypatch, "chat_per_day_test_users", 3)
+
+    def chat_from(ip: str, user: dict[str, str]) -> int:
+        return post(api, user | {"CF-Connecting-IP": ip}, "hi").status_code
+
+    ai.script = [say("Hello.")] * 4
+    # One visitor who takes a new test user for every message.
+    assert [chat_from("1.1.1.1", login(api)) for _ in range(4)] == [200, 200, 429, 429]
+    # Other addresses share what is left for test users. Refused messages didn't use it up.
+    assert chat_from("2.2.2.2", login(api)) == 200
+    assert chat_from("3.3.3.3", login(api)) == 429
+    # An account with a login, such as the judges' demo account, can still chat.
+    account = bearer(signup(api).json()["token"])
+    assert chat_from("4.4.4.4", account) == 200
+
+
 def test_mcp_is_limited_per_user(
     api: TestClient, monkeypatch: pytest.MonkeyPatch, clock: dict[str, float]
 ) -> None:
@@ -134,6 +158,8 @@ def test_the_planned_limits() -> None:
     planned = type(get_settings()).model_fields
     assert planned["chat_per_minute"].default == 10
     assert planned["chat_per_day"].default == 100
+    assert planned["chat_per_day_per_ip"].default == 300
+    assert planned["chat_per_day_test_users"].default == 500
     assert planned["login_per_minute"].default == 10
     assert planned["mcp_per_minute"].default == 120
     assert planned["eval_tokens_per_minute"].default == 60

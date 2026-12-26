@@ -15,7 +15,8 @@ if TEST_DATABASE_URL and make_url(TEST_DATABASE_URL).host not in ("localhost", "
 # Set before the app is imported. These win over backend/.env.
 os.environ["DATABASE_URL"] = TEST_DATABASE_URL
 os.environ["REDIS_URL"] = os.environ.get("TEST_REDIS_URL", "")  # never the real one
-for limit in ("CHAT_PER_MINUTE", "CHAT_PER_DAY", "LOGIN_PER_MINUTE", "MCP_PER_MINUTE",
+for limit in ("CHAT_PER_MINUTE", "CHAT_PER_DAY", "CHAT_PER_DAY_PER_IP",
+              "CHAT_PER_DAY_TEST_USERS", "LOGIN_PER_MINUTE", "MCP_PER_MINUTE",
               "EVAL_TOKENS_PER_MINUTE"):  # fmt: skip
     os.environ[limit] = "1000000"  # test_rate_limits.py sets its own
 os.environ["LANGFUSE_PUBLIC_KEY"] = ""  # the tests never write to the real Langfuse

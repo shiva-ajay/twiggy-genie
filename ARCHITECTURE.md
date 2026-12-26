@@ -341,7 +341,7 @@ flowchart LR
 
 | Endpoint | Limit |
 |---|---|
-| `POST /api/chat` | 10 per minute and 100 per day, per user |
+| `POST /api/chat` | 10 per minute and 100 per day, per user. 300 per day, per IP address. 500 per day for all test users together, because anyone can get a new test user |
 | `/mcp` | 120 per minute, per user |
 | Login and signup | 10 per minute, per IP |
 | `POST /api/eval/token` | 60 per minute, per IP |
@@ -432,7 +432,7 @@ Finish each step's check before starting the next, and commit after each one.
 | `LLM_MODEL`, `LLM_FALLBACK_MODEL` | LiteLLM model names |
 | `OPENROUTER_API_KEY`, `LLM_GATEWAY_API_KEY` | Access to the AI models |
 | `LLM_TEMPERATURE`, `LLM_MAX_TOKENS`, `LLM_TIMEOUT_SECONDS` | How the models answer |
-| `CHAT_PER_MINUTE`, `CHAT_PER_DAY`, `LOGIN_PER_MINUTE`, `MCP_PER_MINUTE`, `EVAL_TOKENS_PER_MINUTE` | Rate limits (section 11) |
+| `CHAT_PER_MINUTE`, `CHAT_PER_DAY`, `CHAT_PER_DAY_PER_IP`, `CHAT_PER_DAY_TEST_USERS`, `LOGIN_PER_MINUTE`, `MCP_PER_MINUTE`, `EVAL_TOKENS_PER_MINUTE` | Rate limits (section 11) |
 | `LANGFUSE_PUBLIC_KEY`, `LANGFUSE_SECRET_KEY`, `LANGFUSE_BASE_URL` | Tracing. Empty keys = nothing is recorded |
 | `FRONTEND_ORIGIN` | Allowed CORS origin |
 | `TRAVEL_SPEED_KMPH`, `ROAD_FACTOR` | ETA assumptions |

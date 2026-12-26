@@ -71,7 +71,13 @@ async def limit_eval_tokens(request: Request) -> None:
     await check_limit("eval", get_ip(request), limit, MINUTE)
 
 
-async def limit_chat(user: CurrentUser) -> None:
+async def limit_chat(user: CurrentUser, request: Request) -> None:
+    """Every chat message costs AI credit, so it must pass all of these limits."""
     settings = get_settings()
     await check_limit("chat", str(user.id), settings.chat_per_minute, MINUTE)
     await check_limit("chat", str(user.id), settings.chat_per_day, DAY)
+    # Anyone can get a new test user from /api/eval/token, with a new daily limit.
+    # So we also count the visitor's address, and all test users together.
+    await check_limit("chat-ip", get_ip(request), settings.chat_per_day_per_ip, DAY)
+    if user.is_eval:
+        await check_limit("chat", "test-users", settings.chat_per_day_test_users, DAY)
