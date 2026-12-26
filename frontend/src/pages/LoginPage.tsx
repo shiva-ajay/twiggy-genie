@@ -1,0 +1,94 @@
+import { type FormEvent, useState } from "react";
+
+import { logIn, signUp } from "../api";
+import { EMPTY_PROFILE, ProfileFields } from "../components/ProfileFields";
+
+export function LoginPage({ onLogin }: { onLogin: (token: string) => void }) {
+  const [isNew, setIsNew] = useState(false); // new = signing up
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
+  const [profile, setProfile] = useState(EMPTY_PROFILE);
+  const [error, setError] = useState("");
+  const [busy, setBusy] = useState(false);
+
+  async function submit(event: FormEvent) {
+    event.preventDefault();
+    setBusy(true);
+    setError("");
+    try {
+      const account = isNew
+        ? await signUp(email, password, profile)
+        : await logIn(email, password);
+      onLogin(account.token);
+    } catch (problem) {
+      setError((problem as Error).message);
+      setBusy(false);
+    }
+  }
+
+  return (
+    <main className="form-page">
+      <h1>Twiggy Genie</h1>
+      <p>Say what you feel like eating. Genie finds it, and orders only after your yes.</p>
+
+      <form onSubmit={submit}>
+        <h2>{isNew ? "Create your account" : "Log in"}</h2>
+        <label>
+          Email
+          <input
+            type="email"
+            id="email"
+            name="email"
+            autoComplete="username"
+            spellCheck={false}
+            required
+            value={email}
+            onChange={(event) => setEmail(event.target.value)}
+          />
+        </label>
+        <label>
+          Password{isNew && " (at least 8 characters)"}
+          <input
+            type={showPassword ? "text" : "password"}
+            id={isNew ? "new-password" : "current-password"}
+            name={isNew ? "new-password" : "current-password"}
+            autoComplete={isNew ? "new-password" : "current-password"}
+            required
+            minLength={isNew ? 8 : undefined}
+            maxLength={128}
+            value={password}
+            onChange={(event) => setPassword(event.target.value)}
+          />
+        </label>
+        <label className="checkbox">
+          <input
+            type="checkbox"
+            checked={showPassword}
+            onChange={() => setShowPassword(!showPassword)}
+          />
+          Show password
+        </label>
+        {isNew && <ProfileFields profile={profile} onChange={setProfile} />}
+        {error && (
+          <p className="error" role="alert">
+            {error}
+          </p>
+        )}
+        <button className="primary" disabled={busy}>
+          {isNew ? "Create account" : "Log in"}
+        </button>
+      </form>
+
+      <button
+        className="link"
+        onClick={() => {
+          setIsNew(!isNew);
+          setError("");
+        }}
+      >
+        {isNew ? "I already have an account" : "I'm new here. Create an account"}
+      </button>
+    </main>
+  );
+}

@@ -1,0 +1,129 @@
+// Every request to the backend goes through this file.
+
+import type {
+  Account,
+  Cart,
+  Conversation,
+  ConversationSummary,
+  OrderSummary,
+  Profile,
+} from "./types";
+
+const API_URL = import.meta.env.VITE_API_URL ?? "http://localhost:8000";
+const TOKEN_KEY = "twiggy-token";
+
+// ---------- The login token ----------
+
+export const getToken = () => localStorage.getItem(TOKEN_KEY);
+export const saveToken = (token: string) => localStorage.setItem(TOKEN_KEY, token);
+export const removeToken = () => localStorage.removeItem(TOKEN_KEY);
+
+// App.tsx sets this. It runs when the backend refuses our token.
+let onLoggedOut = () => {};
+export const whenLoggedOut = (action: () => void) => {
+  onLoggedOut = action;
+};
+
+// ---------- Sending requests ----------
+
+async function send(method: string, path: string, body?: unknown): Promise<Response> {
+  const token = getToken();
+  const headers: Record<string, string> = { "Content-Type": "application/json" };
+  if (token) headers.Authorization = `Bearer ${token}`;
+
+  let response: Response;
+  try {
+    response = await fetch(API_URL + path, { method, headers, body: JSON.stringify(body) });
+  } catch {
+    throw new Error("Can't reach the server. Check that the backend is running.");
+  }
+  if (response.ok) return response;
+
+  if (response.status === 401 && token) onLoggedOut();
+  throw new Error(await readError(response));
+}
+
+// The backend's errors look like {"error": {"code", "message", "fields"}}.
+async function readError(response: Response): Promise<string> {
+  const reply = await response.json().catch(() => null);
+  const error = reply?.error;
+  if (!error) return "Something went wrong. Try again.";
+  if (!error.fields) return error.message;
+  const problems = error.fields.map(
+    (item: { field: string; message: string }) => `${item.field}: ${item.message}`,
+  );
+  return problems.join(". ");
+}
+
+async function getJson<T>(method: string, path: string, body?: unknown): Promise<T> {
+  return (await send(method, path, body)).json();
+}
+
+// ---------- The endpoints ----------
+
+export const logIn = (email: string, password: string) =>
+  getJson<Account>("POST", "/api/auth/login", { email, password });
+
+export const signUp = (email: string, password: string, profile: Profile) =>
+  getJson<Account>("POST", "/api/auth/signup", { email, password, profile });
+
+export const getProfile = () => getJson<Profile>("GET", "/api/profile");
+export const saveProfile = (profile: Profile) => getJson<Profile>("PUT", "/api/profile", profile);
+
+export const getCart = () => getJson<Cart>("GET", "/api/cart");
+
+// A quantity of 0 removes the dish.
+export const setQuantity = (dishId: string, quantity: number) =>
+  getJson<Cart>("POST", "/api/cart/items", { dish_id: dishId, quantity, mode: "set" });
+
+export const getOrders = () => getJson<OrderSummary[]>("GET", "/api/orders");
+export const cancelOrder = (id: string) => getJson("POST", `/api/orders/${id}/cancel`);
+
+export const getConversations = () =>
+  getJson<ConversationSummary[]>("GET", "/api/conversations");
+export const getConversation = (id: string) =>
+  getJson<Conversation>("GET", `/api/conversations/${id}`);
+
+// ---------- Talking to Genie ----------
+
+export type ChatEvent =
+  | { name: "conversation"; data: { id: string } }
+  | { name: "token"; data: { text: string } }
+  | { name: "tool_start"; data: { tool: string } }
+  | { name: "tool_end"; data: { tool: string; ok: boolean; error: string } }
+  | { name: "cart_updated"; data: Cart }
+  | { name: "confirmation_required"; data: { question: string } }
+  | { name: "order_placed"; data: { id: string } }
+  | { name: "done"; data: { reply: string } }
+  | { name: "error"; data: { code: string; message: string } };
+
+// The reply arrives as a stream of events. onEvent runs for each one.
+export async function chat(
+  message: string,
+  conversationId: string | null,
+  onEvent: (event: ChatEvent) => void,
+): Promise<void> {
+  const body = { message, conversation_id: conversationId };
+  const response = await send("POST", "/api/chat", body);
+  const reader = response.body!.pipeThrough(new TextDecoderStream()).getReader();
+
+  let waiting = ""; // text that isn't a complete event yet
+  while (true) {
+    const { done, value } = await reader.read();
+    if (done) return;
+    waiting += value;
+    const blocks = waiting.split("\n\n"); // an empty line ends each event
+    waiting = blocks.pop()!;
+    blocks.forEach((block) => onEvent(readEvent(block)));
+  }
+}
+
+// One event looks like this:  event: token
+//                             data: {"text": "Hello"}
+function readEvent(block: string): ChatEvent {
+  const [nameLine, dataLine] = block.split("\n");
+  return {
+    name: nameLine.replace("event: ", ""),
+    data: JSON.parse(dataLine.replace("data: ", "")),
+  } as ChatEvent;
+}

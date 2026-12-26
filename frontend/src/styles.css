@@ -1,0 +1,442 @@
+/* Colours from a South Indian meal: banana leaf, turmeric and chilli. */
+:root {
+  --leaf: #1f6b3a;
+  --leaf-dark: #154d29;
+  --leaf-pale: #e3efe2;
+  --turmeric: #f2b01e;
+  --chilli: #b3261e;
+  --ink: #1d2a20;
+  --muted: #55645a;
+  --line: #cad6cb;
+  --page: #f1f6f1;
+
+  color: var(--ink);
+  background: var(--page);
+  font: 400 1.0625rem / 1.5 Mukta, system-ui, sans-serif;
+  accent-color: var(--leaf);
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+}
+
+[hidden] {
+  display: none !important;
+}
+
+h1,
+h2 {
+  font-family: "Baloo 2", Mukta, sans-serif;
+  font-weight: 700;
+  line-height: 1.15;
+}
+
+h1 {
+  font-size: 2rem;
+}
+
+h2 {
+  font-size: 1.375rem;
+}
+
+ul {
+  padding: 0;
+  list-style: none;
+}
+
+/* ---------- Buttons and fields ---------- */
+
+button,
+input,
+select,
+textarea {
+  font: inherit;
+  color: inherit;
+}
+
+button {
+  padding: 0.375rem 0.875rem;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: white;
+  cursor: pointer;
+}
+
+button:hover {
+  border-color: var(--leaf);
+}
+
+button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+button.primary {
+  border-color: var(--leaf);
+  background: var(--leaf);
+  color: white;
+  font-weight: 600;
+}
+
+button.primary:hover:enabled {
+  background: var(--leaf-dark);
+}
+
+button.link {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--leaf);
+  text-decoration: underline;
+}
+
+:focus-visible {
+  outline: 3px solid var(--turmeric);
+  outline-offset: 2px;
+}
+
+input,
+select,
+textarea {
+  padding: 0.5rem 0.625rem;
+  border: 1px solid #8a998d;
+  border-radius: 6px;
+  background: white;
+}
+
+.error {
+  color: var(--chilli);
+  font-weight: 600;
+}
+
+.warning {
+  padding-left: 0.625rem;
+  border-left: 4px solid var(--turmeric);
+}
+
+.hint,
+.status {
+  color: var(--muted);
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+/* ---------- Login and profile ---------- */
+
+.form-page {
+  display: grid;
+  gap: 1rem;
+  justify-items: start;
+  width: min(34rem, 100%);
+  margin: 0 auto;
+  padding: 2rem 1rem;
+}
+
+.form-page form {
+  display: grid;
+  gap: 1rem;
+  width: 100%;
+}
+
+.form-page form > label,
+.two-columns label {
+  display: grid;
+  gap: 0.25rem;
+  font-weight: 600;
+}
+
+.form-page input:not([type="checkbox"]),
+.form-page select,
+.form-page textarea {
+  width: 100%;
+  font-weight: 400;
+}
+
+.two-columns {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr));
+  gap: 1rem;
+}
+
+fieldset {
+  min-width: 0;
+  padding: 0;
+  border: 0;
+}
+
+legend {
+  padding: 0;
+  font-weight: 600;
+}
+
+.checkboxes {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(8rem, 1fr));
+  gap: 0.25rem 1rem;
+}
+
+.checkboxes label,
+.form-page form > .checkbox {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-weight: 400;
+}
+
+/* ---------- The app ---------- */
+
+.app {
+  display: grid;
+  grid-template-rows: auto 1fr;
+  height: 100dvh;
+}
+
+.top-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.25rem 1rem;
+  padding: 0.5rem 1rem;
+  background: var(--leaf);
+  color: white;
+}
+
+.brand {
+  font: 700 1.375rem / 1.3 "Baloo 2", sans-serif;
+}
+
+.top-bar button {
+  border-color: transparent;
+  background: none;
+}
+
+.top-bar button:hover {
+  border-color: white;
+}
+
+.top-bar [aria-current="true"] {
+  background: white;
+  color: var(--leaf-dark);
+}
+
+.chat-page {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 21rem;
+  min-height: 0;
+}
+
+.chat {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  min-height: 0;
+  background: white;
+}
+
+.chat-bar {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding: 0.75rem 1rem;
+  border-bottom: 1px solid var(--line);
+}
+
+.chat-bar select {
+  min-width: 0;
+  max-width: 24rem;
+  flex: 1;
+}
+
+.messages {
+  overflow-y: auto;
+  padding: 1.25rem 1rem;
+}
+
+.messages > * {
+  max-width: 44rem;
+  margin-inline: auto;
+}
+
+.messages > ul {
+  display: grid;
+  gap: 1rem;
+}
+
+.welcome {
+  display: grid;
+  gap: 0.75rem;
+  justify-items: start;
+  padding-top: 8vh;
+}
+
+.message {
+  display: grid;
+  gap: 0.5rem;
+  overflow-wrap: anywhere;
+}
+
+.message.user {
+  justify-self: end;
+  max-width: 85%;
+  padding: 0.5rem 0.875rem;
+  border-radius: 12px 12px 2px 12px;
+  background: var(--leaf-pale);
+  white-space: pre-wrap;
+}
+
+.message.assistant ul:not(.tools),
+.message.assistant ol {
+  padding-left: 1.25rem;
+  list-style: disc;
+}
+
+/* The backend puts total, delivery and address on lines of their own. */
+.message.assistant p {
+  white-space: pre-line;
+}
+
+.tools {
+  color: var(--muted);
+  font-size: 0.9375rem;
+}
+
+.tools li {
+  padding-left: 0.625rem;
+  border-left: 3px solid var(--line);
+}
+
+.tools .refused {
+  border-color: var(--chilli);
+}
+
+.confirm {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  padding-top: 0.25rem;
+}
+
+.composer {
+  display: flex;
+  gap: 0.5rem;
+  align-items: end;
+  width: min(46rem, 100%);
+  margin: 0 auto;
+  padding: 0.75rem 1rem 1rem;
+}
+
+.composer textarea {
+  flex: 1;
+  min-width: 0;
+  max-height: 6lh;
+  field-sizing: content; /* grows with the text; other browsers show a scrollbar */
+  resize: none;
+}
+
+.composer button {
+  padding-block: 0.5rem;
+}
+
+/* ---------- Cart and orders ---------- */
+
+aside {
+  display: grid;
+  gap: 1.5rem;
+  align-content: start;
+  overflow-y: auto;
+  padding: 1.25rem 1rem;
+}
+
+/* The cart looks like a kitchen's paper order slip, with a torn bottom edge. */
+.slip {
+  --tooth: 0.625rem;
+  display: grid;
+  gap: 0.625rem;
+  padding: 1rem 1rem calc(1rem + var(--tooth));
+  border-top: 6px solid var(--turmeric);
+  background: white;
+  mask:
+    linear-gradient(#000 0 0) top / 100% calc(100% - var(--tooth)) no-repeat,
+    conic-gradient(from -45deg at 50% 100%, #000 90deg, #0000 0) bottom / calc(var(--tooth) * 2)
+      var(--tooth) repeat-x;
+}
+
+.slip .restaurant {
+  font-weight: 600;
+}
+
+.slip ul {
+  display: grid;
+  gap: 0.625rem;
+  padding-block: 0.625rem;
+  border-block: 2px dashed var(--line);
+}
+
+.slip li {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  gap: 0.125rem 0.75rem;
+}
+
+.slip .dish {
+  grid-column: 1 / -1;
+}
+
+.quantity {
+  display: flex;
+  align-items: center;
+  gap: 0.625rem;
+}
+
+.quantity button {
+  width: 2rem;
+  padding: 0;
+  line-height: 1.75rem;
+}
+
+.price,
+.total {
+  font-variant-numeric: tabular-nums;
+}
+
+.total {
+  display: flex;
+  justify-content: space-between;
+  font: 700 1.375rem / 1.2 "Baloo 2", sans-serif;
+}
+
+.orders ul {
+  display: grid;
+  gap: 0.75rem;
+  padding-top: 0.5rem;
+}
+
+.orders .link {
+  display: block;
+}
+
+/* ---------- Phones ---------- */
+
+@media (max-width: 52rem) {
+  .app {
+    height: auto;
+    min-height: 100dvh;
+  }
+
+  .chat-page {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .chat {
+    height: 78dvh;
+  }
+}

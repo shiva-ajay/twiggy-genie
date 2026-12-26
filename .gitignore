@@ -6,6 +6,9 @@
 # Dependencies
 node_modules/
 
+# Built web app
+dist/
+
 # Duplicate of the files in dataset/
 dataset/*.zip
 
@@ -17,3 +20,5 @@ __pycache__/
 # Personal notes, kept only on this computer
 /API_GUIDE.md
 /LIST_BUGS.md
+/GENIE_GUIDE.md
+/IMPROVEMENTS.md

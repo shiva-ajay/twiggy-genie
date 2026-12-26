@@ -1,6 +1,6 @@
 # Twiggy Genie: Architecture
 
-Twiggy Genie lets people order food by chatting, either in our own web app or from any MCP client such as Cursor or Claude. Parts of sections 4 and 8 to 12 describe steps that are still to come. This file says what we are building, with which tools, under which rules, and in what order.
+Twiggy Genie lets people order food by chatting, either in our own web app or from any MCP client such as Cursor or Claude. Parts of sections 8 to 12 describe steps that are still to come. This file says what we are building, with which tools, under which rules, and in what order.
 
 **Status:** the database, REST API and MCP server are built. Tick the boxes in [section 13](#13-build-steps) as steps are finished.
 
@@ -81,10 +81,12 @@ REST, MCP and the agent all run inside one FastAPI deployment.
 twiggy-genie/
 ├── frontend/
 │   └── src/
-│       ├── api/              # REST client and SSE reader
-│       ├── components/       # Chat, ToolTrace, CartPanel, ConfirmCard, OrderTracker
-│       ├── pages/            # Login, Signup, Profile, Chat
-│       └── types/
+│       ├── App.tsx           # Shows login, chat or profile
+│       ├── api.ts            # Every request to the backend, and the chat stream
+│       ├── types.ts          # Shapes of the backend's replies
+│       ├── pages/            # LoginPage (also signup), ChatPage, ProfilePage
+│       ├── components/       # MessageBubble, CartPanel, OrderList, ProfileFields
+│       └── styles.css
 ├── backend/
 │   ├── app/
 │   │   ├── main.py           # App, CORS, lifespan, mounts /mcp
@@ -354,7 +356,7 @@ Keep notes on one failed eval and its fix, because the walkthrough asks for it.
 
 Finish each step's check before starting the next, and commit after each one.
 
-- [ ] **1. Project setup.** Create `frontend/` and `backend/`, settings, `.env.example` and `/health`.
+- [x] **1. Project setup.** Create `frontend/` and `backend/`, settings, `.env.example` and `/health`.
   *Check: both apps start locally.*
 - [x] **2. Database.** Models, migrations and seed script.
   *Check: 120 restaurants and 3,000 dishes, even after seeding twice.*
@@ -370,7 +372,7 @@ Finish each step's check before starting the next, and commit after each one.
   *Check: a full order works on the live `/mcp` from a real client.*
 - [x] **8. Agent.** Graph, memory, pause and streaming.
   *Check: the example request reaches a preview, and nothing is ordered before "yes".*
-- [ ] **9. Web app.** Chat, tool trace, cart panel, confirm card and profile.
+- [x] **9. Web app.** Chat, tool trace, cart panel, confirm buttons, orders and profile.
   *Check: signup to delivered order works in an incognito window.*
 - [ ] **10. Rate limits and Langfuse.**
   *Check: the 11th chat message in a minute gets a 429, and traces appear without personal data.*

@@ -9,6 +9,18 @@ git clone https://github.com/shiva-ajay/twiggy-genie.git
 cd twiggy-genie
 ```
 
+## Running the web app
+
+You need [Node.js](https://nodejs.org) 22 or newer. Start the backend first (see below), then:
+
+```bash
+cd frontend
+npm install
+npm run dev
+```
+
+Open http://localhost:5173 and create an account. If the backend runs somewhere else, copy `.env.example` to `.env` and change `VITE_API_URL`. `npm run build` makes the files to deploy, in `frontend/dist`.
+
 ## Running the backend
 
 You need [uv](https://docs.astral.sh/uv/getting-started/installation/), which installs the right Python version for you.
