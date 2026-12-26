@@ -106,6 +106,7 @@ export type ToolCall = {
   ok?: boolean;
   error?: string;
   dishes?: Dish[]; // what a search found
+  restaurants?: RestaurantResult[]; // instead of dishes, when the user asked for restaurants
   exclude_allergens?: string[]; // allergies from the chat, used in that search
 };
 

@@ -235,6 +235,7 @@ export function HomePage({ onLogOut }: { onLogOut: () => void }) {
     savingDish,
     onAdd: addOneDish,
     onSetQuantity: changeQuantity,
+    onOpenMenu: () => setTab("food"),
   };
   const hasFailed = !profile && error !== ""; // the first load
 

@@ -168,6 +168,11 @@ def test_sorting(api: TestClient) -> None:
     by_price = search(api, headers, sort="price", limit=20)["restaurants"]
     prices = [row["lowest_price"] for row in by_price]
     assert prices == sorted(prices)
+    for row in by_price:  # the cheapest dish itself is shown too
+        assert row["top_dishes"][0]["price"] == row["lowest_price"]
+    nearest = search(api, headers, sort="distance", limit=20)["restaurants"]
+    distances = [row["restaurant"]["distance_km"] for row in nearest]
+    assert distances == sorted(distances)
 
 
 @pytest.mark.parametrize(

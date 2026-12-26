@@ -12,7 +12,7 @@ const FILTERS: Record<string, Record<string, string>> = {
   "Rated 4 or more": { min_rating: "4" },
 };
 
-const SORTS = { rating: "Best rated", time: "Fastest", price: "Lowest price" };
+const SORTS = { rating: "Best rated", time: "Fastest", price: "Lowest price", distance: "Nearest" };
 
 type Props = {
   search: string; // "dish=Dosa", "cuisine=Chinese", "query=paneer" or "list=all"

@@ -3,14 +3,18 @@ import { getPicture } from "../../data/pictures";
 import type { RestaurantResult } from "../../types/types";
 
 // search is the list this card is in, such as "dish=Dosa", so the menu can link back to it.
-type Props = { result: RestaurantResult; search?: string };
+type Props = { result: RestaurantResult; search?: string; onOpen?: () => void };
 
-export function RestaurantCard({ result, search = "" }: Props) {
+export function RestaurantCard({ result, search = "", onOpen }: Props) {
   const { restaurant, top_dishes } = result;
   // Two dishes can have the same picture. Show it once.
   const pictures = [...new Set(top_dishes.map((dish) => getPicture(dish.name)))];
   return (
-    <a className="shop" href={`#${search && `${search}&`}restaurant=${restaurant.id}`}>
+    <a
+      className="shop"
+      href={`#${search && `${search}&`}restaurant=${restaurant.id}`}
+      onClick={onOpen}
+    >
       <div className="window" style={{ background: getColor(restaurant.cuisine) }}>
         {pictures.map((picture) => (
           <img key={picture} src={picture} alt="" width={96} height={96} loading="lazy" />

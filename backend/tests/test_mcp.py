@@ -32,7 +32,9 @@ TOOLS = {
         "max_spice",
         "max_eta_minutes",
         "exclude_allergens",
+        "sort",
         "limit",
+        "show",
     },
     "get_menu": {"restaurant_id"},
     "add_to_cart": {"dish_id", "quantity", "mode", "replace_cart", "exclude_allergens"},
@@ -100,6 +102,7 @@ def test_mcp_and_rest_have_the_same_limits(api: TestClient, tool: str, schema: A
         }
 
     mcp_fields = list_tools(api)[tool]["inputSchema"]["properties"]
+    mcp_fields.pop("show", None)  # only for the chat's cards
     assert limits(mcp_fields) == limits(schema.model_json_schema()["properties"])
 
 

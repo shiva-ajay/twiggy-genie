@@ -225,7 +225,7 @@ Status is calculated from `placed_at` and the current time, so it stays correct 
 
 | Tool | Main inputs | Returns |
 |---|---|---|
-| `search_restaurants` | `query`, `cuisine`, `veg_only`, `max_price`, `min_rating`, `min_spice`, `max_spice`, `max_eta_minutes`, `exclude_allergens`, `limit` | Restaurants, each with up to 3 matching dishes and ETAs |
+| `search_restaurants` | `query`, `cuisine`, `veg_only`, `max_price`, `min_rating`, `min_spice`, `max_spice`, `max_eta_minutes`, `exclude_allergens`, `sort`, `limit`, `show` | Restaurants, each with up to 3 matching dishes and ETAs. `show` says if the user wants dishes or restaurants, so the chat shows the right cards |
 | `get_menu` | `restaurant_id` | All dishes, each with `can_add` and `blocked_reasons` |
 | `add_to_cart` | `dish_id`, `quantity`, `mode` (`add` or `set`), `replace_cart`, `exclude_allergens` | Updated cart |
 | `view_cart` | None | Items, total, ETA, problems (block the order) and warnings |
@@ -254,7 +254,7 @@ Status is calculated from `placed_at` and the current time, so it stays correct 
 | `GET /api/profile`, `PUT /api/profile` | Read and update the profile |
 | `POST /api/auth/mcp-token` | Token for the user's own MCP client |
 | `POST /api/eval/token` | Fresh test user and token; exact contract in the problem statement |
-| `GET /api/restaurants`, `GET /api/restaurants/{id}/menu` | Search and menus. `dish` looks only at dish names, and `offset` with `limit` gives the next restaurants for the endless list. `sort` is `rating`, `time` or `price` |
+| `GET /api/restaurants`, `GET /api/restaurants/{id}/menu` | Search and menus. `dish` looks only at dish names, and `offset` with `limit` gives the next restaurants for the endless list. `sort` is `rating`, `time`, `price` or `distance` |
 | `GET /api/restaurants/choices` | The dishes and cuisines that fit the user, for the start page |
 | `GET /api/cart`, `POST /api/cart/items` | Read and edit the cart |
 | `POST /api/orders/preview`, `POST /api/orders` | Preview, then place |

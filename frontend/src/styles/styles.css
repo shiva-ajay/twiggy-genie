@@ -868,6 +868,7 @@ a.button:hover {
 }
 
 .rating {
+  position: relative; /* keeps its hidden "Rated" inside the chat, or the page scrolls too */
   flex: none;
   padding: 0.0625rem 0.5rem;
   background: #0a7a33;
@@ -1241,8 +1242,14 @@ summary {
   gap: 0.75rem;
 }
 
-.message .dishes {
+.message .dishes,
+.message .shops {
   width: 100%;
+}
+
+/* Two in a row, so that five restaurants are not a long scroll. */
+.message .shops {
+  grid-template-columns: repeat(auto-fill, minmax(min(16rem, 100%), 1fr));
 }
 
 .reply {

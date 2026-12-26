@@ -5,12 +5,13 @@ import { Quantity } from "../cart/Quantity";
 import { ALLERGENS } from "../profile/ProfileFields";
 import { Rating } from "./RestaurantCard";
 
-// What every dish card needs to change the cart.
+// What the cards need from HomePage.
 export type CartTools = {
   busy: boolean;
   savingDish: string | null; // the dish that is being added or changed right now
   onAdd: (dish: Dish, excludeAllergens: string[]) => void;
   onSetQuantity: (dishId: string, quantity: number) => void;
+  onOpenMenu: () => void; // the card's link chooses the menu, this shows the Food tab
 };
 
 const VEG_TYPES: Record<string, string> = { veg: "Veg", nonveg: "Non-veg", egg: "Has egg" };

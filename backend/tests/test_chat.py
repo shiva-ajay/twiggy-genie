@@ -489,6 +489,18 @@ def test_search_shows_the_restaurant_in_the_cart_first(api: TestClient, ai: Fake
     assert found[0]["restaurant"]["id"] == last["restaurant"]["id"]
 
 
+def test_restaurant_cards(api: TestClient, ai: FakeAI) -> None:
+    headers = login(api)
+    change(api, headers, "D2114")  # the cart's restaurant must not jump ahead of nearer ones
+    near = use("search_restaurants", sort="distance", limit=5, show="restaurants")
+    ai.script = [near, say("Here are the nearest five.")]
+    events, _ = talk(api, headers, "show me 5 nearby restaurants")
+    assert "dishes" not in events["tool_end"]
+    cards = [card["restaurant"] for card in events["tool_end"]["restaurants"]]
+    everyone = api.get("/api/restaurants?limit=20&sort=distance", headers=headers).json()
+    assert cards == [row["restaurant"] for row in everyone["restaurants"][:5]]
+
+
 def test_cart_is_replaced_only_after_the_question(api: TestClient, ai: FakeAI) -> None:
     headers, other = login(api), other_dish()
     chat = ask_for_other_dish(api, ai, headers)

@@ -2,8 +2,9 @@ import { type ReactNode, useEffect, useRef, useState } from "react";
 import Markdown from "react-markdown";
 
 import { useTyping } from "../../hooks/useTyping";
-import type { Dish, Message, ToolCall } from "../../types/types";
+import type { Dish, Message, RestaurantResult, ToolCall } from "../../types/types";
 import { type CartTools, DishCard } from "../food/DishCard";
+import { RestaurantCard } from "../food/RestaurantCard";
 
 // What to show while a tool is running, and after it.
 const TOOL_NAMES: Record<string, [string, string]> = {
@@ -28,6 +29,7 @@ const ERRORS_FOR_USERS = [
 ];
 const CARDS_SHOWN = 2; // fewer choices are easier; the others are behind a button
 const MAX_CARDS = 6;
+const RESTAURANTS_SHOWN = 5;
 
 type Props = {
   message: Message;
@@ -54,7 +56,7 @@ export function MessageBubble({ message, tools, children }: Props) {
     (call) => !call.error?.startsWith("CART_RESTAURANT_CONFLICT"),
   );
   const isThinking = message.content === "" && calls.every((call) => call.ok !== undefined);
-  const search = calls.findLast((call) => call.dishes?.length);
+  const search = calls.findLast((call) => call.dishes?.length || call.restaurants?.length);
   // Once Genie shows an order, more dishes would only distract.
   const hasOrder = calls.some((call) => call.tool === "preview_order" && call.ok);
   return (
@@ -79,10 +81,33 @@ export function MessageBubble({ message, tools, children }: Props) {
           </div>
         )}
         {search && !hasOrder && message.content && !isTyping && (
-          <FoundDishes search={search} reply={message.content} tools={tools} />
+          search.restaurants ? (
+            <FoundRestaurants restaurants={search.restaurants} tools={tools} />
+          ) : (
+            <FoundDishes search={search} reply={message.content} tools={tools} />
+          )
         )}
       </div>
     </li>
+  );
+}
+
+type FoundRestaurantsProps = { restaurants: RestaurantResult[]; tools: CartTools };
+
+function FoundRestaurants({ restaurants, tools }: FoundRestaurantsProps) {
+  const [showAll, setShowAll] = useState(false);
+  const hidden = restaurants.length - RESTAURANTS_SHOWN;
+  return (
+    <>
+      <div className="shops">
+        {restaurants.slice(0, showAll ? undefined : RESTAURANTS_SHOWN).map((result) => (
+          <RestaurantCard key={result.restaurant.id} result={result} onOpen={tools.onOpenMenu} />
+        ))}
+      </div>
+      {hidden > 0 && !showAll && (
+        <button onClick={() => setShowAll(true)}>Show {hidden} more</button>
+      )}
+    </>
   );
 }
 

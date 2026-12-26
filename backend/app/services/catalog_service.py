@@ -16,7 +16,6 @@ from app.schemas.catalog import (
     RestaurantResult,
     SearchFilters,
     SearchOutput,
-    Sort,
 )
 from app.services import catalog_cache, eta_service, safety_service
 
@@ -33,7 +32,6 @@ async def search_restaurants(
     profile: Profile,
     filters: SearchFilters,
     dish_name: str | None = None,
-    sort: Sort = "rating",
     offset: int = 0,
     first_restaurant_id: str | None = None,
 ) -> SearchOutput:
@@ -70,6 +68,10 @@ async def search_restaurants(
 
         if good_dishes:
             good_dishes.sort(key=lambda dish: dish.rating, reverse=True)
+            if filters.sort == "time":
+                good_dishes.sort(key=lambda dish: dish.eta_minutes)
+            if filters.sort == "price":
+                good_dishes.sort(key=lambda dish: dish.price)
             result = RestaurantResult(
                 restaurant=restaurant_output(restaurant, road_km),
                 matching_dishes=len(good_dishes),
@@ -80,11 +82,13 @@ async def search_restaurants(
             results.append(result)
 
     results.sort(key=lambda result: result.restaurant.rating, reverse=True)
-    # A second sort keeps the best rated first among equal times or prices.
-    if sort == "time":
+    # A second sort keeps the best rated first among equal times, prices or distances.
+    if filters.sort == "time":
         results.sort(key=lambda result: result.fastest_eta_minutes)
-    if sort == "price":
+    if filters.sort == "price":
         results.sort(key=lambda result: result.lowest_price)
+    if filters.sort == "distance":
+        results.sort(key=lambda result: result.restaurant.distance_km)
     if first_restaurant_id:  # False comes before True
         results.sort(key=lambda result: result.restaurant.id != first_restaurant_id)
 

@@ -20,7 +20,6 @@ async def search_restaurants(
         profile,
         filters,
         dish_name=filters.dish,
-        sort=filters.sort,
         offset=filters.offset,
     )
 

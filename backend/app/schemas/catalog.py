@@ -30,6 +30,10 @@ def tidy_cuisine(value: Any) -> Any:
 CuisineInput = Annotated[Cuisine, BeforeValidator(tidy_cuisine)]
 
 
+# Best rated, fastest, cheapest or nearest first.
+Sort = Literal["rating", "time", "price", "distance"]
+
+
 class SearchFilters(BaseModel):
     """Every filter is optional. The user's city, diet and allergens always apply."""
 
@@ -53,19 +57,16 @@ class SearchFilters(BaseModel):
     exclude_allergens: AllergenList = Field(
         default=[], description="Avoid these as well as the profile's allergens"
     )
+    sort: Sort = Field(default="rating", description="What comes first")
     limit: int = Field(default=10, ge=1, le=20, description="Most restaurants to return")
 
 
-Sort = Literal["rating", "time", "price"]
-
-
 class ListFilters(SearchFilters):
-    """The website's list has three more inputs. The AI tool doesn't need them."""
+    """The website's list has two more inputs. The AI tool doesn't need them."""
 
     dish: str | None = Field(
         default=None, max_length=100, description="Words in the dish name only"
     )
-    sort: Sort = Field(default="rating", description="What comes first")
     offset: int = Field(
         default=0, ge=0, le=1000, description="How many restaurants to skip"
     )

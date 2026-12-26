@@ -23,7 +23,7 @@ from app.core.errors import AppError, not_authenticated
 from app.db.models import Profile
 from app.db.session import get_session_factory
 from app.schemas.cart import MAX_QUANTITY, CartItemInput, CartOutput
-from app.schemas.catalog import CuisineInput, MenuOutput, SearchFilters, SearchOutput
+from app.schemas.catalog import CuisineInput, MenuOutput, SearchFilters, SearchOutput, Sort
 from app.schemas.order import Acknowledgement, OrderOutput, PlaceOrderInput, PreviewOutput
 from app.schemas.user import AllergenList
 from app.services import cart_service, catalog_service, order_service, user_service
@@ -78,9 +78,17 @@ async def search_restaurants(
     exclude_allergens: Annotated[
         AllergenList, Field(description="Avoid these as well as the profile's allergens")
     ] = [],
+    sort: Annotated[
+        Sort,
+        Field(description="What comes first: best rated, fastest, cheapest or nearest"),
+    ] = "rating",
     limit: Annotated[
         int, Field(ge=1, le=20, description="Most restaurants to return")
     ] = 10,
+    show: Annotated[
+        Literal["dishes", "restaurants"],
+        Field(description='"restaurants" if the user asks for places, not for food'),
+    ] = "dishes",
 ) -> SearchOutput:
     """Find open restaurants in the user's city, with up to 3 matching dishes each.
 
@@ -88,7 +96,8 @@ async def search_restaurants(
     another allergy, put it in exclude_allergens. If nothing matches, `message`
     says why: tell the user, and don't loosen a filter without asking.
     If the cart has dishes and their restaurant has a match, it comes first:
-    choose from it, because a cart holds food from one restaurant.
+    choose from it, because a cart holds food from one restaurant. With show
+    "restaurants", only sort decides the order.
     """
     filters = SearchFilters(
         query=query,
@@ -100,15 +109,16 @@ async def search_restaurants(
         max_spice=max_spice,
         max_eta_minutes=max_eta_minutes,
         exclude_allergens=exclude_allergens,
+        sort=sort,
         limit=limit,
     )
     async with start_tool("search_restaurants") as (session, profile):
-        cart = await cart_service.get_active_cart(session, profile.user_id)
+        first_restaurant_id = None
+        if show == "dishes":
+            cart = await cart_service.get_active_cart(session, profile.user_id)
+            first_restaurant_id = cart.restaurant_id if cart else None
         return await catalog_service.search_restaurants(
-            session,
-            profile,
-            filters,
-            first_restaurant_id=cart.restaurant_id if cart else None,
+            session, profile, filters, first_restaurant_id=first_restaurant_id
         )
 
 

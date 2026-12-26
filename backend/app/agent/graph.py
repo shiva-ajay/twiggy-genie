@@ -136,7 +136,11 @@ async def use_tools(state: State, runtime: Run) -> dict[str, Any]:
             )
             event = {"tool": name, "ok": result.ok, "error": result.error}
             if result.ok and name == "search_restaurants":
-                event["dishes"] = list_dish_cards(result.data)
+                # The app shows restaurant cards or dish cards, whichever the user asked for.
+                if json.loads(inputs).get("show") == "restaurants":
+                    event["restaurants"] = result.data["restaurants"]
+                else:
+                    event["dishes"] = list_dish_cards(result.data)
                 # The Add button sends these too, so an allergy from the chat isn't lost.
                 event["exclude_allergens"] = json.loads(inputs).get("exclude_allergens", [])
             runtime.stream_writer(("tool_end", event))
