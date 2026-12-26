@@ -178,4 +178,7 @@ async def run_genie(
             yield event
 
     saved = await genie.aget_state(config)
-    yield "done", {"reply": saved.values["messages"][-1]["content"]}
+    if saved.interrupts:  # Genie is waiting for a yes
+        yield "done", {"reply": saved.values["questions"][0]}
+    else:
+        yield "done", {"reply": saved.values["messages"][-1]["content"]}

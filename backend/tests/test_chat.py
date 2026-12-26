@@ -316,12 +316,15 @@ def test_the_ai_knows_the_user_but_not_the_secrets(
 ) -> None:
     headers = login(api)
     set_profile(
-        api, headers, diet="veg", allergens=["soy"], default_budget=400, address="12 Secret Lane"
+        api, headers, diet="veg", allergens=["soy"], default_budget=400, address="12 Secret Lane\nFloor 3"
     )
     events, chat = preview_dish(api, ai, headers)
-    assert "12 Secret Lane" in events["done"]["reply"]  # the user does see it
+    assert "12 Secret Lane\nFloor 3" in events["done"]["reply"]  # the user does see it
     confirmation_id = events["confirmation_required"]["preview"]["confirmation_id"]
-    talk(api, headers, "yes", chat)
+    events, _ = talk(api, headers, "yes", chat)
+    order_id = events["order_placed"]["id"]
+    ai.script = [use("track_order", order_id=order_id), say("It's cooking.")]
+    talk(api, headers, "where is my order?", chat)  # the AI reads the old messages again
     ai.script = [say("It's on the way.")]
     talk(api, headers, "where is my order?")  # a new conversation
 
@@ -332,7 +335,7 @@ def test_the_ai_knows_the_user_but_not_the_secrets(
     assert "Bengaluru" in about_user and "order_id" in about_user
     everything = json.dumps(ai.requests, ensure_ascii=False)
     token = headers["Authorization"].removeprefix("Bearer ")
-    for secret in [confirmation_id, token]:
+    for secret in [confirmation_id, token, "Secret Lane", "Floor 3"]:
         assert secret not in everything
 
 

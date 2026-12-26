@@ -119,7 +119,8 @@ async def use_tools(state: State, runtime: Run) -> dict[str, Any]:
                 # The Add button sends these too, so an allergy from the chat isn't lost.
                 event["exclude_allergens"] = json.loads(inputs).get("exclude_allergens", [])
             runtime.stream_writer(("tool_end", event))
-            answer = result.error or json.dumps(result.data, ensure_ascii=False)
+            for_ai = {key: value for key, value in result.data.items() if key != "address"}
+            answer = result.error or json.dumps(for_ai, ensure_ascii=False)
 
             if result.ok and name == "add_to_cart":
                 preview = None  # an earlier preview no longer matches the cart
@@ -144,7 +145,11 @@ async def ask_user(state: State, runtime: Run) -> dict[str, Any]:
     event = {"question": question, "preview": state["preview"]}
     runtime.stream_writer(("token", {"text": question}))
     runtime.stream_writer(("confirmation_required", event))
-    return {"messages": [{"role": "assistant", "content": question}]}
+    # The AI reads the saved messages later, so leave the address out of them.
+    # The user still sees it: run_genie shows them the question itself.
+    address = f"**Address:** {state['preview']['address']}"
+    saved = question.replace(address, "**Address:** the one in the profile")
+    return {"messages": [{"role": "assistant", "content": saved}]}
 
 
 async def wait_for_answer(state: State) -> dict[str, Any]:
