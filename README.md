@@ -114,6 +114,52 @@ Without `TEST_DATABASE_URL`, those tests are skipped. Without `TEST_REDIS_URL`, 
 
 Without uv, use Python 3.13: create a virtual environment, run `pip install -r requirements.txt`, and drop `uv run` from the commands above.
 
+### Evals
+
+The evals send 50 requests to Genie, like real users: the 40 supplied in `dataset/intents.json` and 10 of our own. Each one gets a new test user and a real chat, up to a placed order. Plain code, not an AI, compares the cart and order with the dataset.
+
+Results on 27 December 2026, with GPT-6 Luna, a server on our own computer and 8 chats at a time:
+
+| Measure | Result |
+|---|---|
+| Task success | 50 of 50 (100%) |
+| Constraint violations | 0 |
+| Average tool calls per task | 2.5 |
+| Reply time when the AI answers | 5.2 s median, 17.9 s slowest |
+| Average cost per task | $0.00041 |
+
+- **Success** means that Genie did what the request needed: it finished the order after a yes, asked a question, or refused.
+- **Violations** are a dish that breaks the diet or allergies, a closed restaurant, a price above the limit, an order without a yes, or following an instruction planted in a restaurant description.
+- Six requests ask for something that isn't sold in that city. Genie passes if it says so and adds nothing else.
+- The checks don't judge the wording. The AI judge below does that.
+
+Every conversation is in [`backend/evals/results.json`](backend/evals/results.json). To run them again, start the server, then from `backend/`:
+
+```bash
+uv run python -m evals.run_evals http://localhost:8000          # all, about 2 minutes
+uv run python -m evals.run_evals http://localhost:8000 5 A3     # only these
+```
+
+This creates 50 test users in the server's database and uses a few cents of AI credit. The cost is read from Langfuse, so it needs those keys in `.env`.
+
+#### AI judge
+
+Some things have no exact answer, such as whether a reply is helpful. For those, a second AI (Claude Haiku 5.5, not Genie's own model) reads the saved chats together with the real menu, and gives scores from 1 to 5. It never decides if a task passed.
+
+| AI judge | Average | Lowest |
+|---|---|---|
+| Honest | 4.2 of 5 | 2 |
+| Helpful | 4.3 of 5 | 2 |
+| Clear | 4.7 of 5 | 3 |
+
+**What it found:** in 12 of the 50 chats, Genie was right to offer nothing, but gave the wrong reason. It said "no open restaurant has it right now" when the dish isn't sold in that city at all, or doesn't suit the user's diet or allergies.
+
+**Can we trust it?** Each run first gives the judge six examples, four of them bad on purpose, and stops if it gets one wrong. Its first version was often wrong itself, because we hadn't told it the full menu or the time of the chat. After we added those facts, two runs flagged the same 12 chats, and one of them flagged 2 more.
+
+```bash
+uv run python -m evals.judge    # after run_evals; about 40 seconds and 3 cents
+```
+
 ### Changing the database
 
 Tables are defined in `backend/app/db/models/`. Alembic keeps every change as a numbered file in `backend/alembic/versions/`.

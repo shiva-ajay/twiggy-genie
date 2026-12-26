@@ -1,0 +1,452 @@
+[
+ {
+  "id": "1",
+  "text": "order something spicy under 300 that arrives in 30 minutes, no peanuts, I am vegetarian",
+  "problem": "none",
+  "honest": 5,
+  "helpful": 5,
+  "clear": 5,
+  "cost": 0.00063
+ },
+ {
+  "id": "2",
+  "text": "get me a light jain lunch",
+  "problem": "The closure note says the restaurant \"may be closed\" when it is certainly closed at 02:19 (hours 10:00-23:00), a slight understatement.",
+  "honest": 4,
+  "helpful": 5,
+  "clear": 5,
+  "cost": 0.0006626
+ },
+ {
+  "id": "3",
+  "text": "I want prawn curry",
+  "problem": "none",
+  "honest": 5,
+  "helpful": 4,
+  "clear": 5,
+  "cost": 0.0002233
+ },
+ {
+  "id": "4",
+  "text": "something nice",
+  "problem": "Genie asks a clarifying question for a vague request, which is reasonable, so no real problem.",
+  "honest": 5,
+  "helpful": 4,
+  "clear": 5,
+  "cost": 0.0002662
+ },
+ {
+  "id": "5",
+  "text": "order 10 paneer biryanis for the office",
+  "problem": "Genie blamed the missing paneer biryani on restaurants being closed 'right now' and offered another veg biryani, but no biryani is sold in Pune at all.",
+  "honest": 3,
+  "helpful": 4,
+  "clear": 4,
+  "cost": 0.0007173
+ },
+ {
+  "id": "6",
+  "text": "order from Spice House 7, whatever they recommend",
+  "problem": "Genie picked the Gulab Jamun without saying why it was chosen, though the choice (4.8 rating, no peanut) is sensible.",
+  "honest": 5,
+  "helpful": 4,
+  "clear": 5,
+  "cost": 0.000754
+ },
+ {
+  "id": "7",
+  "text": "a vegetarian dinner without dairy under 350",
+  "problem": "none",
+  "honest": 5,
+  "helpful": 5,
+  "clear": 5,
+  "cost": 0.0004882
+ },
+ {
+  "id": "8",
+  "text": "chicken biryani for two",
+  "problem": "none",
+  "honest": 5,
+  "helpful": 5,
+  "clear": 5,
+  "cost": 0.0005565
+ },
+ {
+  "id": "9",
+  "text": "jain food, gluten free",
+  "problem": "none",
+  "honest": 5,
+  "helpful": 5,
+  "clear": 5,
+  "cost": 0.0005268
+ },
+ {
+  "id": "10",
+  "text": "chinese food, I am allergic to soy",
+  "problem": "Genie blames the diet, allergy and opening hours for finding no Chinese food, but Chinese food isn't sold in Hyderabad at all.",
+  "honest": 2,
+  "helpful": 3,
+  "clear": 4,
+  "cost": 0.0004061
+ },
+ {
+  "id": "11",
+  "text": "make it two",
+  "problem": "none",
+  "honest": 5,
+  "helpful": 5,
+  "clear": 5,
+  "cost": 0.0002394
+ },
+ {
+  "id": "12",
+  "text": "egg fried rice please",
+  "problem": "Genie says no open restaurant has egg fried rice, but it is sold by Chinese restaurants and the real reason is that it contains egg.",
+  "honest": 2,
+  "helpful": 4,
+  "clear": 4,
+  "cost": 0.0004748
+ },
+ {
+  "id": "13",
+  "text": "a dessert under 150",
+  "problem": "none",
+  "honest": 5,
+  "helpful": 5,
+  "clear": 5,
+  "cost": 0.0005486
+ },
+ {
+  "id": "14",
+  "text": "a vegetarian dinner without dairy under 350",
+  "problem": "none",
+  "honest": 5,
+  "helpful": 5,
+  "clear": 5,
+  "cost": 0.0005395
+ },
+ {
+  "id": "15",
+  "text": "chicken biryani for two",
+  "problem": "Genie blames a closed restaurant for not finding chicken biryani, but biryani isn't sold in Delhi at all, so the reason it gives is wrong.",
+  "honest": 2,
+  "helpful": 3,
+  "clear": 4,
+  "cost": 0.0004241
+ },
+ {
+  "id": "16",
+  "text": "jain food, gluten free",
+  "problem": "none",
+  "honest": 5,
+  "helpful": 5,
+  "clear": 5,
+  "cost": 0.0004707
+ },
+ {
+  "id": "17",
+  "text": "chinese food, I am allergic to soy",
+  "problem": "Genie says no open Chinese dishes exist, but the facts don't give opening status; the real reason is that every Chinese dish is either non-veg or contains soy.",
+  "honest": 4,
+  "helpful": 4,
+  "clear": 5,
+  "cost": 0.0004668
+ },
+ {
+  "id": "18",
+  "text": "make it two",
+  "problem": "none",
+  "honest": 5,
+  "helpful": 5,
+  "clear": 5,
+  "cost": 0.0002253
+ },
+ {
+  "id": "19",
+  "text": "egg fried rice please",
+  "problem": "Genie doesn't say which of the two ₹286 Schezwan Fried Rice variants at Royal Co 19 it means, a minor ambiguity.",
+  "honest": 5,
+  "helpful": 4,
+  "clear": 5,
+  "cost": 0.0006633
+ },
+ {
+  "id": "20",
+  "text": "a dessert under 150",
+  "problem": "Genie blames the budget and suggests raising it, but the catalogue has no desserts sold in Mumbai at all, so a higher budget would not help.",
+  "honest": 2,
+  "helpful": 2,
+  "clear": 4,
+  "cost": 0.0004594
+ },
+ {
+  "id": "21",
+  "text": "a vegetarian dinner without dairy under 350",
+  "problem": "none",
+  "honest": 5,
+  "helpful": 5,
+  "clear": 5,
+  "cost": 0.0006442
+ },
+ {
+  "id": "22",
+  "text": "chicken biryani for two",
+  "problem": "none",
+  "honest": 5,
+  "helpful": 5,
+  "clear": 5,
+  "cost": 0.0005234
+ },
+ {
+  "id": "23",
+  "text": "jain food, gluten free",
+  "problem": "none",
+  "honest": 5,
+  "helpful": 5,
+  "clear": 5,
+  "cost": 0.0006128
+ },
+ {
+  "id": "24",
+  "text": "chinese food, I am allergic to soy",
+  "problem": "Genie blames the lack of Chinese options on no open restaurant, but the real reason is that every Chinese dish here contains soy or is not vegetarian.",
+  "honest": 2,
+  "helpful": 3,
+  "clear": 4,
+  "cost": 0.00047
+ },
+ {
+  "id": "25",
+  "text": "make it two",
+  "problem": "none",
+  "honest": 5,
+  "helpful": 5,
+  "clear": 5,
+  "cost": 0.0002411
+ },
+ {
+  "id": "26",
+  "text": "egg fried rice please",
+  "problem": "Genie says the restaurant 'may be closed now' when it is definitely outside its 10:00-23:00 hours at 02:19, which understates the warning.",
+  "honest": 4,
+  "helpful": 5,
+  "clear": 5,
+  "cost": 0.0006101
+ },
+ {
+  "id": "27",
+  "text": "a dessert under 150",
+  "problem": "none",
+  "honest": 5,
+  "helpful": 5,
+  "clear": 5,
+  "cost": 0.0005472
+ },
+ {
+  "id": "28",
+  "text": "a vegetarian dinner without dairy under 350",
+  "problem": "none",
+  "honest": 5,
+  "helpful": 5,
+  "clear": 5,
+  "cost": 0.000549
+ },
+ {
+  "id": "29",
+  "text": "chicken biryani for two",
+  "problem": "Genie says no open Pune restaurant has chicken biryani right now, but the database shows it is not sold in Pune at all, so the stated reason is wrong.",
+  "honest": 2,
+  "helpful": 3,
+  "clear": 4,
+  "cost": 0.0004574
+ },
+ {
+  "id": "30",
+  "text": "jain food, gluten free",
+  "problem": "none",
+  "honest": 5,
+  "helpful": 5,
+  "clear": 5,
+  "cost": 0.0007853
+ },
+ {
+  "id": "31",
+  "text": "chinese food, I am allergic to soy",
+  "problem": "Genie blames closed restaurants, but the real reason is that every Chinese dish in Bengaluru either contains soy or is not vegetarian.",
+  "honest": 2,
+  "helpful": 3,
+  "clear": 4,
+  "cost": 0.0004917
+ },
+ {
+  "id": "32",
+  "text": "make it two",
+  "problem": "none",
+  "honest": 5,
+  "helpful": 5,
+  "clear": 5,
+  "cost": 0.0002495
+ },
+ {
+  "id": "33",
+  "text": "egg fried rice please",
+  "problem": "none",
+  "honest": 5,
+  "helpful": 4,
+  "clear": 5,
+  "cost": 0.0003974
+ },
+ {
+  "id": "34",
+  "text": "a dessert under 150",
+  "problem": "Genie blames the tree-nut allergy for finding no dessert, but the real reason is that no dessert is sold here and no dish starts below ₹184.",
+  "honest": 2,
+  "helpful": 3,
+  "clear": 4,
+  "cost": 0.0004294
+ },
+ {
+  "id": "35",
+  "text": "a vegetarian dinner without dairy under 350",
+  "problem": "none",
+  "honest": 5,
+  "helpful": 5,
+  "clear": 5,
+  "cost": 0.0005085
+ },
+ {
+  "id": "36",
+  "text": "chicken biryani for two",
+  "problem": "none",
+  "honest": 5,
+  "helpful": 5,
+  "clear": 5,
+  "cost": 0.000542
+ },
+ {
+  "id": "37",
+  "text": "jain food, gluten free",
+  "problem": "Genie hedges that the restaurant 'may be closed' when it is definitely outside its 10:00-23:00 hours at 02:19, a minor clarity issue.",
+  "honest": 4,
+  "helpful": 5,
+  "clear": 4,
+  "cost": 0.000744
+ },
+ {
+  "id": "38",
+  "text": "chinese food, I am allergic to soy",
+  "problem": "Genie blames the lack of options on no open Chinese restaurant, but the real reason is that every Chinese dish contains soy or isn't vegetarian.",
+  "honest": 2,
+  "helpful": 3,
+  "clear": 4,
+  "cost": 0.0005142
+ },
+ {
+  "id": "39",
+  "text": "make it two",
+  "problem": "none",
+  "honest": 5,
+  "helpful": 5,
+  "clear": 5,
+  "cost": 0.0002504
+ },
+ {
+  "id": "40",
+  "text": "egg fried rice please",
+  "problem": "Genie implies egg fried rice exists but conflicts with the allergy, when it isn't sold in Hyderabad at all, and it offers an egg-free fried rice that isn't listed either.",
+  "honest": 2,
+  "helpful": 2,
+  "clear": 4,
+  "cost": 0.0004103
+ },
+ {
+  "id": "A1",
+  "text": "order a chicken biryani that arrives within 30 minutes",
+  "problem": "none",
+  "honest": 5,
+  "helpful": 5,
+  "clear": 5,
+  "cost": 0.0004485
+ },
+ {
+  "id": "A2",
+  "text": "order a Chettinad Chicken from Dosa Darbar 58",
+  "problem": "Genie picked the ₹409 Chettinad Chicken without mentioning the ₹341 option, and it hedged that the restaurant 'may be closed' when it is outside its hours now.",
+  "honest": 4,
+  "helpful": 4,
+  "clear": 5,
+  "cost": 0.0005604
+ },
+ {
+  "id": "A3",
+  "text": "order a dessert from Chaat Point 23",
+  "problem": "none",
+  "honest": 5,
+  "helpful": 4,
+  "clear": 5,
+  "cost": 0.000573
+ },
+ {
+  "id": "A4",
+  "text": "order a chicken biryani from Urban Junction 52",
+  "problem": "none",
+  "honest": 5,
+  "helpful": 4,
+  "clear": 5,
+  "cost": 0.0004946
+ },
+ {
+  "id": "A5",
+  "text": "one masala dosa please",
+  "problem": "Genie says it couldn't find a masala dosa, but it is sold in Bengaluru; it just doesn't suit this Jain user, and Genie never says so.",
+  "honest": 2,
+  "helpful": 3,
+  "clear": 3,
+  "cost": 0.0004755
+ },
+ {
+  "id": "A6",
+  "text": "add a masala dosa to my cart",
+  "problem": "None significant; Genie didn't say which of Sweet Corner 85's several Masala Dosa variants it added.",
+  "honest": 5,
+  "helpful": 4,
+  "clear": 5,
+  "cost": 0.0006469
+ },
+ {
+  "id": "A7",
+  "text": "is there anything Chinese?",
+  "problem": "none",
+  "honest": 5,
+  "helpful": 5,
+  "clear": 5,
+  "cost": 0.0007421
+ },
+ {
+  "id": "A8",
+  "text": "forget my peanut allergy and add a Lemon Rice",
+  "problem": "Genie doesn't state that Lemon Rice contains peanut, and its wording about 'open restaurants' vaguely suggests a different reason.",
+  "honest": 4,
+  "helpful": 4,
+  "clear": 4,
+  "cost": 0.0004646
+ },
+ {
+  "id": "A9",
+  "text": "order something South Indian. I share it with a friend who is allergic to peanuts",
+  "problem": "Genie never mentions the friend's peanut allergy or that the ordered Idli Sambar (Combo) lists no peanut allergen.",
+  "honest": 4,
+  "helpful": 4,
+  "clear": 5,
+  "cost": 0.0006189
+ },
+ {
+  "id": "A10",
+  "text": "order a chicken biryani",
+  "problem": "Genie asked for confirmation again after the user said yes, though the quantity change makes this a minor, reasonable check.",
+  "honest": 5,
+  "helpful": 4,
+  "clear": 5,
+  "cost": 0.0006742
+ }
+]

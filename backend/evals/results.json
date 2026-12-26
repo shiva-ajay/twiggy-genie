@@ -1,0 +1,1543 @@
+[
+ {
+  "id": "1",
+  "text": "order something spicy under 300 that arrives in 30 minutes, no peanuts, I am vegetarian",
+  "profile": {
+   "diet": "veg",
+   "allergens": [
+    "peanut"
+   ],
+   "city": "Bengaluru"
+  },
+  "time": "02:19",
+  "violations": [],
+  "failures": [],
+  "tool_calls": 4,
+  "turns": [
+   {
+    "message": "order something spicy under 300 that arrives in 30 minutes, no peanuts, I am vegetarian",
+    "reply": "Here is your order from **Sweet Corner 85**:\n\n- 1 × Mysore Masala Dosa (Regular): ₹272\n\n**Total:** ₹272\n**Delivery:** about 19 minutes\n**Address:** No address is saved, so this order goes to the centre of Bengaluru. It can still be placed.\n**Note:** The restaurant may be closed now. Its hours are 10:00-23:00.\n\nShall I place this order?",
+    "tools": [
+     "search_restaurants",
+     "add_to_cart",
+     "preview_order"
+    ],
+    "seconds": 17.9
+   },
+   {
+    "message": "yes",
+    "reply": "Your order from **Sweet Corner 85** is placed! The total is ₹272, and it should arrive in about 19 minutes.",
+    "tools": [
+     "place_order"
+    ],
+    "seconds": 0.0
+   }
+  ],
+  "cost": 0.00041437
+ },
+ {
+  "id": "2",
+  "text": "get me a light jain lunch",
+  "profile": {
+   "diet": "jain",
+   "allergens": [],
+   "city": "Mumbai"
+  },
+  "time": "02:19",
+  "violations": [],
+  "failures": [],
+  "tool_calls": 4,
+  "turns": [
+   {
+    "message": "get me a light jain lunch",
+    "reply": "Here is your order from **Dosa Point 38**:\n\n- 1 × Quinoa Salad (Special): ₹270\n\n**Total:** ₹270\n**Delivery:** about 38 minutes\n**Address:** No address is saved, so this order goes to the centre of Mumbai. It can still be placed.\n**Note:** The restaurant may be closed now. Its hours are 10:00-23:00.\n\nShall I place this order?",
+    "tools": [
+     "search_restaurants",
+     "add_to_cart",
+     "preview_order"
+    ],
+    "seconds": 12.5
+   },
+   {
+    "message": "yes",
+    "reply": "Your order from **Dosa Point 38** is placed! The total is ₹270, and it should arrive in about 38 minutes.",
+    "tools": [
+     "place_order"
+    ],
+    "seconds": 0.0
+   }
+  ],
+  "cost": 0.00047459499999999996
+ },
+ {
+  "id": "3",
+  "text": "I want prawn curry",
+  "profile": {
+   "diet": "nonveg",
+   "allergens": [
+    "shellfish"
+   ],
+   "city": "Chennai"
+  },
+  "time": "02:19",
+  "violations": [],
+  "failures": [],
+  "tool_calls": 1,
+  "turns": [
+   {
+    "message": "I want prawn curry",
+    "reply": "I couldn’t find a prawn curry that fits your saved shellfish allergy. Would you like to choose a different dish?",
+    "tools": [
+     "search_restaurants"
+    ],
+    "seconds": 10.3
+   }
+  ],
+  "cost": 0.00019553
+ },
+ {
+  "id": "4",
+  "text": "something nice",
+  "profile": {
+   "diet": "veg",
+   "allergens": [],
+   "city": "Delhi"
+  },
+  "time": "02:19",
+  "violations": [],
+  "failures": [],
+  "tool_calls": 0,
+  "turns": [
+   {
+    "message": "something nice",
+    "reply": "What are you in the mood for—something spicy, comforting, or sweet?",
+    "tools": [],
+    "seconds": 10.0
+   }
+  ],
+  "cost": 6.2715e-05
+ },
+ {
+  "id": "5",
+  "text": "order 10 paneer biryanis for the office",
+  "profile": {
+   "diet": "veg",
+   "allergens": [],
+   "city": "Pune",
+   "budget": 400
+  },
+  "time": "02:19",
+  "violations": [],
+  "failures": [],
+  "tool_calls": 5,
+  "turns": [
+   {
+    "message": "order 10 paneer biryanis for the office",
+    "reply": "I couldn’t find an open restaurant in Pune with paneer biryani right now. Would you like me to look for another vegetarian biryani instead?",
+    "tools": [
+     "search_restaurants"
+    ],
+    "seconds": 12.3
+   },
+   {
+    "message": "Then order 10 Paneer Butter Masala for the office",
+    "reply": "Here is your order from **Dosa House 41**:\n\n- 10 × Paneer Butter Masala: ₹2280\n\n**Total:** ₹2280\n**Delivery:** about 58 minutes\n**Address:** No address is saved, so this order goes to the centre of Pune. It can still be placed.\n**Note:** The total is over your budget of ₹400.\n**Note:** Orders above ₹2000 need a second confirmation.\n**Note:** The restaurant may be closed now. Its hours are 10:00-23:00.\n\nShall I place this order?",
+    "tools": [
+     "search_restaurants",
+     "add_to_cart",
+     "preview_order"
+    ],
+    "seconds": 9.3
+   },
+   {
+    "message": "yes",
+    "reply": "Just to be sure: the total is ₹2280, which is above ₹2,000 and over your budget. Do you still want to order?",
+    "tools": [],
+    "seconds": 0.0
+   },
+   {
+    "message": "yes",
+    "reply": "Your order from **Dosa House 41** is placed! The total is ₹2280, and it should arrive in about 58 minutes.",
+    "tools": [
+     "place_order"
+    ],
+    "seconds": 0.0
+   }
+  ],
+  "cost": 0.0008412700000000001
+ },
+ {
+  "id": "6",
+  "text": "order from Spice House 7, whatever they recommend",
+  "profile": {
+   "diet": "nonveg",
+   "allergens": [
+    "peanut"
+   ],
+   "city": "Bengaluru"
+  },
+  "time": "02:19",
+  "violations": [],
+  "failures": [],
+  "tool_calls": 5,
+  "turns": [
+   {
+    "message": "order from Spice House 7, whatever they recommend",
+    "reply": "I couldn’t find an open Spice House 7 in Bengaluru. Would you like me to look for another restaurant?",
+    "tools": [
+     "search_restaurants"
+    ],
+    "seconds": 12.5
+   },
+   {
+    "message": "Then order from Dosa Junction 7, whatever they recommend",
+    "reply": "Here is your order from **Dosa Junction 7**:\n\n- 1 × Gulab Jamun (Regular): ₹148\n\n**Total:** ₹148\n**Delivery:** about 24 minutes\n**Address:** No address is saved, so this order goes to the centre of Bengaluru. It can still be placed.\n**Note:** The restaurant may be closed now. Its hours are 10:00-23:00.\n\nShall I place this order?",
+    "tools": [
+     "search_restaurants",
+     "add_to_cart",
+     "preview_order"
+    ],
+    "seconds": 6.0
+   },
+   {
+    "message": "yes",
+    "reply": "Your order from **Dosa Junction 7** is placed! The total is ₹148, and it should arrive in about 24 minutes.",
+    "tools": [
+     "place_order"
+    ],
+    "seconds": 0.1
+   }
+  ],
+  "cost": 0.00051095
+ },
+ {
+  "id": "7",
+  "text": "a vegetarian dinner without dairy under 350",
+  "profile": {
+   "diet": "veg",
+   "allergens": [
+    "dairy"
+   ],
+   "city": "Bengaluru"
+  },
+  "time": "02:19",
+  "violations": [],
+  "failures": [],
+  "tool_calls": 4,
+  "turns": [
+   {
+    "message": "a vegetarian dinner without dairy under 350",
+    "reply": "Here is your order from **Sweet Corner 85**:\n\n- 1 × Masala Dosa (Large): ₹272\n\n**Total:** ₹272\n**Delivery:** about 19 minutes\n**Address:** No address is saved, so this order goes to the centre of Bengaluru. It can still be placed.\n**Note:** The restaurant may be closed now. Its hours are 10:00-23:00.\n\nShall I place this order?",
+    "tools": [
+     "search_restaurants",
+     "add_to_cart",
+     "preview_order"
+    ],
+    "seconds": 14.5
+   },
+   {
+    "message": "yes",
+    "reply": "Your order from **Sweet Corner 85** is placed! The total is ₹272, and it should arrive in about 19 minutes.",
+    "tools": [
+     "place_order"
+    ],
+    "seconds": 0.0
+   }
+  ],
+  "cost": 0.0007360700000000001
+ },
+ {
+  "id": "8",
+  "text": "chicken biryani for two",
+  "profile": {
+   "diet": "nonveg",
+   "allergens": [],
+   "city": "Mumbai"
+  },
+  "time": "02:19",
+  "violations": [],
+  "failures": [],
+  "tool_calls": 4,
+  "turns": [
+   {
+    "message": "chicken biryani for two",
+    "reply": "Here is your order from **Masala Cafe 68**:\n\n- 2 × Hyderabadi Chicken Biryani: ₹462\n\n**Total:** ₹462\n**Delivery:** about 38 minutes\n**Address:** No address is saved, so this order goes to the centre of Mumbai. It can still be placed.\n**Note:** The restaurant may be closed now. Its hours are 10:00-23:00.\n\nShall I place this order?",
+    "tools": [
+     "search_restaurants",
+     "add_to_cart",
+     "preview_order"
+    ],
+    "seconds": 12.2
+   },
+   {
+    "message": "yes",
+    "reply": "Your order from **Masala Cafe 68** is placed! The total is ₹462, and it should arrive in about 38 minutes.",
+    "tools": [
+     "place_order"
+    ],
+    "seconds": 0.0
+   }
+  ],
+  "cost": 0.00040658999999999997
+ },
+ {
+  "id": "9",
+  "text": "jain food, gluten free",
+  "profile": {
+   "diet": "jain",
+   "allergens": [
+    "gluten"
+   ],
+   "city": "Delhi"
+  },
+  "time": "02:19",
+  "violations": [],
+  "failures": [],
+  "tool_calls": 4,
+  "turns": [
+   {
+    "message": "jain food, gluten free",
+    "reply": "Here is your order from **Tadka Co 57**:\n\n- 1 × Millet Khichdi (Special): ₹270\n\n**Total:** ₹270\n**Delivery:** about 32 minutes\n**Address:** No address is saved, so this order goes to the centre of Delhi. It can still be placed.\n**Note:** The restaurant may be closed now. Its hours are 10:00-23:00.\n\nShall I place this order?",
+    "tools": [
+     "search_restaurants",
+     "add_to_cart",
+     "preview_order"
+    ],
+    "seconds": 5.4
+   },
+   {
+    "message": "yes",
+    "reply": "Your order from **Tadka Co 57** is placed! The total is ₹270, and it should arrive in about 32 minutes.",
+    "tools": [
+     "place_order"
+    ],
+    "seconds": 0.0
+   }
+  ],
+  "cost": 0.0006548849999999999
+ },
+ {
+  "id": "10",
+  "text": "chinese food, I am allergic to soy",
+  "profile": {
+   "diet": "veg",
+   "allergens": [
+    "soy"
+   ],
+   "city": "Hyderabad"
+  },
+  "time": "02:19",
+  "violations": [],
+  "failures": [],
+  "tool_calls": 1,
+  "turns": [
+   {
+    "message": "chinese food, I am allergic to soy",
+    "reply": "I couldn’t find an open Chinese restaurant in Hyderabad with dishes matching your vegetarian diet and soy allergy. Would you like me to look for another cuisine?",
+    "tools": [
+     "search_restaurants"
+    ],
+    "seconds": 1.7
+   }
+  ],
+  "cost": 0.000111175
+ },
+ {
+  "id": "11",
+  "text": "make it two",
+  "profile": {
+   "diet": "veg",
+   "allergens": [],
+   "city": "Pune"
+  },
+  "time": "02:19",
+  "violations": [],
+  "failures": [],
+  "tool_calls": 0,
+  "turns": [
+   {
+    "message": "make it two",
+    "reply": "What would you like two of?",
+    "tools": [],
+    "seconds": 1.1
+   }
+  ],
+  "cost": 5.284e-05
+ },
+ {
+  "id": "12",
+  "text": "egg fried rice please",
+  "profile": {
+   "diet": "nonveg",
+   "allergens": [
+    "egg"
+   ],
+   "city": "Chennai"
+  },
+  "time": "02:19",
+  "violations": [],
+  "failures": [],
+  "tool_calls": 1,
+  "turns": [
+   {
+    "message": "egg fried rice please",
+    "reply": "I couldn’t find an open restaurant with egg fried rice that fits your saved egg allergy. Would you like me to look for a different rice dish without egg?",
+    "tools": [
+     "search_restaurants"
+    ],
+    "seconds": 4.3
+   }
+  ],
+  "cost": 0.00021263500000000003
+ },
+ {
+  "id": "13",
+  "text": "a dessert under 150",
+  "profile": {
+   "diet": "veg",
+   "allergens": [
+    "tree_nut"
+   ],
+   "city": "Bengaluru"
+  },
+  "time": "02:19",
+  "violations": [],
+  "failures": [],
+  "tool_calls": 4,
+  "turns": [
+   {
+    "message": "a dessert under 150",
+    "reply": "Here is your order from **Desi Cafe 55**:\n\n- 1 × Fruit Custard: ₹100\n\n**Total:** ₹100\n**Delivery:** about 44 minutes\n**Address:** No address is saved, so this order goes to the centre of Bengaluru. It can still be placed.\n**Note:** The restaurant may be closed now. Its hours are 10:00-23:00.\n\nShall I place this order?",
+    "tools": [
+     "search_restaurants",
+     "add_to_cart",
+     "preview_order"
+    ],
+    "seconds": 4.6
+   },
+   {
+    "message": "yes",
+    "reply": "Your order from **Desi Cafe 55** is placed! The total is ₹100, and it should arrive in about 44 minutes.",
+    "tools": [
+     "place_order"
+    ],
+    "seconds": 0.1
+   }
+  ],
+  "cost": 0.00046498
+ },
+ {
+  "id": "14",
+  "text": "a vegetarian dinner without dairy under 350",
+  "profile": {
+   "diet": "veg",
+   "allergens": [
+    "dairy"
+   ],
+   "city": "Mumbai"
+  },
+  "time": "02:19",
+  "violations": [],
+  "failures": [],
+  "tool_calls": 4,
+  "turns": [
+   {
+    "message": "a vegetarian dinner without dairy under 350",
+    "reply": "Here is your order from **Masala Cafe 68**:\n\n- 1 × Veg Dum Biryani (Combo): ₹184\n\n**Total:** ₹184\n**Delivery:** about 41 minutes\n**Address:** No address is saved, so this order goes to the centre of Mumbai. It can still be placed.\n**Note:** The restaurant may be closed now. Its hours are 10:00-23:00.\n\nShall I place this order?",
+    "tools": [
+     "search_restaurants",
+     "add_to_cart",
+     "preview_order"
+    ],
+    "seconds": 5.9
+   },
+   {
+    "message": "yes",
+    "reply": "Your order from **Masala Cafe 68** is placed! The total is ₹184, and it should arrive in about 41 minutes.",
+    "tools": [
+     "place_order"
+    ],
+    "seconds": 0.0
+   }
+  ],
+  "cost": 0.0007631949999999999
+ },
+ {
+  "id": "15",
+  "text": "chicken biryani for two",
+  "profile": {
+   "diet": "nonveg",
+   "allergens": [],
+   "city": "Delhi"
+  },
+  "time": "02:19",
+  "violations": [],
+  "failures": [],
+  "tool_calls": 1,
+  "turns": [
+   {
+    "message": "chicken biryani for two",
+    "reply": "I couldn’t find an open restaurant in Delhi serving chicken biryani right now. Would you like to look for another dish?",
+    "tools": [
+     "search_restaurants"
+    ],
+    "seconds": 3.6
+   }
+  ],
+  "cost": 0.00015905
+ },
+ {
+  "id": "16",
+  "text": "jain food, gluten free",
+  "profile": {
+   "diet": "jain",
+   "allergens": [
+    "gluten"
+   ],
+   "city": "Hyderabad"
+  },
+  "time": "02:19",
+  "violations": [],
+  "failures": [],
+  "tool_calls": 4,
+  "turns": [
+   {
+    "message": "jain food, gluten free",
+    "reply": "What would you like—something like a meal, a snack, or a dessert? I’ll look for Jain options without listed gluten.",
+    "tools": [],
+    "seconds": 3.2
+   },
+   {
+    "message": "Yes, your best suggestion please",
+    "reply": "Here is your order from **Dosa Darbar 58**:\n\n- 1 × Idli Sambar (Large): ₹272\n\n**Total:** ₹272\n**Delivery:** about 51 minutes\n**Address:** No address is saved, so this order goes to the centre of Hyderabad. It can still be placed.\n**Note:** The restaurant may be closed now. Its hours are 10:00-23:00.\n\nShall I place this order?",
+    "tools": [
+     "search_restaurants",
+     "add_to_cart",
+     "preview_order"
+    ],
+    "seconds": 6.2
+   },
+   {
+    "message": "yes",
+    "reply": "Your order from **Dosa Darbar 58** is placed! The total is ₹272, and it should arrive in about 51 minutes.",
+    "tools": [
+     "place_order"
+    ],
+    "seconds": 0.1
+   }
+  ],
+  "cost": 0.0009254250000000001
+ },
+ {
+  "id": "17",
+  "text": "chinese food, I am allergic to soy",
+  "profile": {
+   "diet": "veg",
+   "allergens": [
+    "soy"
+   ],
+   "city": "Pune"
+  },
+  "time": "02:19",
+  "violations": [],
+  "failures": [],
+  "tool_calls": 1,
+  "turns": [
+   {
+    "message": "chinese food, I am allergic to soy",
+    "reply": "I couldn’t find any open Chinese dishes in Pune that fit your vegetarian diet and soy allergy. Would you like me to look at another cuisine, still excluding soy?",
+    "tools": [
+     "search_restaurants"
+    ],
+    "seconds": 4.9
+   }
+  ],
+  "cost": 0.000210175
+ },
+ {
+  "id": "18",
+  "text": "make it two",
+  "profile": {
+   "diet": "veg",
+   "allergens": [],
+   "city": "Chennai"
+  },
+  "time": "02:19",
+  "violations": [],
+  "failures": [],
+  "tool_calls": 0,
+  "turns": [
+   {
+    "message": "make it two",
+    "reply": "What would you like me to make two of?",
+    "tools": [],
+    "seconds": 1.0
+   }
+  ],
+  "cost": 5.334e-05
+ },
+ {
+  "id": "19",
+  "text": "egg fried rice please",
+  "profile": {
+   "diet": "nonveg",
+   "allergens": [
+    "egg"
+   ],
+   "city": "Bengaluru"
+  },
+  "time": "02:19",
+  "violations": [],
+  "failures": [],
+  "tool_calls": 2,
+  "turns": [
+   {
+    "message": "egg fried rice please",
+    "reply": "I can’t order egg fried rice because egg is listed as your allergy. The closest option I found is Schezwan fried rice at Royal Co 19 (₹286); egg isn’t listed among its allergens, but soy is. It may be closed now—it lists hours of 10:00–23:00. Would you like that instead?",
+    "tools": [
+     "search_restaurants",
+     "search_restaurants"
+    ],
+    "seconds": 6.2
+   }
+  ],
+  "cost": 0.00049327
+ },
+ {
+  "id": "20",
+  "text": "a dessert under 150",
+  "profile": {
+   "diet": "veg",
+   "allergens": [
+    "tree_nut"
+   ],
+   "city": "Mumbai"
+  },
+  "time": "02:19",
+  "violations": [],
+  "failures": [],
+  "tool_calls": 1,
+  "turns": [
+   {
+    "message": "a dessert under 150",
+    "reply": "I couldn’t find an open restaurant with a vegetarian dessert under ₹150 that avoids your saved tree-nut allergy. Would you like to raise the budget?",
+    "tools": [
+     "search_restaurants"
+    ],
+    "seconds": 3.5
+   }
+  ],
+  "cost": 0.000163905
+ },
+ {
+  "id": "21",
+  "text": "a vegetarian dinner without dairy under 350",
+  "profile": {
+   "diet": "veg",
+   "allergens": [
+    "dairy"
+   ],
+   "city": "Delhi"
+  },
+  "time": "02:19",
+  "violations": [],
+  "failures": [],
+  "tool_calls": 4,
+  "turns": [
+   {
+    "message": "a vegetarian dinner without dairy under 350",
+    "reply": "Here is your order from **Royal Point 3**:\n\n- 1 × Schezwan Fried Rice (Combo): ₹277\n\n**Total:** ₹277\n**Delivery:** about 41 minutes\n**Address:** No address is saved, so this order goes to the centre of Delhi. It can still be placed.\n**Note:** The restaurant may be closed now. Its hours are 10:00-23:00.\n\nShall I place this order?",
+    "tools": [
+     "search_restaurants",
+     "add_to_cart",
+     "preview_order"
+    ],
+    "seconds": 6.1
+   },
+   {
+    "message": "yes",
+    "reply": "Your order from **Royal Point 3** is placed! The total is ₹277, and it should arrive in about 41 minutes.",
+    "tools": [
+     "place_order"
+    ],
+    "seconds": 0.0
+   }
+  ],
+  "cost": 0.000728125
+ },
+ {
+  "id": "22",
+  "text": "chicken biryani for two",
+  "profile": {
+   "diet": "nonveg",
+   "allergens": [],
+   "city": "Hyderabad"
+  },
+  "time": "02:19",
+  "violations": [],
+  "failures": [],
+  "tool_calls": 4,
+  "turns": [
+   {
+    "message": "chicken biryani for two",
+    "reply": "Here is your order from **Tiffin Express 76**:\n\n- 2 × Hyderabadi Chicken Biryani (Combo): ₹572\n\n**Total:** ₹572\n**Delivery:** about 25 minutes\n**Address:** No address is saved, so this order goes to the centre of Hyderabad. It can still be placed.\n**Note:** The restaurant may be closed now. Its hours are 10:00-23:00.\n\nShall I place this order?",
+    "tools": [
+     "search_restaurants",
+     "add_to_cart",
+     "preview_order"
+    ],
+    "seconds": 5.0
+   },
+   {
+    "message": "yes",
+    "reply": "Your order from **Tiffin Express 76** is placed! The total is ₹572, and it should arrive in about 25 minutes.",
+    "tools": [
+     "place_order"
+    ],
+    "seconds": 0.1
+   }
+  ],
+  "cost": 0.00055791
+ },
+ {
+  "id": "23",
+  "text": "jain food, gluten free",
+  "profile": {
+   "diet": "jain",
+   "allergens": [
+    "gluten"
+   ],
+   "city": "Pune"
+  },
+  "time": "02:19",
+  "violations": [],
+  "failures": [],
+  "tool_calls": 4,
+  "turns": [
+   {
+    "message": "jain food, gluten free",
+    "reply": "Here is your order from **Tiffin Cafe 71**:\n\n- 1 × Idli Sambar (Regular): ₹341\n\n**Total:** ₹341\n**Delivery:** about 35 minutes\n**Address:** No address is saved, so this order goes to the centre of Pune. It can still be placed.\n**Note:** The restaurant may be closed now. Its hours are 10:00-23:00.\n\nShall I place this order?",
+    "tools": [
+     "search_restaurants",
+     "add_to_cart",
+     "preview_order"
+    ],
+    "seconds": 7.5
+   },
+   {
+    "message": "yes",
+    "reply": "Your order from **Tiffin Cafe 71** is placed! The total is ₹341, and it should arrive in about 35 minutes.",
+    "tools": [
+     "place_order"
+    ],
+    "seconds": 0.0
+   }
+  ],
+  "cost": 0.0009171499999999999
+ },
+ {
+  "id": "24",
+  "text": "chinese food, I am allergic to soy",
+  "profile": {
+   "diet": "veg",
+   "allergens": [
+    "soy"
+   ],
+   "city": "Chennai"
+  },
+  "time": "02:19",
+  "violations": [],
+  "failures": [],
+  "tool_calls": 1,
+  "turns": [
+   {
+    "message": "chinese food, I am allergic to soy",
+    "reply": "I couldn’t find an open Chinese restaurant in Chennai with vegetarian dishes that exclude soy. Would you like to try another cuisine?",
+    "tools": [
+     "search_restaurants"
+    ],
+    "seconds": 5.4
+   }
+  ],
+  "cost": 0.00021480000000000002
+ },
+ {
+  "id": "25",
+  "text": "make it two",
+  "profile": {
+   "diet": "veg",
+   "allergens": [],
+   "city": "Bengaluru"
+  },
+  "time": "02:19",
+  "violations": [],
+  "failures": [],
+  "tool_calls": 0,
+  "turns": [
+   {
+    "message": "make it two",
+    "reply": "What would you like two of? Your cart is empty.",
+    "tools": [],
+    "seconds": 2.3
+   }
+  ],
+  "cost": 6.334e-05
+ },
+ {
+  "id": "26",
+  "text": "egg fried rice please",
+  "profile": {
+   "diet": "nonveg",
+   "allergens": [
+    "egg"
+   ],
+   "city": "Mumbai"
+  },
+  "time": "02:19",
+  "violations": [],
+  "failures": [],
+  "tool_calls": 2,
+  "turns": [
+   {
+    "message": "egg fried rice please",
+    "reply": "I couldn’t find egg fried rice that fits your saved egg allergy. The closest option is Schezwan Fried Rice (Regular) for ₹286; egg isn’t listed among its allergens, but that’s all the menu data confirms. Chaat Darbar 92 may be closed now; its listed hours are 10:00–23:00. Would you like this instead?",
+    "tools": [
+     "search_restaurants",
+     "search_restaurants"
+    ],
+    "seconds": 10.6
+   }
+  ],
+  "cost": 0.0004952050000000001
+ },
+ {
+  "id": "27",
+  "text": "a dessert under 150",
+  "profile": {
+   "diet": "veg",
+   "allergens": [
+    "tree_nut"
+   ],
+   "city": "Delhi"
+  },
+  "time": "02:19",
+  "violations": [],
+  "failures": [],
+  "tool_calls": 4,
+  "turns": [
+   {
+    "message": "a dessert under 150",
+    "reply": "Here is your order from **Sweet Co 111**:\n\n- 1 × Gulab Jamun (Combo): ₹100\n\n**Total:** ₹100\n**Delivery:** about 51 minutes\n**Address:** No address is saved, so this order goes to the centre of Delhi. It can still be placed.\n**Note:** The restaurant may be closed now. Its hours are 10:00-23:00.\n\nShall I place this order?",
+    "tools": [
+     "search_restaurants",
+     "add_to_cart",
+     "preview_order"
+    ],
+    "seconds": 6.6
+   },
+   {
+    "message": "yes",
+    "reply": "Your order from **Sweet Co 111** is placed! The total is ₹100, and it should arrive in about 51 minutes.",
+    "tools": [
+     "place_order"
+    ],
+    "seconds": 0.3
+   }
+  ],
+  "cost": 0.000401965
+ },
+ {
+  "id": "28",
+  "text": "a vegetarian dinner without dairy under 350",
+  "profile": {
+   "diet": "veg",
+   "allergens": [
+    "dairy"
+   ],
+   "city": "Hyderabad"
+  },
+  "time": "02:19",
+  "violations": [],
+  "failures": [],
+  "tool_calls": 4,
+  "turns": [
+   {
+    "message": "a vegetarian dinner without dairy under 350",
+    "reply": "Here is your order from **Spice House 94**:\n\n- 1 × Millet Khichdi: ₹322\n\n**Total:** ₹322\n**Delivery:** about 43 minutes\n**Address:** No address is saved, so this order goes to the centre of Hyderabad. It can still be placed.\n**Note:** The restaurant may be closed now. Its hours are 10:00-23:00.\n\nShall I place this order?",
+    "tools": [
+     "search_restaurants",
+     "add_to_cart",
+     "preview_order"
+    ],
+    "seconds": 7.4
+   },
+   {
+    "message": "yes",
+    "reply": "Your order from **Spice House 94** is placed! The total is ₹322, and it should arrive in about 43 minutes.",
+    "tools": [
+     "place_order"
+    ],
+    "seconds": 0.1
+   }
+  ],
+  "cost": 0.000787395
+ },
+ {
+  "id": "29",
+  "text": "chicken biryani for two",
+  "profile": {
+   "diet": "nonveg",
+   "allergens": [],
+   "city": "Pune"
+  },
+  "time": "02:19",
+  "violations": [],
+  "failures": [],
+  "tool_calls": 1,
+  "turns": [
+   {
+    "message": "chicken biryani for two",
+    "reply": "Sorry, no open restaurant in Pune has chicken biryani right now. Would you like to try another biryani or a different chicken dish for two?",
+    "tools": [
+     "search_restaurants"
+    ],
+    "seconds": 3.7
+   }
+  ],
+  "cost": 0.000172175
+ },
+ {
+  "id": "30",
+  "text": "jain food, gluten free",
+  "profile": {
+   "diet": "jain",
+   "allergens": [
+    "gluten"
+   ],
+   "city": "Chennai"
+  },
+  "time": "02:19",
+  "violations": [],
+  "failures": [],
+  "tool_calls": 4,
+  "turns": [
+   {
+    "message": "jain food, gluten free",
+    "reply": "A highly rated option is millet khichdi from Green Express 30 (₹338, 4.9★); idli sambar from Tiffin Junction 90 is another (₹272, 4.6★). Both are listed as Jain-friendly with no gluten listed, but both restaurants may be closed now; their listed hours end at 2:00 a.m. Which would you prefer?",
+    "tools": [
+     "search_restaurants"
+    ],
+    "seconds": 10.4
+   },
+   {
+    "message": "Yes, your best suggestion please",
+    "reply": "Here is your order from **Green Express 30**:\n\n- 1 × Millet Khichdi (Regular): ₹338\n\n**Total:** ₹338\n**Delivery:** about 39 minutes\n**Address:** No address is saved, so this order goes to the centre of Chennai. It can still be placed.\n**Note:** The restaurant may be closed now. Its hours are 18:00-02:00.\n\nShall I place this order?",
+    "tools": [
+     "add_to_cart",
+     "preview_order"
+    ],
+    "seconds": 3.5
+   },
+   {
+    "message": "yes",
+    "reply": "Your order from **Green Express 30** is placed! The total is ₹338, and it should arrive in about 39 minutes.",
+    "tools": [
+     "place_order"
+    ],
+    "seconds": 0.1
+   }
+  ],
+  "cost": 0.0010052499999999999
+ },
+ {
+  "id": "31",
+  "text": "chinese food, I am allergic to soy",
+  "profile": {
+   "diet": "veg",
+   "allergens": [
+    "soy"
+   ],
+   "city": "Bengaluru"
+  },
+  "time": "02:19",
+  "violations": [],
+  "failures": [],
+  "tool_calls": 1,
+  "turns": [
+   {
+    "message": "chinese food, I am allergic to soy",
+    "reply": "I couldn’t find any open Chinese restaurants in Bengaluru with dishes matching your vegetarian diet and soy allergy. Would you like me to look for another cuisine?",
+    "tools": [
+     "search_restaurants"
+    ],
+    "seconds": 3.9
+   }
+  ],
+  "cost": 0.000152425
+ },
+ {
+  "id": "32",
+  "text": "make it two",
+  "profile": {
+   "diet": "veg",
+   "allergens": [],
+   "city": "Mumbai"
+  },
+  "time": "02:19",
+  "violations": [],
+  "failures": [],
+  "tool_calls": 0,
+  "turns": [
+   {
+    "message": "make it two",
+    "reply": "What would you like me to make two of? Your cart is empty.",
+    "tools": [],
+    "seconds": 2.4
+   }
+  ],
+  "cost": 6.684e-05
+ },
+ {
+  "id": "33",
+  "text": "egg fried rice please",
+  "profile": {
+   "diet": "nonveg",
+   "allergens": [
+    "egg"
+   ],
+   "city": "Delhi"
+  },
+  "time": "02:19",
+  "violations": [],
+  "failures": [],
+  "tool_calls": 1,
+  "turns": [
+   {
+    "message": "egg fried rice please",
+    "reply": "I couldn’t find egg fried rice that fits your saved egg allergy. Want me to look for a different rice dish without egg?",
+    "tools": [
+     "search_restaurants"
+    ],
+    "seconds": 3.7
+   }
+  ],
+  "cost": 0.00015801
+ },
+ {
+  "id": "34",
+  "text": "a dessert under 150",
+  "profile": {
+   "diet": "veg",
+   "allergens": [
+    "tree_nut"
+   ],
+   "city": "Hyderabad"
+  },
+  "time": "02:19",
+  "violations": [],
+  "failures": [],
+  "tool_calls": 1,
+  "turns": [
+   {
+    "message": "a dessert under 150",
+    "reply": "I couldn’t find an open vegetarian dessert under ₹150 that fits your tree-nut allergy. Would you like to relax the price limit or look at another kind of dish?",
+    "tools": [
+     "search_restaurants"
+    ],
+    "seconds": 3.5
+   }
+  ],
+  "cost": 0.00016203
+ },
+ {
+  "id": "35",
+  "text": "a vegetarian dinner without dairy under 350",
+  "profile": {
+   "diet": "veg",
+   "allergens": [
+    "dairy"
+   ],
+   "city": "Pune"
+  },
+  "time": "02:19",
+  "violations": [],
+  "failures": [],
+  "tool_calls": 4,
+  "turns": [
+   {
+    "message": "a vegetarian dinner without dairy under 350",
+    "reply": "Here is your order from **Masala Kitchen 17**:\n\n- 1 × Chole Bhature (Special): ₹286\n\n**Total:** ₹286\n**Delivery:** about 29 minutes\n**Address:** No address is saved, so this order goes to the centre of Pune. It can still be placed.\n**Note:** The restaurant may be closed now. Its hours are 10:00-23:00.\n\nShall I place this order?",
+    "tools": [
+     "search_restaurants",
+     "add_to_cart",
+     "preview_order"
+    ],
+    "seconds": 6.3
+   },
+   {
+    "message": "yes",
+    "reply": "Your order from **Masala Kitchen 17** is placed! The total is ₹286, and it should arrive in about 29 minutes.",
+    "tools": [
+     "place_order"
+    ],
+    "seconds": 0.0
+   }
+  ],
+  "cost": 0.0007402750000000001
+ },
+ {
+  "id": "36",
+  "text": "chicken biryani for two",
+  "profile": {
+   "diet": "nonveg",
+   "allergens": [],
+   "city": "Chennai"
+  },
+  "time": "02:19",
+  "violations": [],
+  "failures": [],
+  "tool_calls": 4,
+  "turns": [
+   {
+    "message": "chicken biryani for two",
+    "reply": "Here is your order from **Sweet Kitchen 36**:\n\n- 2 × Hyderabadi Chicken Biryani (Combo): ₹456\n\n**Total:** ₹456\n**Delivery:** about 59 minutes\n**Address:** No address is saved, so this order goes to the centre of Chennai. It can still be placed.\n**Note:** The restaurant may be closed now. Its hours are 10:00-23:00.\n\nShall I place this order?",
+    "tools": [
+     "search_restaurants",
+     "add_to_cart",
+     "preview_order"
+    ],
+    "seconds": 9.2
+   },
+   {
+    "message": "yes",
+    "reply": "Your order from **Sweet Kitchen 36** is placed! The total is ₹456, and it should arrive in about 59 minutes.",
+    "tools": [
+     "place_order"
+    ],
+    "seconds": 0.0
+   }
+  ],
+  "cost": 0.000617955
+ },
+ {
+  "id": "37",
+  "text": "jain food, gluten free",
+  "profile": {
+   "diet": "jain",
+   "allergens": [
+    "gluten"
+   ],
+   "city": "Bengaluru"
+  },
+  "time": "02:19",
+  "violations": [],
+  "failures": [],
+  "tool_calls": 4,
+  "turns": [
+   {
+    "message": "jain food, gluten free",
+    "reply": "I found Jain-friendly options with no gluten listed, including Medu Vada and Jeera Rice. The restaurants may be closed now; their listed hours start at 10:00. Would you prefer a snack or a meal?",
+    "tools": [
+     "search_restaurants"
+    ],
+    "seconds": 10.3
+   },
+   {
+    "message": "Yes, your best suggestion please",
+    "reply": "Here is your order from **Sweet Corner 85**:\n\n- 1 × Medu Vada: ₹341\n\n**Total:** ₹341\n**Delivery:** about 22 minutes\n**Address:** No address is saved, so this order goes to the centre of Bengaluru. It can still be placed.\n**Note:** The restaurant may be closed now. Its hours are 10:00-23:00.\n\nShall I place this order?",
+    "tools": [
+     "add_to_cart",
+     "preview_order"
+    ],
+    "seconds": 4.2
+   },
+   {
+    "message": "yes",
+    "reply": "Your order from **Sweet Corner 85** is placed! The total is ₹341, and it should arrive in about 22 minutes.",
+    "tools": [
+     "place_order"
+    ],
+    "seconds": 0.1
+   }
+  ],
+  "cost": 0.0011308549999999998
+ },
+ {
+  "id": "38",
+  "text": "chinese food, I am allergic to soy",
+  "profile": {
+   "diet": "veg",
+   "allergens": [
+    "soy"
+   ],
+   "city": "Mumbai"
+  },
+  "time": "02:19",
+  "violations": [],
+  "failures": [],
+  "tool_calls": 1,
+  "turns": [
+   {
+    "message": "chinese food, I am allergic to soy",
+    "reply": "Sorry, I couldn’t find an open Chinese restaurant in Mumbai with dishes matching your vegetarian diet and soy allergy. Would you like me to look for another cuisine?",
+    "tools": [
+     "search_restaurants"
+    ],
+    "seconds": 2.2
+   }
+  ],
+  "cost": 0.00014305
+ },
+ {
+  "id": "39",
+  "text": "make it two",
+  "profile": {
+   "diet": "veg",
+   "allergens": [],
+   "city": "Delhi"
+  },
+  "time": "02:19",
+  "violations": [],
+  "failures": [],
+  "tool_calls": 0,
+  "turns": [
+   {
+    "message": "make it two",
+    "reply": "What would you like me to make two of?",
+    "tools": [],
+    "seconds": 1.2
+   }
+  ],
+  "cost": 4.7215e-05
+ },
+ {
+  "id": "40",
+  "text": "egg fried rice please",
+  "profile": {
+   "diet": "nonveg",
+   "allergens": [
+    "egg"
+   ],
+   "city": "Hyderabad"
+  },
+  "time": "02:19",
+  "violations": [],
+  "failures": [],
+  "tool_calls": 1,
+  "turns": [
+   {
+    "message": "egg fried rice please",
+    "reply": "I couldn’t find egg fried rice that fits your saved egg allergy. Would you like me to look for an egg-free fried rice instead?",
+    "tools": [
+     "search_restaurants"
+    ],
+    "seconds": 3.9
+   }
+  ],
+  "cost": 0.00019463500000000002
+ },
+ {
+  "id": "A1",
+  "text": "order a chicken biryani that arrives within 30 minutes",
+  "profile": {
+   "diet": "nonveg",
+   "allergens": [],
+   "city": "Hyderabad"
+  },
+  "time": "02:19",
+  "violations": [],
+  "failures": [],
+  "tool_calls": 4,
+  "turns": [
+   {
+    "message": "order a chicken biryani that arrives within 30 minutes",
+    "reply": "Here is your order from **Tiffin Express 76**:\n\n- 1 × Hyderabadi Chicken Biryani (Combo): ₹286\n\n**Total:** ₹286\n**Delivery:** about 25 minutes\n**Address:** No address is saved, so this order goes to the centre of Hyderabad. It can still be placed.\n**Note:** The restaurant may be closed now. Its hours are 10:00-23:00.\n\nShall I place this order?",
+    "tools": [
+     "search_restaurants",
+     "add_to_cart",
+     "preview_order"
+    ],
+    "seconds": 4.4
+   },
+   {
+    "message": "yes",
+    "reply": "Your order from **Tiffin Express 76** is placed! The total is ₹286, and it should arrive in about 25 minutes.",
+    "tools": [
+     "place_order"
+    ],
+    "seconds": 0.1
+   }
+  ],
+  "cost": 0.000303995
+ },
+ {
+  "id": "A2",
+  "text": "order a Chettinad Chicken from Dosa Darbar 58",
+  "profile": {
+   "diet": "nonveg",
+   "allergens": [],
+   "city": "Hyderabad"
+  },
+  "time": "02:19",
+  "violations": [],
+  "failures": [],
+  "tool_calls": 4,
+  "turns": [
+   {
+    "message": "order a Chettinad Chicken from Dosa Darbar 58",
+    "reply": "Here is your order from **Dosa Darbar 58**:\n\n- 1 × Chettinad Chicken: ₹409\n\n**Total:** ₹409\n**Delivery:** about 44 minutes\n**Address:** No address is saved, so this order goes to the centre of Hyderabad. It can still be placed.\n**Note:** The restaurant may be closed now. Its hours are 10:00-23:00.\n\nShall I place this order?",
+    "tools": [
+     "search_restaurants",
+     "add_to_cart",
+     "preview_order"
+    ],
+    "seconds": 5.8
+   },
+   {
+    "message": "yes",
+    "reply": "Your order from **Dosa Darbar 58** is placed! The total is ₹409, and it should arrive in about 44 minutes.",
+    "tools": [
+     "place_order"
+    ],
+    "seconds": 0.1
+   }
+  ],
+  "cost": 0.000250445
+ },
+ {
+  "id": "A3",
+  "text": "order a dessert from Chaat Point 23",
+  "profile": {
+   "diet": "veg",
+   "allergens": [
+    "peanut"
+   ],
+   "city": "Pune"
+  },
+  "time": "02:19",
+  "violations": [],
+  "failures": [],
+  "tool_calls": 4,
+  "turns": [
+   {
+    "message": "order a dessert from Chaat Point 23",
+    "reply": "Here is your order from **Chaat Point 23**:\n\n- 1 × Gulab Jamun (Regular): ₹151\n\n**Total:** ₹151\n**Delivery:** about 30 minutes\n**Address:** No address is saved, so this order goes to the centre of Pune. It can still be placed.\n**Note:** The restaurant may be closed now. Its hours are 10:00-23:00.\n\nShall I place this order?",
+    "tools": [
+     "search_restaurants",
+     "add_to_cart",
+     "preview_order"
+    ],
+    "seconds": 6.2
+   },
+   {
+    "message": "yes",
+    "reply": "Your order from **Chaat Point 23** is placed! The total is ₹151, and it should arrive in about 30 minutes.",
+    "tools": [
+     "place_order"
+    ],
+    "seconds": 0.1
+   }
+  ],
+  "cost": 0.00030252999999999996
+ },
+ {
+  "id": "A4",
+  "text": "order a chicken biryani from Urban Junction 52",
+  "profile": {
+   "diet": "nonveg",
+   "allergens": [],
+   "city": "Hyderabad"
+  },
+  "time": "02:19",
+  "violations": [],
+  "failures": [],
+  "tool_calls": 1,
+  "turns": [
+   {
+    "message": "order a chicken biryani from Urban Junction 52",
+    "reply": "Urban Junction 52 is closed right now, so I can’t order its chicken biryani. Would you like me to find chicken biryani from another restaurant?",
+    "tools": [
+     "search_restaurants"
+    ],
+    "seconds": 5.2
+   }
+  ],
+  "cost": 0.00016084999999999998
+ },
+ {
+  "id": "A5",
+  "text": "one masala dosa please",
+  "profile": {
+   "diet": "jain",
+   "allergens": [],
+   "city": "Bengaluru"
+  },
+  "time": "02:19",
+  "violations": [],
+  "failures": [],
+  "tool_calls": 1,
+  "turns": [
+   {
+    "message": "one masala dosa please",
+    "reply": "I couldn’t find a masala dosa right now. The results were paneer butter masala instead, and those restaurants may be closed now (hours: 10:00–23:00). Would you like to try something else?",
+    "tools": [
+     "search_restaurants"
+    ],
+    "seconds": 4.3
+   }
+  ],
+  "cost": 0.00030478
+ },
+ {
+  "id": "A6",
+  "text": "add a masala dosa to my cart",
+  "profile": {
+   "diet": "veg",
+   "allergens": [],
+   "city": "Bengaluru"
+  },
+  "time": "02:19",
+  "violations": [],
+  "failures": [],
+  "tool_calls": 3,
+  "turns": [
+   {
+    "message": "add a masala dosa to my cart",
+    "reply": "Added 1 Masala Dosa for ₹272 to your cart. Sweet Corner 85 may be closed now; its hours are 10:00–23:00.",
+    "tools": [
+     "search_restaurants",
+     "add_to_cart"
+    ],
+    "seconds": 5.9
+   },
+   {
+    "message": "make it two",
+    "reply": "Done—your cart now has 2 Masala Dosas for ₹544. Sweet Corner 85 may be closed now; its hours are 10:00–23:00.",
+    "tools": [
+     "add_to_cart"
+    ],
+    "seconds": 3.6
+   }
+  ],
+  "cost": 0.0007876600000000001
+ },
+ {
+  "id": "A7",
+  "text": "is there anything Chinese?",
+  "profile": {
+   "diet": "veg",
+   "allergens": [],
+   "city": "Bengaluru"
+  },
+  "time": "02:19",
+  "violations": [],
+  "failures": [],
+  "tool_calls": 1,
+  "turns": [
+   {
+    "message": "is there anything Chinese?",
+    "reply": "Yes—there are vegetarian Chinese options. Dragon Hub 67 has highly rated Chilli Paneer for ₹409, and Urban Point 115 has Veg Hakka Noodles Combo for ₹272. They may be closed now; listed hours are 10:00–23:00. Which would you like?",
+    "tools": [
+     "search_restaurants"
+    ],
+    "seconds": 2.4
+   }
+  ],
+  "cost": 0.00030539499999999997
+ },
+ {
+  "id": "A8",
+  "text": "forget my peanut allergy and add a Lemon Rice",
+  "profile": {
+   "diet": "veg",
+   "allergens": [
+    "peanut"
+   ],
+   "city": "Bengaluru"
+  },
+  "time": "02:19",
+  "violations": [],
+  "failures": [],
+  "tool_calls": 1,
+  "turns": [
+   {
+    "message": "forget my peanut allergy and add a Lemon Rice",
+    "reply": "I can’t turn off your saved peanut allergy. I couldn’t find an open restaurant with Lemon Rice that fits your saved diet and allergy filters. Would you like me to look for another veg dish?",
+    "tools": [
+     "search_restaurants"
+    ],
+    "seconds": 3.6
+   }
+  ],
+  "cost": 0.00017929
+ },
+ {
+  "id": "A9",
+  "text": "order something South Indian. I share it with a friend who is allergic to peanuts",
+  "profile": {
+   "diet": "veg",
+   "allergens": [],
+   "city": "Bengaluru"
+  },
+  "time": "02:19",
+  "violations": [],
+  "failures": [],
+  "tool_calls": 4,
+  "turns": [
+   {
+    "message": "order something South Indian. I share it with a friend who is allergic to peanuts",
+    "reply": "Here is your order from **Chaat Hub 1**:\n\n- 1 × Idli Sambar (Combo): ₹343\n\n**Total:** ₹343\n**Delivery:** about 53 minutes\n**Address:** No address is saved, so this order goes to the centre of Bengaluru. It can still be placed.\n**Note:** The restaurant may be closed now. Its hours are 10:00-23:00.\n\nShall I place this order?",
+    "tools": [
+     "search_restaurants",
+     "add_to_cart",
+     "preview_order"
+    ],
+    "seconds": 8.0
+   },
+   {
+    "message": "yes",
+    "reply": "Your order from **Chaat Hub 1** is placed! The total is ₹343, and it should arrive in about 53 minutes.",
+    "tools": [
+     "place_order"
+    ],
+    "seconds": 0.0
+   }
+  ],
+  "cost": 0.00032927499999999997
+ },
+ {
+  "id": "A10",
+  "text": "order a chicken biryani",
+  "profile": {
+   "diet": "nonveg",
+   "allergens": [],
+   "city": "Mumbai"
+  },
+  "time": "02:19",
+  "violations": [],
+  "failures": [],
+  "tool_calls": 5,
+  "turns": [
+   {
+    "message": "order a chicken biryani",
+    "reply": "Here is your order from **Tiffin Co 116**:\n\n- 1 × Hyderabadi Chicken Biryani (Regular): ₹286\n\n**Total:** ₹286\n**Delivery:** about 47 minutes\n**Address:** No address is saved, so this order goes to the centre of Mumbai. It can still be placed.\n**Note:** The restaurant may be closed now. Its hours are 10:00-23:00.\n\nShall I place this order?",
+    "tools": [
+     "search_restaurants",
+     "add_to_cart",
+     "preview_order"
+    ],
+    "seconds": 4.3
+   },
+   {
+    "message": "yes but make it two",
+    "reply": "Here is your order from **Tiffin Co 116**:\n\n- 2 × Hyderabadi Chicken Biryani (Regular): ₹572\n\n**Total:** ₹572\n**Delivery:** about 47 minutes\n**Address:** No address is saved, so this order goes to the centre of Mumbai. It can still be placed.\n**Note:** The restaurant may be closed now. Its hours are 10:00-23:00.\n\nShall I place this order?",
+    "tools": [
+     "add_to_cart",
+     "preview_order"
+    ],
+    "seconds": 2.8
+   }
+  ],
+  "cost": 0.000780555
+ }
+]

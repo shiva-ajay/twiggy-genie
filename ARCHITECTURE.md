@@ -382,7 +382,9 @@ Reusing a food answer between users could expose someone to an allergen, so only
 3. Check the result with code, using the cart, order and tool trace rather than the wording.
 4. Report task success, constraint violations, average tool calls, latency and cost.
 
-Run all 40 supplied intents. They contain only 13 distinct texts, so add our own cases: the 30-minute limit, injected descriptions, closed restaurants, an expired confirmation, Jain food and multi-turn edits. The target for constraint violations is **zero**.
+We run all 40 supplied intents. They contain only 13 distinct texts, so `evals/cases.json` adds 10 of our own: the 30-minute limit, injected descriptions, a closed restaurant, Jain food, an allergy mentioned in the chat, questions, multi-turn edits and an unclear yes. `evals/checks.py` gives the marks. It reads the dataset files itself instead of using our allergy code, because a bug there would hide itself. An expired confirmation is covered by the automated tests. The target for constraint violations is **zero**. The results are in the README.
+
+**AI judge** (`backend/evals/judge.py`): reads the saved chats and scores whether Genie was honest, helpful and clear. Exact rules stay with `checks.py`, because an AI judge can be wrong. The judge gets the real menu as facts, uses a different model from Genie, and must first pass six examples from `evals/cases.json`.
 
 Keep notes on one failed eval and its fix, because the walkthrough asks for it.
 
@@ -410,7 +412,7 @@ Finish each step's check before starting the next, and commit after each one.
   *Check: signup to delivered order works in an incognito window.*
 - [x] **10. Rate limits and Langfuse.**
   *Check: the 11th chat message in a minute gets a 429, and traces appear without personal data.*
-- [ ] **11. Evals.** Run, fix failures and record results.
+- [x] **11. Evals.** Run, fix failures and record results.
   *Check: at least 25 intents run end to end, with zero violations.*
 - [ ] **12. Submission.** README with test logins, token steps, results and AI usage log; update this file.
   *Check: the submission list in the problem statement is complete.*
