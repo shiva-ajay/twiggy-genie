@@ -226,7 +226,7 @@ Status is calculated from `placed_at` and the current time, so it stays correct 
 | Tool | Main inputs | Returns |
 |---|---|---|
 | `search_restaurants` | `query`, `cuisine`, `veg_only`, `max_price`, `min_rating`, `min_spice`, `max_spice`, `max_eta_minutes`, `exclude_allergens`, `sort`, `limit`, `show` | Restaurants, each with up to 3 matching dishes and ETAs. `show` says if the user wants dishes or restaurants, so the chat shows the right cards |
-| `get_menu` | `restaurant_id` | All dishes, each with `can_add` and `blocked_reasons` |
+| `get_menu` | `restaurant_id` | All dishes, each with `can_add` and `blocked_reasons`. `message` is set if the restaurant can't deliver to the user |
 | `add_to_cart` | `dish_id`, `quantity`, `mode` (`add` or `set`), `replace_cart`, `exclude_allergens` | Updated cart |
 | `view_cart` | None | Items, total, ETA, problems (block the order) and warnings |
 | `preview_order` | None | Summary, `confirmation_id`, `expires_at`, `required_acknowledgements` |
@@ -237,7 +237,7 @@ Status is calculated from `placed_at` and the current time, so it stays correct 
 - **Editing without extra tools:** "make it two" is `mode: "set", quantity: 2`. Removing a dish is `mode: "set", quantity: 0`.
 - **One restaurant per cart,** as in other food apps: adding from another returns `CART_RESTAURANT_CONFLICT` unless `replace_cart` is true. The AI can't choose this in Genie. Our code asks the user (`ask_about_cart` in `graph.py`): make a separate order, replace the cart, or keep it. The question also says when the cart's restaurant doesn't have the dish. Genie's searches list the cart's restaurant first, if it has a match. It allows the replacement only for that dish and only in the next message. With a separate order, Genie goes on with the second order as soon as the first is placed. Each order has its own confirmation. Outside AI apps are told to ask first.
 - **Wrong map location:** a restaurant more than 40 km away by road is refused in the same way, and search leaves it out. Our cities are at most 27 km across.
-- **Other cities:** search shows only the user's city. A dish from another city can be added to the cart by id, but the cart lists it as a problem, and preview and place refuse the order with `TOO_FAR_TO_DELIVER`.
+- **Other cities:** search shows only the user's city. A dish from another city can be added to the cart by id, but the menu's `message` and the cart's `problems` say it can't be delivered, and preview and place refuse the order with `TOO_FAR_TO_DELIVER`.
 - **Changing the city empties the cart**, in the same step (`update_profile`). The web app asks the user first. Until a user chooses a location, the web app uses Hyderabad.
 - **Allergies from the chat** are saved before anything else, so they are kept even if the dish is refused or removed. They also carry over to the next cart after an order. Search, menus and the start page read them from the cart, so nobody has to send them again.
 - **No address input:** no tool accepts a delivery address, so injected text cannot redirect an order.

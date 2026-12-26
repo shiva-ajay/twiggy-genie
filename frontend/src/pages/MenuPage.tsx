@@ -14,7 +14,6 @@ type Props = {
 };
 
 export function MenuPage({ restaurantId, search, tools }: Props) {
-  const profile = useStore((store) => store.profile);
   const foodVersion = useStore((store) => store.foodVersion);
   const menu = useStore((store) => store.menus[restaurantId]?.menu); // undefined = loading
   const loadMenu = useStore((store) => store.loadMenu);
@@ -40,16 +39,14 @@ export function MenuPage({ restaurantId, search, tools }: Props) {
     );
   }
 
-  const { restaurant, dishes } = menu;
-  // This happens when the user changes the city while a menu is open.
-  if (profile && restaurant.city !== profile.city) {
+  const { restaurant, message, dishes } = menu;
+  // It can't deliver here, for example when the user changes the city while a menu is open.
+  if (message) {
     return (
       <section className="page">
         {back}
         <h2>{restaurant.name}</h2>
-        <p>
-          This restaurant is in {restaurant.city} and doesn’t deliver to {profile.city}.
-        </p>
+        <p>{message}</p>
       </section>
     );
   }

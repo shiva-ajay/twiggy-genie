@@ -195,7 +195,11 @@ async def get_choices(session: AsyncSession, profile: Profile) -> ChoicesOutput:
 async def get_menu(
     session: AsyncSession, profile: Profile, restaurant_id: str
 ) -> MenuOutput:
-    """Return every dish. Unsafe ones are marked, with the reason."""
+    """Return every dish. Unsafe ones are marked, with the reason.
+
+    If the restaurant is too far away, `message` says so. Its dishes can still be put
+    in the cart, but the preview and the order are refused.
+    """
     found, all_dishes = await catalog_cache.get_restaurant(session, restaurant_id.upper())
     if not found:
         raise AppError(404, "RESTAURANT_NOT_FOUND", "There is no restaurant with this id.")
@@ -215,6 +219,7 @@ async def get_menu(
     return MenuOutput(
         restaurant=restaurant_output(restaurant, road_km),
         eta_is_approximate=not eta_service.has_exact_location(profile),
+        message=eta_service.get_too_far_reason(restaurant, profile),
         dishes=dishes,
     )
 

@@ -93,7 +93,11 @@ export type MenuDish = Omit<Dish, "restaurant_name"> & {
 // What this user can eat in their city.
 export type Choices = { dishes: string[]; cuisines: string[] };
 
-export type Menu = { restaurant: Restaurant; dishes: MenuDish[] };
+export type Menu = {
+  restaurant: Restaurant;
+  message: string | null; // says why, when it can't deliver to this user
+  dishes: MenuDish[];
+};
 
 export type SearchResult = {
   restaurants: RestaurantResult[]; // only this page of them

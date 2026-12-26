@@ -126,4 +126,5 @@ class ChoicesOutput(BaseModel):
 class MenuOutput(BaseModel):
     restaurant: RestaurantOutput
     eta_is_approximate: bool
+    message: str | None  # says why, when it can't deliver to this user
     dishes: list[DishOutput]

@@ -132,6 +132,8 @@ async def get_menu(
     can_add says whether this user may order the dish, and blocked_reasons says
     why not. Allergies saved in the profile or on the cart are checked here. For
     one the user has only just mentioned, also look at each dish's allergens.
+    If message is set, the restaurant can't deliver to this user: tell them why,
+    and don't add its dishes.
     """
     async with start_tool("get_menu") as (session, profile):
         return await catalog_service.get_menu(session, profile, restaurant_id)

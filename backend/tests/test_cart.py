@@ -135,7 +135,10 @@ def test_closed_and_faraway_restaurants(api: TestClient) -> None:
     cart = change(api, headers, faraway["id"]).json()
     assert "is in Delhi and doesn't deliver to Pune" in cart["problems"][0]
     menu = f"/api/restaurants/{faraway['restaurant_id']}/menu"
-    assert all(d["can_add"] for d in api.get(menu, headers=headers).json()["dishes"])
+    reply = api.get(menu, headers=headers).json()
+    assert reply["message"] == cart["problems"][0]
+    assert all(d["can_add"] for d in reply["dishes"])
+    assert api.get(menu, headers=login(api, "Delhi")).json()["message"] is None
 
 
 def test_one_restaurant_per_cart(api: TestClient) -> None:
