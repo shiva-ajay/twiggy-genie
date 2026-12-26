@@ -107,6 +107,14 @@ class ProfileInput(FoodPreferences):
         return self
 
 
+class AllergyInput(BaseModel):
+    """The user's own allergies, which they told Genie in the chat."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    allergens: AllergenList = Field(min_length=1)
+
+
 class LoginInput(BaseModel):
     email: EmailStr
     password: SecretStr = Field(max_length=128)  # SecretStr stays hidden in logs

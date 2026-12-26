@@ -51,7 +51,12 @@ export function HomePage({ onLogOut }: { onLogOut: () => void }) {
   const [openOrder, setOpenOrder] = useState<string | null>(null); // on the Orders page
   const isSaving = useRef(false); // the cart is being changed
   const [savingDish, setSavingDish] = useState<string | null>(null);
-  const chat = useChat({ onCart: setCart, onOrderPlaced: cheer, onError: setError });
+  const chat = useChat({
+    onCart: setCart,
+    onProfileChanged: reloadProfile,
+    onOrderPlaced: cheer,
+    onError: setError,
+  });
 
   // ---------- Loading ----------
 
@@ -67,6 +72,13 @@ export function HomePage({ onLogOut }: { onLogOut: () => void }) {
 
   async function refresh() {
     await Promise.all([loadCart(), loadOrders()]);
+  }
+
+  // Genie saved an allergy, so show it in the profile, and any problem it causes in the cart.
+  function reloadProfile() {
+    attempt(async () => {
+      await Promise.all([loadProfile(), loadCart()]);
+    });
   }
 
   function load() {

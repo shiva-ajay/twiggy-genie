@@ -5,6 +5,7 @@ import type { Cart, ConversationSummary, Message } from "../types/types";
 
 type Options = {
   onCart: (cart: Cart) => void;
+  onProfileChanged: () => void; // Genie saved an allergy in the profile
   onOrderPlaced: () => void;
   onError: (message: string) => void;
 };
@@ -17,7 +18,7 @@ export function newMessage(role: Message["role"], content: string): Message {
 }
 
 // Everything about the conversation with Genie: the messages and what happens to them.
-export function useChat({ onCart, onOrderPlaced, onError }: Options) {
+export function useChat({ onCart, onProfileChanged, onOrderPlaced, onError }: Options) {
   const [conversationId, setConversationId] = useState<string | null>(null);
   const [conversations, setConversations] = useState<ConversationSummary[]>([]);
   const [messages, setMessages] = useState<Message[]>([]);
@@ -48,6 +49,8 @@ export function useChat({ onCart, onOrderPlaced, onError }: Options) {
         }));
       case "cart_updated":
         return onCart(data);
+      case "profile_updated":
+        return onProfileChanged();
       case "confirmation_required":
         return setQuestion("order");
       case "cart_question":

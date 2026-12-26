@@ -187,6 +187,7 @@ The dataset defines ETA as prep plus travel, but gives no speed. The 1.3 road fa
 | `nonveg` | All |
 
 - Blocked allergens are the profile's allergens plus any mentioned in chat. Chat can add an allergen, never remove one. Removing one requires editing the profile.
+- If users tell Genie that they have an allergy themselves, it is saved in their profile. A friend's allergy, or "no peanuts today", is only stored on the cart.
 - If data is missing or an allergen name isn't recognised, refuse and explain. Never guess that a dish is safe.
 
 ### Search order
@@ -307,11 +308,12 @@ flowchart LR
 - **Ask or act:** ask one question if the request has no usable food, cuisine or preference ("something nice"), or refers to something missing ("make it two" with an empty cart). Otherwise act, and state any assumption.
 - **Limits:** at most 8 tool calls per message, plus a time limit per model call.
 - **Memory:** the Postgres checkpointer stores each conversation. The conversation must belong to the user. LangGraph creates its own `checkpoint...` tables at startup, and Alembic ignores them. The model sees the last 10 user messages.
+- **`save_allergy`:** Genie's only tool that isn't on our MCP server, so outside apps can't change a profile. It adds the user's own allergy with `user_service.add_allergies`, never removes one, and makes any earlier preview invalid. The user comes from the token.
 - **MCP connection:** Genie runs in the same server, so its MCP requests don't cross the internet. The protocol, token check and tools are the same as for outside apps.
 - **Model access:** `agent/llm.py` is the only file that uses LiteLLM. If the main model fails for any reason, such as no credits left, the fallback gets the same conversation. The models and their settings come from environment variables.
 - **Prompt caching:** the tools and fixed instructions come first, followed by a mark, and only then the user's details. The provider remembers everything up to the mark for about 30 minutes. The log shows how much came from the cache.
 
-`POST /api/chat` streams these events: `conversation`, `token`, `tool_start`, `tool_end`, `cart_updated`, `cart_question`, `confirmation_required`, `order_placed`, `error`, `done`. The `done` event holds the complete reply, which replaces the text shown so far. AI models often send a whole reply within a fraction of a second, so the web app (`useTyping.ts`) shows it word by word. Cards and buttons appear when the text is complete.
+`POST /api/chat` streams these events: `conversation`, `token`, `tool_start`, `tool_end`, `cart_updated`, `profile_updated`, `cart_question`, `confirmation_required`, `order_placed`, `error`, `done`. The `done` event holds the complete reply, which replaces the text shown so far. AI models often send a whole reply within a fraction of a second, so the web app (`useTyping.ts`) shows it word by word. Cards and buttons appear when the text is complete.
 
 ## 10. Guardrails
 

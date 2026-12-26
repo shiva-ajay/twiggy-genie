@@ -2,6 +2,9 @@
 
 Genie runs inside the same app, so its requests don't travel over the internet.
 Everything else is the same: the MCP protocol, the user's token and the 8 tools.
+
+Genie has one more tool, save_allergy. It changes the profile, so apps like Claude and
+Cursor don't get it.
 """
 
 import json
@@ -14,15 +17,33 @@ from typing import Any
 import httpx2
 from mcp import Client
 from mcp.client.streamable_http import streamable_http_client
+from pydantic import ValidationError
 
 from app.core.tracing import Trace
+from app.db.session import get_session_factory
 from app.mcp_server.server import mcp_app
+from app.schemas.user import AllergyInput
+from app.services import user_service
 
 logger = logging.getLogger(__name__)
 
 # Only our own code may call this tool, after the user has said yes.
 PLACE_ORDER = "place_order"
 ADD_TO_CART = "add_to_cart"
+SAVE_ALLERGY = "save_allergy"
+
+SAVE_ALLERGY_TOOL = {
+    "type": "function",
+    "function": {
+        "name": SAVE_ALLERGY,
+        "description": (
+            "Add the user's own allergies to their profile, for this order and all later "
+            "ones. Only for an allergy that the user says they have themselves. "
+            "It can't remove one."
+        ),
+        "parameters": AllergyInput.model_json_schema(),
+    },
+}
 
 
 @dataclass
@@ -33,14 +54,15 @@ class ToolResult:
 
 
 class Tools:
-    def __init__(self, client: Client, trace: Trace) -> None:
+    def __init__(self, client: Client, token: str, trace: Trace) -> None:
         self.client = client
+        self.token = token
         self.trace = trace
 
     async def list_for_model(self) -> list[dict[str, Any]]:
         """The tools the AI may use, in the format that AI models expect."""
         result = await self.client.list_tools()
-        return [
+        from_mcp = [
             {
                 "type": "function",
                 "function": {
@@ -52,6 +74,7 @@ class Tools:
             for tool in result.tools
             if tool.name != PLACE_ORDER
         ]
+        return [*from_mcp, SAVE_ALLERGY_TOOL]
 
     async def call(self, name: str, inputs: dict[str, Any]) -> ToolResult:
         """Run a tool, and record it in Langfuse."""
@@ -63,9 +86,11 @@ class Tools:
     async def run(self, name: str, inputs: dict[str, Any]) -> ToolResult:
         """A failure becomes a result too, so the chat can carry on."""
         try:
+            if name == SAVE_ALLERGY:
+                return await self.save_allergy(inputs)
             result = await self.client.call_tool(name, inputs)
         except Exception as error:
-            logger.exception("MCP tool %s crashed: %s", name, type(error).__name__)
+            logger.exception("Tool %s crashed: %s", name, type(error).__name__)
             message = "TOOL_FAILED: No answer came back. Check before trying again."
             return ToolResult(ok=False, data={}, error=message)
         if result.is_error:
@@ -73,6 +98,18 @@ class Tools:
             error = result.content[0].text.removeprefix(f"Error executing tool {name}: ")
             return ToolResult(ok=False, data={}, error=error)
         return ToolResult(ok=True, data=result.structured_content or {})
+
+    async def save_allergy(self, inputs: dict[str, Any]) -> ToolResult:
+        """Save the user's own allergy. The token says whose profile it is, not the AI."""
+        try:
+            data = AllergyInput.model_validate(inputs)
+        except ValidationError:
+            message = "INVALID_INPUT: Use only the allergens in the tool's list."
+            return ToolResult(ok=False, data={}, error=message)
+        async with get_session_factory()() as session:
+            user = await user_service.get_user_by_token(session, self.token)
+            profile = await user_service.add_allergies(session, user, data.allergens)
+            return ToolResult(ok=True, data={"saved_allergies": profile.allergens})
 
     async def call_for_model(
         self, name: str, inputs_json: str, may_replace_with: str | None
@@ -112,7 +149,7 @@ async def connect_tools(token: str, trace: Trace) -> AsyncIterator[Tools]:
     problem = None
     async with http_client, Client(server) as client:
         try:
-            yield Tools(client, trace)
+            yield Tools(client, token, trace)
         except Exception as error:
             problem = error
     if problem:

@@ -11,6 +11,7 @@ const TOOL_NAMES: Record<string, [string, string]> = {
   search_restaurants: ["Searching restaurants", "Searched restaurants"],
   get_menu: ["Reading the menu", "Read the menu"],
   add_to_cart: ["Changing your cart", "Changed your cart"],
+  save_allergy: ["Saving your allergy", "Saved the allergy in your profile"],
   view_cart: ["Checking your cart", "Checked your cart"],
   preview_order: ["Preparing the order", "Prepared the order"],
   place_order: ["Placing the order", "Placed the order"],

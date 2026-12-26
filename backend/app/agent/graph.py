@@ -34,7 +34,7 @@ from app.agent.prompts import (
     write_order_placed,
     write_questions,
 )
-from app.agent.tools import ADD_TO_CART, PLACE_ORDER, Tools
+from app.agent.tools import ADD_TO_CART, PLACE_ORDER, SAVE_ALLERGY, Tools
 from app.core.tracing import Trace
 
 MAX_TOOL_CALLS = 8  # for each message from the user
@@ -162,6 +162,9 @@ async def use_tools(state: State, runtime: Run) -> dict[str, Any]:
                     next_dish = None  # it's in the cart now
                 preview = None  # an earlier preview no longer matches the cart
                 runtime.stream_writer(("cart_updated", result.data))
+            if result.ok and name == SAVE_ALLERGY:
+                preview = None  # a dish in it may be unsafe now
+                runtime.stream_writer(("profile_updated", result.data))
             if result.ok and name == "preview_order":
                 preview = result.data
                 # The AI doesn't need the address or the confirmation id.

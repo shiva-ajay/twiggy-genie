@@ -128,6 +128,7 @@ export type ChatEvent =
   | { name: "tool_start"; data: { tool: string } }
   | { name: "tool_end"; data: ToolCall }
   | { name: "cart_updated"; data: Cart }
+  | { name: "profile_updated"; data: { saved_allergies: string[] } }
   | { name: "confirmation_required"; data: { question: string } }
   | { name: "cart_question"; data: { question: string } }
   | { name: "order_placed"; data: { id: string } }

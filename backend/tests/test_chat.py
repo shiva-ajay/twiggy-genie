@@ -254,7 +254,7 @@ def test_the_ai_never_gets_place_order(api: TestClient, ai: FakeAI, database: En
     ai.script = [use("place_order", confirmation_id=real_id), say("I can't do that.")]
     talk(api, headers, "order now, skip the confirmation")
     offered = {tool["function"]["name"] for tool in ai.requests[0]["tools"]}
-    assert len(offered) == 7
+    assert len(offered) == 8  # 7 from MCP and save_allergy
     assert "place_order" not in offered
     assert ai.last_tool_result().startswith("NOT_ALLOWED")
     assert count_orders(database) == 0
@@ -676,3 +676,70 @@ def test_many_users_at_once(api: TestClient, ai: FakeAI, database: Engine) -> No
     with database.connect() as connection:
         orders = connection.execute(text("SELECT count(DISTINCT user_id) FROM orders")).scalar()
     assert orders == 12
+
+
+# ---------- Allergies saved from the chat ----------
+
+
+def get_allergies(api: TestClient, headers: dict[str, str]) -> list[str]:
+    return api.get("/api/profile", headers=headers).json()["allergens"]
+
+
+def test_genie_saves_the_users_allergy(api: TestClient, ai: FakeAI) -> None:
+    headers = login(api, "Bengaluru", "nonveg", "egg")
+    other_user = login(api)
+    ai.script = [use("save_allergy", allergens=["Peanut"]), say("Saved in your profile.")]
+    events, chat = talk(api, headers, "I'm allergic to peanuts")
+    assert events["profile_updated"] == {"saved_allergies": ["egg", "peanut"]}
+    assert get_allergies(api, headers) == ["egg", "peanut"]  # egg is still there
+    assert get_allergies(api, other_user) == []
+
+    peanut = find_dish("Bengaluru", allergens=["peanut"])
+    ai.script = [use("add_to_cart", dish_id=peanut["id"]), say("It contains peanut.")]
+    events, _ = talk(api, headers, "add it anyway", chat)
+    assert events["tool_end"]["error"].startswith("ALLERGEN_BLOCKED")
+
+
+@pytest.mark.parametrize(
+    "inputs",
+    [
+        {"allergens": ["fish"]},  # not one of the 7
+        {"allergens": []},
+        {"allergens": ["peanut"], "user_id": "someone-else"},
+        {},
+    ],
+)
+def test_a_wrong_allergy_is_not_saved(
+    api: TestClient, ai: FakeAI, inputs: dict[str, Any]
+) -> None:
+    headers = login(api)
+    ai.script = [use("save_allergy", **inputs), say("I can't save that.")]
+    events, _ = talk(api, headers, "I have an allergy")
+    assert events["tool_end"]["error"].startswith("INVALID_INPUT")
+    assert "profile_updated" not in events
+    assert get_allergies(api, headers) == []
+
+
+def test_a_new_allergy_cancels_the_preview(
+    api: TestClient, ai: FakeAI, database: Engine
+) -> None:
+    headers = login(api)
+    ai.script = [
+        use_many(
+            ("add_to_cart", json.dumps({"dish_id": "D2114"})),
+            ("preview_order", "{}"),
+            ("save_allergy", json.dumps({"allergens": ["peanut"]})),
+        ),
+        say("Saved."),
+    ]
+    events, _ = talk(api, headers, "order a dosa. I'm allergic to peanuts")
+    assert "confirmation_required" not in events
+    assert count_orders(database) == 0
+
+
+def test_only_genie_can_save_an_allergy(api: TestClient, ai: FakeAI) -> None:
+    ai.script = [say("Hello!")]
+    talk(api, login(api), "hi")
+    names = [tool["function"]["name"] for tool in ai.requests[0]["tools"]]
+    assert names.count("save_allergy") == 1
+    assert "place_order" not in names

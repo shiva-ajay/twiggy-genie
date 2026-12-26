@@ -110,6 +110,20 @@ async def update_profile(
     return profile
 
 
+async def add_allergies(
+    session: AsyncSession, user: User, allergens: list[str]
+) -> Profile:
+    """Save allergies that the user told Genie. This only adds, and never removes one."""
+    profile = await get_profile(session, user)
+    await cart_service.lock_user(session, profile)
+    profile.allergens = sorted(set(profile.allergens + allergens))
+    # The cart may hold a dish that is unsafe now, so an old preview must not be ordered.
+    await cart_service.cancel_previews(session, user.id)
+    await session.commit()
+    logger.info("Allergies added from the chat: user %s", user.id)
+    return profile
+
+
 # ---------- Tokens ----------
 
 
