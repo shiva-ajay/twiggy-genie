@@ -26,6 +26,17 @@ class Settings(BaseSettings):
     sim_speed: float = Field(default=10, gt=0)
     frontend_origin: str = "http://localhost:5173"
 
+    # The AI models. If the first one fails, the fallback is used.
+    openrouter_api_key: SecretStr = SecretStr("")
+    llm_gateway_api_key: SecretStr = SecretStr("")
+    llm_gateway_url: str = "https://api.llmgateway.io/v1"
+    llm_model: str = "openrouter/openai/gpt-6-luna"
+    llm_fallback_model: str = "llmgateway/claude-haiku-5-5"
+    # 0 = steady, predictable answers. Higher = more varied.
+    llm_temperature: float = Field(default=0.2, ge=0, le=2)
+    llm_max_tokens: int = Field(default=2000, gt=0)  # longest reply
+    llm_timeout_seconds: float = Field(default=30, gt=0)
+
 
 @lru_cache
 def get_settings() -> Settings:

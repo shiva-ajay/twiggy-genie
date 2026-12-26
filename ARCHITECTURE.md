@@ -281,7 +281,7 @@ flowchart LR
 - **Ask or act:** ask one question if the request has no usable food, cuisine or preference ("something nice"), or refers to something missing ("make it two" with an empty cart). Otherwise act, and state any assumption.
 - **Limits:** at most 8 tool calls per message, plus a time limit per model call.
 - **Memory:** the Postgres checkpointer stores each conversation. Check that the conversation belongs to the user before loading it.
-- **Model access:** `agent/llm.py` is the only file that uses LiteLLM. The main and fallback models come from environment variables.
+- **Model access:** `agent/llm.py` is the only file that uses LiteLLM. If the main model fails for any reason, such as no credits left, the fallback gets the same conversation. The models and their settings come from environment variables.
 
 `POST /api/chat` streams these events: `token`, `tool_start`, `tool_end`, `cart_updated`, `confirmation_required`, `order_placed`, `error`, `done`.
 
@@ -387,7 +387,8 @@ Finish each step's check before starting the next, and commit after each one.
 | `JWT_SECRET` | Signs tokens |
 | `ACCESS_TOKEN_DAYS`, `MCP_TOKEN_DAYS` | How long tokens last |
 | `LLM_MODEL`, `LLM_FALLBACK_MODEL` | LiteLLM model names |
-| Provider API key | Name depends on the chosen provider |
+| `OPENROUTER_API_KEY`, `LLM_GATEWAY_API_KEY` | Access to the AI models |
+| `LLM_TEMPERATURE`, `LLM_MAX_TOKENS`, `LLM_TIMEOUT_SECONDS` | How the models answer |
 | `LANGFUSE_PUBLIC_KEY`, `LANGFUSE_SECRET_KEY`, `LANGFUSE_HOST` | Tracing |
 | `FRONTEND_ORIGIN` | Allowed CORS origin |
 | `MCP_URL` | Where Genie reaches the MCP server |
@@ -412,7 +413,7 @@ Finish each step's check before starting the next, and commit after each one.
 
 | Question | Current default |
 |---|---|
-| Which model provider? | Not chosen. It must support tool calling |
+| Which AI models? | GPT-6 Luna on OpenRouter first, then Claude Haiku 5.5 on LLM Gateway. They use separate accounts, so one running out of credits doesn't stop Genie. The evals may change this |
 | Where to host? | Not chosen. The backend must stay awake, and everything must stay up until 31 January |
 | Enforce `open_hours` as well as `is_open`? | No, show a warning. The brief only names `is_open`, and strict hours could fail tests run at night |
 | Add dishes from another city? | Search stays in the user's city. Adding by id is allowed, but ordering is refused, because food can't travel between cities. Adding stays possible because the organisers' tests use D0001 (Bengaluru) and their example user is in Pune |
