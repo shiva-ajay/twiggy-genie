@@ -16,10 +16,11 @@ type Props = {
 // RestaurantsPage gives it a new key for a new search, so it always starts again.
 export function RestaurantList({ filters, search }: Props) {
   const list = useStore((store) => store.lists[getListKey(filters)]); // undefined = loading
+  const foodVersion = useStore((store) => store.foodVersion);
   const openList = useStore((store) => store.openList);
   const loadMore = useStore((store) => store.loadMore);
   const [isLoadingMore, setIsLoadingMore] = useState(false);
-  const { error, retry } = useLoad(() => openList(filters), []);
+  const { error, retry } = useLoad(() => openList(filters), [foodVersion]);
   const [moreError, setMoreError] = useState("");
   const moreButton = useRef<HTMLButtonElement>(null);
 

@@ -15,9 +15,10 @@ type Props = {
 
 export function MenuPage({ restaurantId, search, tools }: Props) {
   const profile = useStore((store) => store.profile);
+  const foodVersion = useStore((store) => store.foodVersion);
   const menu = useStore((store) => store.menus[restaurantId]?.menu); // undefined = loading
   const loadMenu = useStore((store) => store.loadMenu);
-  const { error, retry } = useLoad(() => loadMenu(restaurantId), [profile]);
+  const { error, retry } = useLoad(() => loadMenu(restaurantId), [foodVersion]);
 
   const back = <a href={`#${search}`}>{search ? "Back to restaurants" : "Back to the start"}</a>;
   if (error || !menu) {

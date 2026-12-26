@@ -31,6 +31,7 @@ type Store = {
   home: Home | null;
   menus: Record<string, SavedMenu>; // by restaurant id
   lists: Record<string, SavedList>; // by getListKey(filters)
+  foodVersion: number; // goes up when we forget the food, so open pages ask again
 
   setProfile: (profile: Profile) => void;
   setCart: (cart: Cart) => void;
@@ -45,7 +46,7 @@ type Store = {
 };
 
 const NO_FOOD = { home: null, menus: {}, lists: {} };
-const EMPTY = { profile: null, cart: null, orders: [], ...NO_FOOD };
+const EMPTY = { profile: null, cart: null, orders: [] };
 
 export const getListKey = (filters: Filters) => JSON.stringify(filters);
 
@@ -53,12 +54,16 @@ const isFresh = (saved?: { savedAt: number } | null) =>
   saved != null && Date.now() - saved.savedAt < FRESH_MS;
 
 export const useStore = create<Store>((set, get) => {
+  // Food we saved for the old diet, allergies or city may be wrong now, so forget it.
+  // For the same reason, the functions below ignore an answer from before that.
+  const forgetFood = () => set({ ...NO_FOOD, foodVersion: get().foodVersion + 1 });
+
   // Gets the next restaurants and saves them after the ones we already have.
   async function loadPage(filters: Filters, shown: RestaurantResult[]) {
-    const { profile } = get();
+    const { foodVersion } = get();
     const page = { limit: String(PAGE_SIZE), offset: String(shown.length) };
     const found = await searchRestaurants({ ...filters, ...page });
-    if (get().profile !== profile) return; // see setProfile
+    if (get().foodVersion !== foodVersion) return; // see forgetFood
     const list = {
       restaurants: [...shown, ...found.restaurants],
       total: found.total_restaurants,
@@ -70,34 +75,44 @@ export const useStore = create<Store>((set, get) => {
 
   return {
     ...EMPTY,
+    ...NO_FOOD,
+    foodVersion: 0,
 
-    // Food we saved for the old diet, allergies or city may be wrong now, so forget it.
-    // For the same reason, the functions below ignore an answer to the old profile.
-    setProfile: (profile) => set({ profile, ...NO_FOOD }),
-    setCart: (cart) => set({ cart }),
+    setProfile: (profile) => {
+      set({ profile });
+      forgetFood();
+    },
+
+    // An allergy mentioned in the chat is saved on the cart, so it changes the food too.
+    setCart: (cart) => {
+      const before = get().cart;
+      const changed = before && String(before.extra_allergens) !== String(cart.extra_allergens);
+      set({ cart });
+      if (changed) forgetFood();
+    },
 
     // These three always ask the backend.
     loadProfile: async () => get().setProfile(await getProfile()),
-    loadCart: async () => set({ cart: await getCart() }),
+    loadCart: async () => get().setCart(await getCart()),
     loadOrders: async () => set({ orders: await getOrders() }),
 
     // These ask only if we have no fresh answer.
     loadHome: async () => {
-      const { profile, home } = get();
+      const { profile, home, foodVersion } = get();
       if (profile === null || isFresh(home)) return;
       const [choices, found] = await Promise.all([
         getChoices(),
         searchRestaurants({ limit: String(SUGGESTIONS) }),
       ]);
-      if (get().profile !== profile) return;
+      if (get().foodVersion !== foodVersion) return;
       set({ home: { choices, suggested: found.restaurants, savedAt: Date.now() } });
     },
 
     loadMenu: async (restaurantId) => {
-      const { profile, menus } = get();
+      const { menus, foodVersion } = get();
       if (isFresh(menus[restaurantId])) return;
       const menu = await getMenu(restaurantId);
-      if (get().profile !== profile) return;
+      if (get().foodVersion !== foodVersion) return;
       set({ menus: { ...get().menus, [restaurantId]: { menu, savedAt: Date.now() } } });
     },
 
@@ -107,6 +122,9 @@ export const useStore = create<Store>((set, get) => {
 
     loadMore: (filters) => loadPage(filters, get().lists[getListKey(filters)].restaurants),
 
-    clear: () => set(EMPTY),
+    clear: () => {
+      set(EMPTY);
+      forgetFood();
+    },
   };
 });

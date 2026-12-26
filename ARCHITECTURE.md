@@ -239,7 +239,7 @@ Status is calculated from `placed_at` and the current time, so it stays correct 
 - **Wrong map location:** a restaurant more than 40 km away by road is refused in the same way, and search leaves it out. Our cities are at most 27 km across.
 - **Other cities:** search shows only the user's city. A dish from another city can be added to the cart by id, but the cart lists it as a problem, and preview and place refuse the order with `TOO_FAR_TO_DELIVER`.
 - **Changing the city empties the cart**, in the same step (`update_profile`). The web app asks the user first. Until a user chooses a location, the web app uses Hyderabad.
-- **Allergies from the chat** are saved before anything else, so they are kept even if the dish is refused or removed. They also carry over to the next cart after an order.
+- **Allergies from the chat** are saved before anything else, so they are kept even if the dish is refused or removed. They also carry over to the next cart after an order. Search, menus and the start page read them from the cart, so nobody has to send them again.
 - **No address input:** no tool accepts a delivery address, so injected text cannot redirect an order.
 
 **Errors** have a stable `code` and a plain `message`. MCP clients get them as text, such as `ALLERGEN_BLOCKED: Lemon Rice can't be ordered: Contains peanut.`

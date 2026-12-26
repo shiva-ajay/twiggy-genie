@@ -3,10 +3,11 @@
 import logging
 from datetime import datetime, time, timedelta, timezone
 
+from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.errors import AppError
-from app.db.models import Dish, Profile, Restaurant
+from app.db.models import Cart, Dish, Profile, Restaurant
 from app.schemas.catalog import (
     ChoicesOutput,
     DishOutput,
@@ -43,6 +44,8 @@ async def search_restaurants(
     """
     in_city, all_dishes = await catalog_cache.get_city(session, profile.city)
     restaurants = [r for r in in_city if not eta_service.get_too_far_reason(r, profile)]
+    chat_allergens = await get_chat_allergens(session, profile)
+    extra_allergens = filters.exclude_allergens + chat_allergens
 
     results = []
     too_slow = []  # delivery times that were over the limit
@@ -53,7 +56,7 @@ async def search_restaurants(
         for dish in all_dishes:
             if dish.restaurant_id != restaurant.id:
                 continue
-            if safety_service.get_blocked_reasons(dish, profile, filters.exclude_allergens):
+            if safety_service.get_blocked_reasons(dish, profile, extra_allergens):
                 continue
             if not matches_filters(restaurant, dish, filters):
                 continue
@@ -170,11 +173,12 @@ async def get_choices(session: AsyncSession, profile: Profile) -> ChoicesOutput:
     """List the dishes and cuisines that fit the user's diet and allergies."""
     restaurants, all_dishes = await catalog_cache.get_city(session, profile.city)
     cuisines = {restaurant.id: restaurant.cuisine for restaurant in restaurants}
+    chat_allergens = await get_chat_allergens(session, profile)
 
     dish_names = set()
     good_cuisines = set()
     for dish in all_dishes:
-        if safety_service.get_blocked_reasons(dish, profile, extra_allergens=[]):
+        if safety_service.get_blocked_reasons(dish, profile, chat_allergens):
             continue
         dish_names.add(dish.name.split(" (")[0])  # "Masala Dosa (Large)" -> "Masala Dosa"
         good_cuisines.add(cuisines[dish.restaurant_id])
@@ -194,10 +198,11 @@ async def get_menu(
     restaurant = found[0]
 
     restaurant_problems = get_restaurant_problems(restaurant)
+    chat_allergens = await get_chat_allergens(session, profile)
     road_km = eta_service.get_road_km(restaurant, profile)
     dishes = []
     for dish in all_dishes:
-        reasons = safety_service.get_blocked_reasons(dish, profile, extra_allergens=[])
+        reasons = safety_service.get_blocked_reasons(dish, profile, chat_allergens)
         reasons = reasons + restaurant_problems
         eta = eta_service.get_eta_minutes(dish.prep_minutes, road_km)
         dishes.append(dish_output(dish, eta, reasons))
@@ -211,6 +216,14 @@ async def get_menu(
 
 
 # ---------- Shared ----------
+
+
+async def get_chat_allergens(session: AsyncSession, profile: Profile) -> list[str]:
+    """Return the allergies the user mentioned in the chat. They are saved on the cart."""
+    query = select(Cart.extra_allergens).where(
+        Cart.user_id == profile.user_id, Cart.status == "active"
+    )
+    return await session.scalar(query) or []  # no cart yet means none
 
 
 def get_restaurant_problems(restaurant: Restaurant) -> list[str]:

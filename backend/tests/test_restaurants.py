@@ -299,3 +299,24 @@ def test_an_open_restaurant_with_the_same_name_is_shown(api: TestClient) -> None
     result = search(api, login(api, "Delhi"), query="sweet kitchen")  # 39 is closed, 81 is open
     assert [r["restaurant"]["name"] for r in result["restaurants"]] == ["Sweet Kitchen 81"]
     assert result["message"] is None
+
+
+def test_allergy_from_the_chat_is_used_in_search_and_menus(api: TestClient) -> None:
+    headers = login(api)
+    filters = {"query": "lemon rice", "limit": 20}
+    assert search(api, headers, **filters)["total_restaurants"] > 0
+
+    # Genie saves the allergy on the cart when it adds a dish.
+    body = {"dish_id": "D2114", "exclude_allergens": ["peanut"]}
+    assert api.post("/api/cart/items", json=body, headers=headers).status_code == 200
+
+    # Nobody sends the allergy again below.
+    assert search(api, headers, **filters)["total_restaurants"] == 0
+    choices = api.get("/api/restaurants/choices", headers=headers).json()
+    assert "Lemon Rice" not in choices["dishes"]
+    menu = api.get("/api/restaurants/R085/menu", headers=headers).json()
+    for dish in menu["dishes"]:
+        assert dish["can_add"] == ("peanut" not in dish["allergens"])
+
+    # Another user is not affected.
+    assert search(api, login(api), **filters)["total_restaurants"] > 0

@@ -120,8 +120,8 @@ async def get_menu(
     """List all dishes of one restaurant.
 
     can_add says whether this user may order the dish, and blocked_reasons says
-    why not. Only profile allergies are checked here, so for an allergy
-    mentioned in the chat, also look at each dish's allergens.
+    why not. Allergies saved in the profile or on the cart are checked here. For
+    one the user has only just mentioned, also look at each dish's allergens.
     """
     async with start_tool("get_menu") as (session, profile):
         return await catalog_service.get_menu(session, profile, restaurant_id)

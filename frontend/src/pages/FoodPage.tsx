@@ -48,8 +48,9 @@ type Props = {
 export function FoodPage({ busy, happy, still, onAsk }: Props) {
   const profile = useStore((store) => store.profile); // null = loading
   const home = useStore((store) => store.home);
+  const foodVersion = useStore((store) => store.foodVersion);
   const loadHome = useStore((store) => store.loadHome);
-  const { error, retry } = useLoad(loadHome, [profile]);
+  const { error, retry } = useLoad(loadHome, [foodVersion]);
 
   const choices = home?.choices ?? null;
   const suggested = home?.suggested ?? [];
