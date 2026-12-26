@@ -33,3 +33,15 @@ async def get_current_user(
 
 
 CurrentUser = Annotated[User, Depends(get_current_user)]
+
+
+def get_token(
+    credentials: Annotated[HTTPAuthorizationCredentials | None, Depends(_bearer)],
+) -> str:
+    if credentials is None:
+        raise not_authenticated()
+    return credentials.credentials
+
+
+# Genie passes the user's token on to the MCP server.
+CurrentToken = Annotated[str, Depends(get_token)]

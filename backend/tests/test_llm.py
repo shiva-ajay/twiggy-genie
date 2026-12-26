@@ -33,6 +33,7 @@ class FakeProvider:
     def __init__(self) -> None:
         self.status = 200
         self.error_code = ""
+        self.breaks_off = False  # fails after the first words
         self.requests: list[dict[str, Any]] = []
         self.keys: list[str | None] = []
         provider = self
@@ -42,9 +43,12 @@ class FakeProvider:
                 body = self.rfile.read(int(self.headers["Content-Length"]))
                 provider.requests.append(json.loads(body))
                 provider.keys.append(self.headers["Authorization"])
-                reply = json.dumps(provider.reply()).encode()
+                reply = provider.reply().encode()
+                is_error = provider.status != 200
                 self.send_response(provider.status)
-                self.send_header("Content-Type", "application/json")
+                self.send_header(
+                    "Content-Type", "application/json" if is_error else "text/event-stream"
+                )
                 self.send_header("Content-Length", str(len(reply)))
                 self.end_headers()
                 self.wfile.write(reply)
@@ -56,24 +60,28 @@ class FakeProvider:
         self.url = f"http://127.0.0.1:{self.server.server_port}/v1"
         threading.Thread(target=self.server.serve_forever, daemon=True).start()
 
-    def reply(self) -> dict[str, Any]:
+    def reply(self) -> str:
         if self.status != 200:
-            return {"error": {"message": "failed", "code": self.error_code}}
-        call = {
-            "id": "call_1",
-            "type": "function",
-            "function": {"name": "view_cart", "arguments": "{}"},
-        }
-        message = {"role": "assistant", "content": None, "tool_calls": [call]}
-        choice = {"index": 0, "message": message, "finish_reason": "tool_calls"}
-        return {
-            "id": "1",
-            "object": "chat.completion",
-            "created": 1,
-            "model": "fake",
-            "choices": [choice],
-            "usage": {"prompt_tokens": 1, "completion_tokens": 1, "total_tokens": 2},
-        }
+            return json.dumps({"error": {"message": "failed", "code": self.error_code}})
+        call = {"index": 0, "id": "call_1", "type": "function"}
+        deltas: list[dict[str, Any]] = [
+            {"role": "assistant", "content": "Let me "},
+            {"content": "look."},
+            {"tool_calls": [call | {"function": {"name": "view_cart", "arguments": "{"}}]},
+            {"tool_calls": [{"index": 0, "function": {"arguments": "}"}}]},
+        ]
+        pieces = [{"delta": delta, "finish_reason": None} for delta in deltas]
+        pieces.append({"delta": {}, "finish_reason": "tool_calls"})
+        if self.breaks_off:
+            pieces = pieces[:1]
+        start = {"id": "1", "object": "chat.completion.chunk", "created": 1, "model": "fake"}
+        lines = [
+            "data: " + json.dumps(start | {"choices": [{"index": 0} | piece]})
+            for piece in pieces
+        ]
+        if self.breaks_off:
+            lines.append('data: {"error": {"message": "overloaded", "code": 502}}')
+        return "\n\n".join([*lines, "data: [DONE]", ""])
 
 
 @pytest.fixture
@@ -174,3 +182,30 @@ def test_settings_reach_both_models(
     for request in (openrouter.requests[0], gateway.requests[0]):
         assert request["temperature"] == 0.7
         assert 123 in (request.get("max_tokens"), request.get("max_completion_tokens"))
+
+
+def test_the_reply_arrives_in_pieces(providers: tuple[FakeProvider, FakeProvider]) -> None:
+    pieces: list[str] = []
+    reply = asyncio.run(ask_model(QUESTION, TOOLS, on_text=pieces.append))
+    assert pieces == ["Let me ", "look."]
+    assert reply.content == "Let me look."
+    call = reply.tool_calls[0]
+    assert (call.id, call.function.name, call.function.arguments) == (
+        "call_1",
+        "view_cart",
+        "{}",
+    )
+
+
+def test_fallback_takes_over_in_the_middle_of_a_reply(
+    providers: tuple[FakeProvider, FakeProvider],
+) -> None:
+    openrouter, gateway = providers
+    openrouter.breaks_off = True
+    assert ask().content == "Let me look."
+    assert len(gateway.requests) == 1
+
+
+def test_tools_can_be_switched_off(providers: tuple[FakeProvider, FakeProvider]) -> None:
+    asyncio.run(ask_model(QUESTION, TOOLS, may_use_tools=False))
+    assert providers[0].requests[0]["tool_choice"] == "none"

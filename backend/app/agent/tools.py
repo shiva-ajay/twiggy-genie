@@ -1,0 +1,99 @@
+"""Connects Genie to our MCP server, the same one that Claude and Cursor use.
+
+Genie runs inside the same app, so its requests don't travel over the internet.
+Everything else is the same: the MCP protocol, the user's token and the 8 tools.
+"""
+
+import json
+import logging
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
+from dataclasses import dataclass
+from typing import Any
+
+import httpx2
+from mcp import Client
+from mcp.client.streamable_http import streamable_http_client
+
+from app.mcp_server.server import mcp_app
+
+logger = logging.getLogger(__name__)
+
+# Only our own code may call this tool, after the user has said yes.
+PLACE_ORDER = "place_order"
+
+
+@dataclass
+class ToolResult:
+    ok: bool
+    data: dict[str, Any]  # what the tool returned
+    error: str = ""  # such as "ALLERGEN_BLOCKED: Lemon Rice can't be added"
+
+
+class Tools:
+    def __init__(self, client: Client) -> None:
+        self.client = client
+
+    async def list_for_model(self) -> list[dict[str, Any]]:
+        """The tools the AI may use, in the format that AI models expect."""
+        result = await self.client.list_tools()
+        return [
+            {
+                "type": "function",
+                "function": {
+                    "name": tool.name,
+                    "description": tool.description,
+                    "parameters": tool.input_schema,
+                },
+            }
+            for tool in result.tools
+            if tool.name != PLACE_ORDER
+        ]
+
+    async def call(self, name: str, inputs: dict[str, Any]) -> ToolResult:
+        """Run a tool. A failure becomes a result too, so the chat can carry on."""
+        try:
+            result = await self.client.call_tool(name, inputs)
+        except Exception as error:
+            logger.exception("MCP tool %s crashed: %s", name, type(error).__name__)
+            message = "TOOL_FAILED: No answer came back. Check before trying again."
+            return ToolResult(ok=False, data={}, error=message)
+        if result.is_error:
+            # The library puts its own words in front of our "CODE: message".
+            error = result.content[0].text.removeprefix(f"Error executing tool {name}: ")
+            return ToolResult(ok=False, data={}, error=error)
+        return ToolResult(ok=True, data=result.structured_content or {})
+
+    async def call_for_model(self, name: str, inputs_json: str) -> ToolResult:
+        """Run a tool that the AI asked for. The AI can't use place_order."""
+        if name == PLACE_ORDER:
+            message = "NOT_ALLOWED: Call preview_order. The app asks the user to confirm."
+            return ToolResult(ok=False, data={}, error=message)
+        try:
+            inputs = json.loads(inputs_json or "{}")
+        except json.JSONDecodeError:
+            inputs = None
+        if not isinstance(inputs, dict):
+            message = "INVALID_INPUT: The inputs must be a JSON object."
+            return ToolResult(ok=False, data={}, error=message)
+        return await self.call(name, inputs)
+
+
+@asynccontextmanager
+async def connect_tools(token: str) -> AsyncIterator[Tools]:
+    """Connect to the MCP server as this user."""
+    http_client = httpx2.AsyncClient(
+        transport=httpx2.ASGITransport(app=mcp_app),
+        headers={"Authorization": f"Bearer {token}"},
+        timeout=30,
+    )
+    server = streamable_http_client("http://genie/mcp", http_client=http_client)
+    # The MCP client would wrap our errors in its own, so carry them past it.
+    problem = None
+    async with http_client, Client(server) as client:
+        try:
+            yield Tools(client)
+        except Exception as error:
+            problem = error
+    if problem:
+        raise problem

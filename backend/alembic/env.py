@@ -2,9 +2,9 @@
 
 from logging.config import fileConfig
 
-from alembic import context
 from sqlalchemy import create_engine, pool
 
+from alembic import context
 from app.db.models import Base
 from app.db.session import get_database_url
 
@@ -18,8 +18,19 @@ url = get_database_url()
 if url is None:
     raise RuntimeError("DATABASE_URL is not set. Add it to backend/.env.")
 
+
+
+def is_our_table(name: str | None, kind: str, _: object) -> bool:
+    """LangGraph manages its own tables, so Alembic must leave them alone."""
+    return kind != "table" or not (name or "").startswith("checkpoint")
+
+
 engine = create_engine(url, poolclass=pool.NullPool)
 with engine.connect() as connection:
-    context.configure(connection=connection, target_metadata=Base.metadata)
+    context.configure(
+        connection=connection,
+        target_metadata=Base.metadata,
+        include_name=is_our_table,
+    )
     with context.begin_transaction():
         context.run_migrations()

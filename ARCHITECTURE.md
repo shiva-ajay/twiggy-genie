@@ -97,10 +97,11 @@ twiggy-genie/
 │   │   │   ├── safety_service.py
 │   │   │   ├── cart_service.py
 │   │   │   ├── order_service.py
+│   │   │   ├── chat_service.py
 │   │   │   └── user_service.py
 │   │   ├── api/              # REST routes, thin
 │   │   ├── mcp_server/       # tools.py (8 tools, thin), auth.py, server.py
-│   │   └── agent/            # graph.py, state.py, prompts.py, llm.py
+│   │   └── agent/            # graph.py, consent.py, tools.py, prompts.py, memory.py, llm.py
 │   ├── alembic/              # Database version history
 │   ├── evals/                # run_evals.py and extra cases
 │   ├── tests/
@@ -263,27 +264,29 @@ Status is calculated from `placed_at` and the current time, so it stays correct 
 
 ```mermaid
 flowchart LR
-    Start([Message]) --> Load["Load profile and cart"]
-    Load --> Model["Model decides"]
-    Model -->|needs a tool| Tools["Call MCP tool"]
-    Tools --> Model
-    Model -->|question or answer| Done([Reply])
-    Tools -->|preview ready| Pause["Show preview and pause"]
-    Pause -->|yes| Place["Code calls place_order"]
-    Pause -->|a change| Model
-    Pause -->|no| Done
+    Start([Message]) --> Think["think: the model decides"]
+    Think -->|needs a tool| Tools["use_tools: call MCP tools"]
+    Tools --> Think
+    Think -->|question or answer| Done([Reply])
+    Tools -->|preview ready| Ask["ask_user: code shows the order"]
+    Ask --> Wait["wait_for_answer: pause"]
+    Wait -->|"yes, but above ₹2,000 or the budget"| Ask
+    Wait -->|yes| Place["place_order: code places it"]
+    Wait -->|anything else| Think
     Place --> Done
 ```
 
 - **The model never receives `place_order` as a tool.** Only the `Place` step calls it, after the user agrees.
 - **Pausing** uses LangGraph's `interrupt`. The paused step runs again from its start on resume, so it must not change anything before the interrupt.
-- **What counts as yes:** the Confirm button, or a short clear reply such as "yes" or "confirm". Anything else goes back to the model as a normal message.
+- **What counts as yes:** `consent.py` decides, with plain code. Only a short clear reply counts, such as "yes, order it", also in Hindi and Telugu. The Confirm button sends "yes". Anything else goes back to the model as a normal message, and the preview is forgotten.
+- **What the model knows:** the city, diet, allergies, budget, cart and latest 3 orders. It never gets the address, the token or the confirmation id.
 - **Ask or act:** ask one question if the request has no usable food, cuisine or preference ("something nice"), or refers to something missing ("make it two" with an empty cart). Otherwise act, and state any assumption.
 - **Limits:** at most 8 tool calls per message, plus a time limit per model call.
-- **Memory:** the Postgres checkpointer stores each conversation. Check that the conversation belongs to the user before loading it.
+- **Memory:** the Postgres checkpointer stores each conversation. The conversation must belong to the user. LangGraph creates its own `checkpoint...` tables at startup, and Alembic ignores them. The model sees the last 10 user messages.
+- **MCP connection:** Genie runs in the same server, so its MCP requests don't cross the internet. The protocol, token check and tools are the same as for outside apps.
 - **Model access:** `agent/llm.py` is the only file that uses LiteLLM. If the main model fails for any reason, such as no credits left, the fallback gets the same conversation. The models and their settings come from environment variables.
 
-`POST /api/chat` streams these events: `token`, `tool_start`, `tool_end`, `cart_updated`, `confirmation_required`, `order_placed`, `error`, `done`.
+`POST /api/chat` streams these events: `conversation`, `token`, `tool_start`, `tool_end`, `cart_updated`, `confirmation_required`, `order_placed`, `error`, `done`. The `done` event holds the complete reply, which replaces the text shown so far.
 
 ## 10. Guardrails
 
@@ -365,7 +368,7 @@ Finish each step's check before starting the next, and commit after each one.
   *Check: a full order works from MCP Inspector.*
 - [ ] **7. First deployment.** Backend, frontend, CORS and secrets.
   *Check: a full order works on the live `/mcp` from a real client.*
-- [ ] **8. Agent.** Graph, memory, pause and streaming.
+- [x] **8. Agent.** Graph, memory, pause and streaming.
   *Check: the example request reaches a preview, and nothing is ordered before "yes".*
 - [ ] **9. Web app.** Chat, tool trace, cart panel, confirm card and profile.
   *Check: signup to delivered order works in an incognito window.*
@@ -391,7 +394,6 @@ Finish each step's check before starting the next, and commit after each one.
 | `LLM_TEMPERATURE`, `LLM_MAX_TOKENS`, `LLM_TIMEOUT_SECONDS` | How the models answer |
 | `LANGFUSE_PUBLIC_KEY`, `LANGFUSE_SECRET_KEY`, `LANGFUSE_HOST` | Tracing |
 | `FRONTEND_ORIGIN` | Allowed CORS origin |
-| `MCP_URL` | Where Genie reaches the MCP server |
 | `TRAVEL_SPEED_KMPH`, `ROAD_FACTOR` | ETA assumptions |
 | `CONFIRMATION_TTL_MINUTES`, `SIM_SPEED` | Order behaviour |
 | `VITE_API_URL` | Backend URL; the only frontend variable, and it is public |

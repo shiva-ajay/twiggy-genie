@@ -6,6 +6,7 @@ means changing a name in .env. The settings are in app/core/config.py.
 
 import logging
 import os
+from collections.abc import Callable
 from typing import Any
 
 # Use the price list that comes with LiteLLM instead of downloading one at startup.
@@ -22,11 +23,17 @@ logger = logging.getLogger(__name__)
 litellm.suppress_debug_info = True  # no extra text in our logs
 
 
-async def ask_model(messages: list[dict], tools: list[dict] | None = None) -> Any:
+async def ask_model(
+    messages: list[dict],
+    tools: list[dict],
+    may_use_tools: bool = True,
+    on_text: Callable[[str], None] = lambda text: None,
+) -> Any:
     """Send the conversation to the main model and return its reply.
 
-    If that fails for any reason, such as no credits left, a limit or an outage,
-    the fallback model gets the same conversation.
+    on_text gets the reply piece by piece, so the user can read along.
+    If the model fails for any reason, such as no credits left, a limit or an
+    outage, the fallback model gets the same conversation.
     """
     settings = get_settings()
     for model in (settings.llm_model, settings.llm_fallback_model):
@@ -34,22 +41,33 @@ async def ask_model(messages: list[dict], tools: list[dict] | None = None) -> An
         if connection is None:
             continue
         try:
-            response = await litellm.acompletion(
+            stream = await litellm.acompletion(
                 **connection,
                 messages=messages,
                 tools=tools,
+                tool_choice="auto" if may_use_tools else "none",
                 temperature=settings.llm_temperature,
                 max_tokens=settings.llm_max_tokens,
                 timeout=settings.llm_timeout_seconds,
                 max_retries=0,  # don't wait: go straight to the fallback
                 drop_params=True,  # leave out settings that a model doesn't support
+                stream=True,
             )
+            pieces = []
+            async for piece in stream:
+                pieces.append(piece)
+                if piece.choices and piece.choices[0].delta.content:
+                    on_text(piece.choices[0].delta.content)
+            reply = litellm.stream_chunk_builder(pieces, messages=messages)
         except OpenAIError as error:  # LiteLLM uses these errors for every provider
             # Only the type: the full message could contain part of the conversation.
             logger.warning("Model %s failed: %s", model, type(error).__name__)
             continue
+        if reply is None or not reply.choices:
+            logger.warning("Model %s sent an empty reply", model)
+            continue
         logger.info("Model %s answered", model)
-        return response.choices[0].message
+        return reply.choices[0].message
 
     raise AppError(503, "AI_UNAVAILABLE", "Genie can't answer right now. Try again soon.")
 

@@ -5,7 +5,9 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from starlette.routing import Route
 
-from app.api import auth, cart, eval, health, orders, profile, restaurants
+from app.agent.graph import build_genie
+from app.agent.memory import open_memory
+from app.api import auth, cart, chat, eval, health, orders, profile, restaurants
 from app.core.config import get_settings
 from app.core.errors import add_error_handlers
 from app.core.logs import log_request, set_up_logs
@@ -17,9 +19,10 @@ set_up_logs()
 
 
 @asynccontextmanager
-async def lifespan(_: FastAPI) -> AsyncIterator[None]:
+async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     get_jwt_secret()  # refuse to start without a strong secret
-    async with mcp.session_manager.run():
+    async with mcp.session_manager.run(), open_memory() as memory:
+        app.state.genie = build_genie(memory)
         yield
     engine = get_engine()
     if engine is not None:
@@ -38,7 +41,7 @@ app.add_middleware(
 app.middleware("http")(log_request)
 add_error_handlers(app)
 
-for module in (health, auth, profile, eval, restaurants, cart, orders):
+for module in (health, auth, profile, eval, restaurants, cart, orders, chat):
     app.include_router(module.router)
 
 # The MCP server for AI apps. It runs inside this same server.

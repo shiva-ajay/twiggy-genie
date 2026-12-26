@@ -69,6 +69,18 @@ claude mcp add --transport http twiggy-genie http://localhost:8000/mcp \
 
 Then ask: "Order me something spicy and vegetarian under 300 rupees." Your token works like a password, so never commit it.
 
+### Talking to Genie
+
+Genie needs `OPENROUTER_API_KEY` or `LLM_GATEWAY_API_KEY` in `.env`. `-N` shows the reply while it arrives:
+
+```bash
+curl -N -X POST http://localhost:8000/api/chat \
+  -H "Authorization: Bearer <token>" -H "Content-Type: application/json" \
+  -d '{"message": "Order me something spicy under 300 rupees"}'
+```
+
+To answer, send `{"message": "yes", "conversation_id": "<id from the first event>"}`. Nothing is ordered before a clear yes.
+
 ### Running the tests
 
 The database tests need a throwaway local Postgres, because they delete all users. They refuse to run on a remote database.
@@ -97,9 +109,8 @@ uv run alembic current                                     # show the current ve
 
 ### Adding a package
 
-`uv.lock` is the source of truth, and `requirements.txt` is generated from it:
-
 ```bash
 uv add <package>
-uv export --no-dev --no-hashes --no-emit-project -o requirements.txt
 ```
+
+Then add the same package and version to `requirements.txt`. That file lists only the packages our code uses; pip installs what they need by itself. `uv.lock` has the exact version of everything.
