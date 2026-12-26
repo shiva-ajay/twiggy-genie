@@ -1,6 +1,7 @@
 import { type FormEvent, useState } from "react";
 
 import { saveProfile } from "../api/api";
+import { AvatarPicker } from "../components/profile/AvatarPicker";
 import { ProfileFields } from "../components/profile/ProfileFields";
 import type { Profile } from "../types/types";
 
@@ -18,12 +19,19 @@ export function ProfilePage({ saved, still, onSaved, onStill, onLogOut }: Props)
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
 
+  function change(changed: Profile) {
+    setProfile(changed);
+    setMessage("");
+  }
+
   async function submit(event: FormEvent) {
     event.preventDefault();
     setError("");
     setBusy(true);
     try {
-      onSaved(await saveProfile(profile));
+      const changed = await saveProfile(profile);
+      setProfile(changed); // the backend tidies the name and phone number
+      onSaved(changed);
       setMessage("Profile saved.");
     } catch (problem) {
       setError((problem as Error).message);
@@ -34,15 +42,17 @@ export function ProfilePage({ saved, still, onSaved, onStill, onLogOut }: Props)
   return (
     <div className="form-page">
       <form onSubmit={submit}>
-        <h1>Your profile</h1>
-        <p>Genie uses this for every search and order.</p>
-        <ProfileFields
-          profile={profile}
-          onChange={(changed) => {
-            setProfile(changed);
-            setMessage("");
-          }}
-        />
+        <header className="me">
+          <AvatarPicker
+            chosen={profile.avatar}
+            onChoose={(avatar) => change({ ...profile, avatar })}
+          />
+          <div>
+            <h1>{profile.name ?? "Your profile"}</h1>
+            <p>Genie knows all of this, except your phone number and address.</p>
+          </div>
+        </header>
+        <ProfileFields profile={profile} onChange={change} />
         <button className="primary" disabled={busy} aria-busy={busy}>
           Save profile
         </button>

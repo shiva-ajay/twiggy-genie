@@ -16,6 +16,7 @@ const TOOL_NAMES: Record<string, [string, string]> = {
   cancel_order: ["Cancelling the order", "Cancelled the order"],
 };
 const CARDS_SHOWN = 2; // fewer choices are easier; the others are behind a button
+const MAX_CARDS = 6;
 
 type Props = {
   message: Message;
@@ -66,10 +67,16 @@ type FoundDishesProps = { search: ToolCall; reply: string; tools: CartTools };
 
 function FoundDishes({ search, reply, tools }: FoundDishesProps) {
   const [showAll, setShowAll] = useState(false);
-  // The dishes that Genie names in the reply come first. "Idli (Combo)" counts as "Idli".
-  const isNamed = (dish: Dish) => reply.includes(dish.name.replace(/ \(.*/, ""));
+  // The dishes that Genie means come first. "Idli (Combo)" for ₹90 has three clues: idli, combo
+  // and ₹90. The price also helps when the reply is in Telugu or Hindi.
+  const text = reply.toLowerCase();
+  function countClues(dish: Dish) {
+    const [name, size] = dish.name.toLowerCase().replace(")", "").split(" (");
+    const clues = [name, size, `₹${dish.price}`];
+    return clues.filter((clue) => clue && text.includes(clue)).length;
+  }
   const found = search.dishes ?? [];
-  const dishes = [...found.filter(isNamed), ...found.filter((dish) => !isNamed(dish))];
+  const dishes = found.toSorted((a, b) => countClues(b) - countClues(a)).slice(0, MAX_CARDS);
   const hidden = dishes.length - CARDS_SHOWN;
   return (
     <>

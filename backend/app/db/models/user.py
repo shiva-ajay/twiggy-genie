@@ -5,7 +5,7 @@ import uuid
 from sqlalchemy import ARRAY, CheckConstraint, ForeignKey, Index, Text, func, text
 from sqlalchemy.orm import Mapped, mapped_column
 
-from app.db.models.base import DIETS, Base, CreatedAt, one_of, only_known_allergens
+from app.db.models.base import DIETS, GENDERS, Base, CreatedAt, one_of, only_known_allergens
 
 
 class User(Base):
@@ -33,6 +33,7 @@ class Profile(Base):
     __tablename__ = "profiles"
     __table_args__ = (
         CheckConstraint(one_of("diet", DIETS), name="diet_valid"),
+        CheckConstraint(one_of("gender", GENDERS), name="gender_valid"),
         CheckConstraint(only_known_allergens("allergens"), name="allergens_known"),
         CheckConstraint("default_budget > 0", name="default_budget_positive"),
         CheckConstraint("lat BETWEEN -90 AND 90", name="lat_range"),
@@ -43,6 +44,11 @@ class Profile(Base):
     user_id: Mapped[uuid.UUID] = mapped_column(
         ForeignKey("users.id", ondelete="CASCADE"), primary_key=True
     )
+    # Personal details. The phone and address are never sent to the AI model.
+    name: Mapped[str | None] = mapped_column(Text)
+    phone: Mapped[str | None] = mapped_column(Text)  # 10 digits, without +91
+    gender: Mapped[str | None] = mapped_column(Text)  # empty = prefers not to say
+    avatar: Mapped[str | None] = mapped_column(Text)  # the name of a picture
     address: Mapped[str | None] = mapped_column(Text)
     city: Mapped[str] = mapped_column(Text)
     lat: Mapped[float | None]  # empty = use the city's default location

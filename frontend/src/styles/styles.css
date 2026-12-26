@@ -1501,6 +1501,97 @@ legend {
   font-weight: 600;
 }
 
+/* The profile pictures. Each file is two frames wide: eyes open, eyes closed. */
+.avatar {
+  display: block;
+  flex: none;
+  width: var(--size, 4.5rem);
+  aspect-ratio: 1;
+  background-size: 200% 100%;
+  image-rendering: pixelated;
+}
+
+.avatars {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 0.75rem;
+  margin-bottom: 1rem;
+}
+
+.avatars .avatar {
+  --size: 100%;
+}
+
+/* Your picture, and the panel with the others just below it. */
+.avatar-picker {
+  position: relative;
+  flex: none;
+  justify-self: start;
+}
+
+.avatar-picker > button {
+  display: grid;
+  justify-items: center;
+  gap: 0.25rem;
+  padding: 0.5rem;
+}
+
+.my-avatar .avatar,
+.my-avatar svg {
+  --size: 6rem;
+  width: 6rem;
+  height: 6rem;
+}
+
+/* It touches the button, so the mouse can move over without leaving. */
+.avatar-picker > .box {
+  position: absolute;
+  top: 100%;
+  left: 0;
+  z-index: 2;
+  width: min(22rem, 100vw - 3rem);
+  padding: 1rem;
+}
+
+.avatars label {
+  position: relative;
+  border: 3px solid var(--line);
+}
+
+/* The real radio button lies invisibly over the picture, so the keyboard works too. */
+.avatars input {
+  position: absolute;
+  inset: 0;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.avatars label:has(:checked) {
+  border-color: var(--pink);
+  outline: 3px solid var(--pink);
+}
+
+.avatars label:has(:focus-visible) {
+  outline: 3px solid var(--ink);
+  outline-offset: 2px;
+}
+
+.me {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+}
+
+.me h1 {
+  overflow-wrap: anywhere;
+}
+
+.tab .avatar {
+  --size: 1.75rem;
+}
+
 .checkboxes {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(8rem, 1fr));
@@ -1672,6 +1763,12 @@ button[aria-busy="true"]::after {
   }
 }
 
+@keyframes blink {
+  94% {
+    background-position-x: 100%;
+  }
+}
+
 @keyframes hop {
   50% {
     translate: 0 -6px;
@@ -1736,6 +1833,19 @@ button[aria-busy="true"]::after {
     .dish-links a:is(:hover, :focus-visible) img,
     .shop:is(:hover, :focus-visible) img {
       animation: hop 0.25s steps(2);
+    }
+
+    /* Everyone blinks, but not all together. */
+    .avatar {
+      animation: blink 4s step-end infinite;
+    }
+
+    .avatars label:nth-child(3n) .avatar {
+      animation-delay: -1.3s;
+    }
+
+    .avatars label:nth-child(3n + 1) .avatar {
+      animation-delay: -2.6s;
     }
 
     /* In steps, like the pictures. */

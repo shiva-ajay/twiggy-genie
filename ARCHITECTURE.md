@@ -91,7 +91,7 @@ twiggy-genie/
 │       │   ├── food/         # DishCard, RestaurantCard, RestaurantList
 │       │   ├── cart/         # CartDrawer, CartPanel, OrderList, Quantity
 │       │   ├── genie/        # Genie, GenieButton (his show, bottom right), Composer, MessageBubble
-│       │   ├── profile/      # LocationBar, LocationForm, ProfileFields
+│       │   ├── profile/      # LocationBar, LocationForm, ProfileFields, AvatarPicker
 │       │   └── shared/       # Icon, Skeleton, Tabs
 │       ├── store/            # Zustand: the profile, cart, orders, menus and lists we already have. A profile change forgets the food, logging out forgets everything
 │       ├── hooks/            # useChat (the conversation with Genie), useLoad (load, error, try again), usePlace (the open page, kept in the address, so Back works)
@@ -133,7 +133,7 @@ One Postgres database. Money is stored in whole rupees and times in UTC.
 | Table | Main columns | Notes |
 |---|---|---|
 | `users` | `id`, `email`, `password_hash`, `is_eval` | Eval users have no password |
-| `profiles` | `user_id`, `address`, `city`, `lat`, `lng`, `diet`, `allergens[]`, `default_budget` | One per user |
+| `profiles` | `user_id`, `name`, `phone`, `gender`, `avatar`, `address`, `city`, `lat`, `lng`, `diet`, `allergens[]`, `default_budget` | One per user |
 | `restaurants` | Dataset fields | Seeded, read-only |
 | `dishes` | Dataset fields | Seeded, read-only |
 | `carts` | `id`, `user_id`, `restaurant_id`, `extra_allergens[]`, `version`, `status` | `active` or `ordered`; one active cart per user |
@@ -145,6 +145,7 @@ One Postgres database. Money is stored in whole rupees and times in UTC.
 | `messages` | `id`, `conversation_id`, `role`, `content`, `tool_trace` | What the UI displays |
 | LangGraph tables | Managed by its Postgres checkpointer | Agent memory; don't edit by hand |
 
+- `name`, `phone`, `gender` and `avatar` may be empty, and MCP never returns them. `avatar` is the name of one of our 12 drawings; there are no uploads.
 - `carts.version` goes up on every cart change. That is how an old confirmation becomes invalid. Updating the profile raises it too, because the preview shows the address.
 - The seed script can be run repeatedly without creating duplicates.
 - A search reads the open restaurants and dishes of one city, about 500 dishes, and filters them in Python. That keeps the rules in one plain loop.
@@ -295,7 +296,7 @@ flowchart LR
 - **The model never receives `place_order` as a tool.** Only the `Place` step calls it, after the user agrees.
 - **Pausing** uses LangGraph's `interrupt`. The paused step runs again from its start on resume, so it must not change anything before the interrupt.
 - **What counts as yes:** `consent.py` decides, with plain code. Only a short clear reply counts, such as "yes, order it", also in Hindi and Telugu. The Confirm button sends "yes". Anything else goes back to the model as a normal message, and the preview is forgotten.
-- **What the model knows:** the city, diet, allergies, budget, cart and latest 3 orders. It never gets the address, the token or the confirmation id.
+- **What the model knows:** the name, gender, city, diet, allergies, budget, cart and latest 3 orders. AI models remember nothing between calls, so our code sends this again with every call, read fresh from the database for each message. It never gets the phone number, the address, the token or the confirmation id. Tool results and saved messages have the address taken out too.
 - **Ask or act:** ask one question if the request has no usable food, cuisine or preference ("something nice"), or refers to something missing ("make it two" with an empty cart). Otherwise act, and state any assumption.
 - **Limits:** at most 8 tool calls per message, plus a time limit per model call.
 - **Memory:** the Postgres checkpointer stores each conversation. The conversation must belong to the user. LangGraph creates its own `checkpoint...` tables at startup, and Alembic ignores them. The model sees the last 10 user messages.

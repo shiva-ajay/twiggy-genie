@@ -1,6 +1,10 @@
 // The same shapes as the backend's schemas in backend/app/schemas.
 
 export type Profile = {
+  name: string | null;
+  phone: string | null; // 10 digits, without +91
+  gender: string | null; // null = prefers not to say
+  avatar: string | null; // a name from data/avatars.ts
   city: string;
   diet: string;
   allergens: string[];

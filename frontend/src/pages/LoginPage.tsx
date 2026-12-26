@@ -2,6 +2,7 @@ import { type FormEvent, useState } from "react";
 
 import { logIn, signUp } from "../api/api";
 import { Genie } from "../components/genie/Genie";
+import { AvatarPicker } from "../components/profile/AvatarPicker";
 import { EMPTY_PROFILE, ProfileFields } from "../components/profile/ProfileFields";
 
 export function LoginPage({ onLogin }: { onLogin: (token: string) => void }) {
@@ -71,7 +72,15 @@ export function LoginPage({ onLogin }: { onLogin: (token: string) => void }) {
           />
           Show password
         </label>
-        {isNew && <ProfileFields profile={profile} onChange={setProfile} />}
+        {isNew && (
+          <>
+            <AvatarPicker
+              chosen={profile.avatar}
+              onChoose={(avatar) => setProfile({ ...profile, avatar })}
+            />
+            <ProfileFields profile={profile} onChange={setProfile} />
+          </>
+        )}
         {error && (
           <p className="error" role="alert">
             {error}

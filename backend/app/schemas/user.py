@@ -3,6 +3,7 @@
 Pydantic checks every request against these classes before our code runs.
 """
 
+import re
 import uuid
 from datetime import datetime
 from typing import Annotated, Any, Literal
@@ -20,6 +21,12 @@ from pydantic import (
 
 City = Literal["Bengaluru", "Mumbai", "Delhi", "Hyderabad", "Chennai", "Pune"]
 Diet = Literal["veg", "jain", "eggetarian", "nonveg"]
+Gender = Literal["female", "male"]
+# The profile pictures in frontend/public/art. There are no uploads.
+Avatar = Literal[
+    "man-1", "man-2", "man-3", "man-4", "man-5", "man-6",
+    "woman-1", "woman-2", "woman-3", "woman-4", "woman-5", "woman-6",
+]  # fmt: skip
 Allergen = Literal["dairy", "gluten", "soy", "peanut", "tree_nut", "egg", "shellfish"]
 
 MAX_BUDGET = 1_000_000  # rupees
@@ -69,6 +76,14 @@ class FoodPreferences(BaseModel):
 class ProfileInput(FoodPreferences):
     model_config = ConfigDict(str_strip_whitespace=True)
 
+    # Personal details. None of them changes which food is safe.
+    name: str | None = Field(
+        default=None, min_length=1, max_length=80, pattern=r"^[^\x00-\x1f]*$"
+    )
+    phone: str | None = Field(default=None, pattern=r"^[6-9][0-9]{9}$")
+    gender: Gender | None = None  # empty = prefers not to say
+    avatar: Avatar | None = None
+
     # The pattern refuses the zero character, which Postgres can't store.
     address: str | None = Field(
         default=None, min_length=1, max_length=500, pattern=r"^[^\x00]*$"
@@ -76,6 +91,14 @@ class ProfileInput(FoodPreferences):
     lat: float | None = Field(default=None, ge=-90, le=90)
     lng: float | None = Field(default=None, ge=-180, le=180)
     default_budget: int | None = Field(default=None, gt=0, le=MAX_BUDGET)
+
+    @field_validator("phone", mode="before")
+    @classmethod
+    def tidy_phone(cls, value: Any) -> Any:
+        """Turn "+91 98765 43210" into "9876543210"."""
+        if isinstance(value, str):
+            return re.sub(r"[ -]", "", value).removeprefix("+91")
+        return value
 
     @model_validator(mode="after")
     def location_is_complete(self) -> "ProfileInput":
@@ -122,6 +145,10 @@ class EvalTokenInput(FoodPreferences):
 class ProfileOutput(BaseModel):
     model_config = ConfigDict(from_attributes=True)  # can be read from a database row
 
+    name: str | None
+    phone: str | None
+    gender: str | None
+    avatar: str | None
     city: str
     diet: str
     allergens: list[str]

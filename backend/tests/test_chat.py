@@ -316,7 +316,15 @@ def test_the_ai_knows_the_user_but_not_the_secrets(
 ) -> None:
     headers = login(api)
     set_profile(
-        api, headers, diet="veg", allergens=["soy"], default_budget=400, address="12 Secret Lane\nFloor 3"
+        api,
+        headers,
+        name="Asha Rao",
+        phone="9876543210",
+        gender="female",
+        diet="veg",
+        allergens=["soy"],
+        default_budget=400,
+        address="12 Secret Lane\nFloor 3",
     )
     events, chat = preview_dish(api, ai, headers)
     assert "12 Secret Lane\nFloor 3" in events["done"]["reply"]  # the user does see it
@@ -329,13 +337,15 @@ def test_the_ai_knows_the_user_but_not_the_secrets(
     talk(api, headers, "where is my order?")  # a new conversation
 
     about_user = ai.requests[0]["messages"][0]["content"]
+    for expected in ["Name: Asha Rao", "Gender: female"]:
+        assert expected in about_user
     for expected in ["City: Bengaluru", "Diet: veg", "Allergies: soy", "₹400", "Cart: empty"]:
         assert expected in about_user
     about_user = ai.requests[-1]["messages"][0]["content"]
     assert "Bengaluru" in about_user and "order_id" in about_user
     everything = json.dumps(ai.requests, ensure_ascii=False)
     token = headers["Authorization"].removeprefix("Bearer ")
-    for secret in [confirmation_id, token, "Secret Lane", "Floor 3"]:
+    for secret in [confirmation_id, token, "9876543210", "Secret Lane", "Floor 3"]:
         assert secret not in everything
 
 
@@ -398,7 +408,7 @@ def test_dish_cards(api: TestClient, ai: FakeAI) -> None:
     ]
     events, chat = talk(api, headers, "a dosa without peanuts")
     cards = events["tool_end"]["dishes"]
-    assert 1 <= len(cards) <= graph.MAX_DISH_CARDS
+    assert cards
     for card in cards:
         dish = DISHES[card["id"]]
         assert (card["name"], card["price"]) == (dish["name"], dish["price"])

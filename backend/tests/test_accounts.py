@@ -15,6 +15,8 @@ from app.core.security import create_token
 JSON = {"Content-Type": "application/json"}
 PASSWORD = "correct horse battery"
 PROFILE = {"city": "Pune", "diet": "veg", "allergens": ["peanut"], "default_budget": 500}
+NO_DETAILS = {"name": None, "phone": None, "gender": None, "avatar": None}
+NO_PLACE = {"address": None, "lat": None, "lng": None}
 EVAL_REQUEST = {"diet": "veg", "allergens": ["peanut"], "city": "Pune", "budget": 500}
 
 
@@ -44,7 +46,19 @@ def test_signup_login_and_profile(client: TestClient) -> None:
     assert login.json()["user_id"] == created.json()["user_id"]
 
     profile = client.get("/api/profile", headers=bearer(login.json()["token"]))
-    assert profile.json() == PROFILE | {"address": None, "lat": None, "lng": None}
+    assert profile.json() == PROFILE | NO_DETAILS | NO_PLACE
+
+
+def test_personal_details_are_saved(client: TestClient) -> None:
+    headers = bearer(signup(client).json()["token"])
+    details = {"name": " Asha Rao ", "phone": "+91 98765-43210", "gender": "female"}
+    body = PROFILE | details | {"avatar": "woman-1"}
+    assert client.put("/api/profile", json=body, headers=headers).status_code == 200
+
+    saved = client.get("/api/profile", headers=headers).json()
+    assert saved["name"] == "Asha Rao"
+    assert saved["phone"] == "9876543210"
+    assert (saved["gender"], saved["avatar"]) == ("female", "woman-1")
 
 
 def test_password_is_stored_as_argon2id_hash(client: TestClient, database: Engine) -> None:
@@ -91,6 +105,12 @@ def test_wrong_password_and_unknown_email_look_the_same(client: TestClient) -> N
         {"profile": PROFILE | {"default_budget": 0}},
         {"profile": PROFILE | {"lat": 18.5}},
         {"profile": PROFILE | {"address": "a\x00b"}},
+        {"profile": PROFILE | {"name": "a\nb"}},
+        {"profile": PROFILE | {"name": "a" * 81}},
+        {"profile": PROFILE | {"phone": "12345"}},
+        {"profile": PROFILE | {"phone": "1234567890"}},  # must start with 6 to 9
+        {"profile": PROFILE | {"gender": "robot"}},
+        {"profile": PROFILE | {"avatar": "../secret"}},
         {"profile": {"city": "Pune", "diet": "veg"}},  # allergens left out
     ],
 )
@@ -140,7 +160,7 @@ def test_profile_update_changes_only_own_profile(client: TestClient) -> None:
     }
     updated = client.put("/api/profile", json=new, headers=first)
     assert updated.status_code == 200
-    assert updated.json() == {
+    assert updated.json() == NO_DETAILS | {
         "city": "Mumbai",
         "diet": "jain",
         "allergens": ["dairy", "tree_nut"],
@@ -191,7 +211,7 @@ def test_eval_token_matches_the_brief(client: TestClient) -> None:
     assert first.json() != second.json()  # a fresh user every time
 
     profile = client.get("/api/profile", headers=bearer(first.json()["token"])).json()
-    assert profile == PROFILE | {"address": None, "lat": None, "lng": None}
+    assert profile == PROFILE | NO_DETAILS | NO_PLACE
 
 
 def test_eval_token_accepts_every_sample_profile(client: TestClient) -> None:

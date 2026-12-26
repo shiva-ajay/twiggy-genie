@@ -18,6 +18,10 @@ export const ALLERGENS: Record<string, string> = {
 };
 
 export const EMPTY_PROFILE: Profile = {
+  name: null,
+  phone: null,
+  gender: null,
+  avatar: null,
   city: "Bengaluru",
   diet: "veg",
   allergens: [],
@@ -44,6 +48,45 @@ export function ProfileFields({ profile, onChange }: Props) {
 
   return (
     <>
+      <div className="two-columns">
+        <label>
+          Your name
+          <input
+            name="name"
+            autoComplete="name"
+            required
+            maxLength={80}
+            value={profile.name ?? ""}
+            onChange={(event) => change({ name: event.target.value || null })}
+          />
+        </label>
+        <label>
+          Gender
+          <select
+            name="gender"
+            value={profile.gender ?? ""}
+            onChange={(event) => change({ gender: event.target.value || null })}
+          >
+            <option value="">Prefer not to say</option>
+            <option value="female">Female</option>
+            <option value="male">Male</option>
+          </select>
+        </label>
+      </div>
+      <label>
+        Phone number, for the delivery
+        <input
+          type="tel"
+          name="phone"
+          autoComplete="tel"
+          required
+          pattern="(\+91)?[ \-]*[6-9]([ \-]?[0-9]){9}"
+          title="A 10-digit Indian mobile number, such as 98765 43210"
+          placeholder="98765 43210"
+          value={profile.phone ?? ""}
+          onChange={(event) => change({ phone: event.target.value || null })}
+        />
+      </label>
       <label>
         Delivery address
         <textarea

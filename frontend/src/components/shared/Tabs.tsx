@@ -1,3 +1,5 @@
+import { useStore } from "../../store/store";
+import { Avatar } from "../profile/AvatarPicker";
 import { Icon, type IconName } from "./Icon";
 
 export type Tab = IconName;
@@ -12,6 +14,7 @@ type Props = { open: Tab; dishCount: number; onOpen: (tab: Tab) => void };
 
 // At the bottom on phones, at the top on computers. "Cart" opens the drawer, not a page.
 export function Tabs({ open, dishCount, onOpen }: Props) {
+  const avatar = useStore((store) => store.profile?.avatar);
   return (
     <nav className="tabs">
       {(Object.keys(NAMES) as Tab[]).map((tab) => (
@@ -21,7 +24,7 @@ export function Tabs({ open, dishCount, onOpen }: Props) {
           aria-current={tab === open}
           onClick={() => onOpen(tab)}
         >
-          <Icon name={tab} />
+          {tab === "profile" && avatar ? <Avatar name={avatar} /> : <Icon name={tab} />}
           {NAMES[tab]}
           {tab === "cart" && dishCount > 0 && (
             <span className="count" key={dishCount}>

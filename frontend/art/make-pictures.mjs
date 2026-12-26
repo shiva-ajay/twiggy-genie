@@ -6,6 +6,7 @@ import { crc32, deflateSync } from "node:zlib";
 import { FOOD } from "./food.mjs";
 import { genie } from "./genie.mjs";
 import { genieShow } from "./genieShow.mjs";
+import { people } from "./people.mjs";
 import { Pixels } from "./pixels.mjs";
 import { scooter, steam, street } from "./scene.mjs";
 import { skyline, sun } from "./skyline.mjs";
@@ -80,5 +81,7 @@ save("scooter", strip([0, 1, 2, 3].map((i) => scooter((i * Math.PI) / 12, i % 2)
 save("street", street());
 save("skyline", skyline());
 save("sun", sun());
+const faces = people();
+for (const [name, frames] of faces) save(name, strip(frames));
 
-console.log(`Saved ${Object.keys(FOOD).length + 10} pictures.`);
+console.log(`Saved ${Object.keys(FOOD).length + faces.length + 10} pictures.`);

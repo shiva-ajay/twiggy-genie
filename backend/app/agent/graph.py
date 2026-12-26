@@ -32,7 +32,6 @@ from app.agent.tools import PLACE_ORDER, Tools
 
 MAX_TOOL_CALLS = 8  # for each message from the user
 MAX_USER_MESSAGES = 10  # how far back the AI can look
-MAX_DISH_CARDS = 6
 
 
 class State(TypedDict):
@@ -190,7 +189,7 @@ async def place_order(state: State, runtime: Run) -> dict[str, Any]:
 
 
 def list_dish_cards(search: dict[str, Any]) -> list[dict[str, Any]]:
-    """The first dishes of a search. The app shows them as cards with an Add button."""
+    """The dishes a search found. The app shows a few of them as cards with an Add button."""
     cards = []
     for result in search["restaurants"]:
         for dish in result["top_dishes"]:
@@ -205,7 +204,7 @@ def list_dish_cards(search: dict[str, Any]) -> list[dict[str, Any]]:
                     "eta_minutes": dish["eta_minutes"],
                 }
             )
-    return cards[:MAX_DISH_CARDS]
+    return cards
 
 
 # ---------- Which step comes next ----------

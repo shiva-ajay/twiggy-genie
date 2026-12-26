@@ -7,6 +7,7 @@ from sqlalchemy import DateTime, MetaData, func
 from sqlalchemy.orm import DeclarativeBase, mapped_column
 
 DIETS = ("veg", "jain", "eggetarian", "nonveg")
+GENDERS = ("female", "male")
 VEG_TYPES = ("veg", "egg", "nonveg")
 ALLERGENS = ("dairy", "gluten", "soy", "peanut", "tree_nut", "egg", "shellfish")
 
