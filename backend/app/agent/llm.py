@@ -7,6 +7,7 @@ means changing a name in .env. The settings are in app/core/config.py.
 import logging
 import os
 from collections.abc import Callable
+from datetime import UTC, datetime
 from typing import Any
 
 # Use the price list that comes with LiteLLM instead of downloading one at startup.
@@ -17,6 +18,7 @@ from openai import OpenAIError  # noqa: E402
 
 from app.core.config import get_settings  # noqa: E402
 from app.core.errors import AppError  # noqa: E402
+from app.core.tracing import Trace  # noqa: E402
 
 logger = logging.getLogger(__name__)
 
@@ -28,6 +30,7 @@ async def ask_model(
     about_user: str,
     messages: list[dict],
     tools: list[dict],
+    trace: Trace,
     may_use_tools: bool = True,
     on_text: Callable[[str], None] = lambda text: None,
 ) -> Any:
@@ -44,6 +47,10 @@ async def ask_model(
         connection = get_connection(model)
         if connection is None:
             continue
+        # The instructions are left out: they never change, and they are in prompts.py.
+        seen = [{"role": "system", "content": about_user}, *messages]
+        step = trace.start("generation", "ask the AI", seen, model=model)
+        first_text_at = None
         try:
             stream = await litellm.acompletion(
                 **connection,
@@ -58,6 +65,7 @@ async def ask_model(
             )
             pieces = []
             async for piece in stream:
+                first_text_at = first_text_at or datetime.now(UTC)
                 pieces.append(piece)
                 if piece.choices and piece.choices[0].delta.content:
                     on_text(piece.choices[0].delta.content)
@@ -65,12 +73,20 @@ async def ask_model(
         except OpenAIError as error:  # LiteLLM uses these errors for every provider
             # Only the type: the full message could contain part of the conversation.
             logger.warning("Model %s failed: %s", model, type(error).__name__)
+            step.finish(error=type(error).__name__)
             continue
         if reply is None or not reply.choices:
             logger.warning("Model %s sent an empty reply", model)
+            step.finish(error="Empty reply")
             continue
         logger.info("Model %s answered%s", model, describe_cache(reply))
-        return reply.choices[0].message
+        message = reply.choices[0].message
+        step.finish(
+            message.model_dump(include={"content", "tool_calls"}),
+            completion_start_time=first_text_at,
+            **count_tokens(reply),
+        )
+        return message
 
     raise AppError(503, "AI_UNAVAILABLE", "Genie can't answer right now. Try again soon.")
 
@@ -99,6 +115,22 @@ def describe_cache(reply: Any) -> str:
     details = getattr(usage, "prompt_tokens_details", None)
     cached = getattr(details, "cached_tokens", None) or 0
     return f" ({cached} of {usage.prompt_tokens} input tokens from the cache)" if usage else ""
+
+
+def count_tokens(reply: Any) -> dict[str, Any]:
+    """For Langfuse: the tokens and the price in dollars, as the provider reports them."""
+    usage = getattr(reply, "usage", None)
+    if usage is None:
+        return {}
+    details = getattr(usage, "prompt_tokens_details", None)
+    cached = getattr(details, "cached_tokens", None) or 0
+    tokens = {
+        "input": usage.prompt_tokens - cached,
+        "input_cached_tokens": cached,
+        "output": usage.completion_tokens,
+    }
+    cost = getattr(usage, "cost", None)
+    return {"usage_details": tokens, "cost_details": {"total": cost} if cost else None}
 
 
 def get_connection(model: str) -> dict[str, Any] | None:

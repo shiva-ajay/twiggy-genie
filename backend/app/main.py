@@ -13,6 +13,7 @@ from app.core.config import get_settings
 from app.core.errors import add_error_handlers
 from app.core.logs import log_request, set_up_logs
 from app.core.security import get_jwt_secret
+from app.core.tracing import close_tracing
 from app.db.session import get_engine
 from app.mcp_server.server import mcp, mcp_app
 
@@ -25,6 +26,7 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     async with mcp.session_manager.run(), open_memory() as memory:
         app.state.genie = build_genie(memory)
         yield
+    close_tracing()
     await close_cache()
     engine = get_engine()
     if engine is not None:

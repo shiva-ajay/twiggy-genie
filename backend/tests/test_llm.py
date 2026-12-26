@@ -3,6 +3,7 @@
 import asyncio
 import json
 import threading
+import uuid
 from collections.abc import Iterator
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from typing import Any
@@ -13,7 +14,9 @@ from pydantic import SecretStr
 from app.agent.llm import ask_model
 from app.core.config import get_settings
 from app.core.errors import AppError
+from app.core.tracing import Trace
 
+NO_TRACE = Trace(uuid.uuid4(), uuid.uuid4(), "", [])  # the tests have no Langfuse keys
 SYSTEM = ("Fixed text", "Cart: empty")
 QUESTION = [{"role": "user", "content": "my-private-question"}]
 TOOLS = [
@@ -101,7 +104,7 @@ def providers(monkeypatch: pytest.MonkeyPatch) -> Iterator[tuple[FakeProvider, F
 
 
 def ask() -> Any:
-    return asyncio.run(ask_model(*SYSTEM, QUESTION, TOOLS))
+    return asyncio.run(ask_model(*SYSTEM, QUESTION, TOOLS, NO_TRACE))
 
 
 def test_openrouter_is_used_first(providers: tuple[FakeProvider, FakeProvider]) -> None:
@@ -203,7 +206,7 @@ def test_settings_reach_both_models(
 
 def test_the_reply_arrives_in_pieces(providers: tuple[FakeProvider, FakeProvider]) -> None:
     pieces: list[str] = []
-    reply = asyncio.run(ask_model(*SYSTEM, QUESTION, TOOLS, on_text=pieces.append))
+    reply = asyncio.run(ask_model(*SYSTEM, QUESTION, TOOLS, NO_TRACE, on_text=pieces.append))
     assert pieces == ["Let me ", "look."]
     assert reply.content == "Let me look."
     call = reply.tool_calls[0]
@@ -224,5 +227,5 @@ def test_fallback_takes_over_in_the_middle_of_a_reply(
 
 
 def test_tools_can_be_switched_off(providers: tuple[FakeProvider, FakeProvider]) -> None:
-    asyncio.run(ask_model(*SYSTEM, QUESTION, TOOLS, may_use_tools=False))
+    asyncio.run(ask_model(*SYSTEM, QUESTION, TOOLS, NO_TRACE, may_use_tools=False))
     assert providers[0].requests[0]["tool_choice"] == "none"

@@ -58,6 +58,7 @@ class FakeAI:
         about_user: str,
         messages: list[dict[str, Any]],
         tools: list[dict[str, Any]],
+        trace: Any,
         may_use_tools: bool,
         on_text: Callable[[str], None],
     ) -> Any:

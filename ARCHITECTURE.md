@@ -367,7 +367,12 @@ Reusing a food answer between users could expose someone to an allergen, so only
 
 ## 12. Tracing and evals
 
-**Langfuse** records one trace per chat message: model calls, tool calls, tokens, latency and cost. Remove tokens, emails and addresses before sending. If Langfuse fails, the chat carries on.
+**Langfuse** records one trace per chat message: model calls, tool calls, tokens, latency and cost. If Langfuse fails, or has no keys, the chat carries on.
+
+- The code is in `core/tracing.py`. `llm.py` records each AI call and `agent/tools.py` each tool call. Langfuse groups traces by user id and conversation id.
+- **Never sent:** the user's name, phone, address and email, login tokens and confirmation ids. Emails and phone numbers typed in the chat are hidden too. Diet, allergies, city and the messages themselves are sent, because we need them to understand a wrong answer.
+- An address typed in the chat is hidden only if it is the one saved in the profile.
+- Tool calls from outside AI apps are not recorded, only Genie's.
 
 **Evals** (`backend/evals/run_evals.py`) run against a real server URL:
 
@@ -402,7 +407,7 @@ Finish each step's check before starting the next, and commit after each one.
   *Check: the example request reaches a preview, and nothing is ordered before "yes".*
 - [x] **9. Web app.** Chat, tool trace, cart panel, confirm buttons, orders and profile.
   *Check: signup to delivered order works in an incognito window.*
-- [ ] **10. Rate limits and Langfuse.** Rate limits are done, Langfuse is not.
+- [x] **10. Rate limits and Langfuse.**
   *Check: the 11th chat message in a minute gets a 429, and traces appear without personal data.*
 - [ ] **11. Evals.** Run, fix failures and record results.
   *Check: at least 25 intents run end to end, with zero violations.*
@@ -423,7 +428,7 @@ Finish each step's check before starting the next, and commit after each one.
 | `OPENROUTER_API_KEY`, `LLM_GATEWAY_API_KEY` | Access to the AI models |
 | `LLM_TEMPERATURE`, `LLM_MAX_TOKENS`, `LLM_TIMEOUT_SECONDS` | How the models answer |
 | `CHAT_PER_MINUTE`, `CHAT_PER_DAY`, `LOGIN_PER_MINUTE`, `MCP_PER_MINUTE`, `EVAL_TOKENS_PER_MINUTE` | Rate limits (section 11) |
-| `LANGFUSE_PUBLIC_KEY`, `LANGFUSE_SECRET_KEY`, `LANGFUSE_HOST` | Tracing |
+| `LANGFUSE_PUBLIC_KEY`, `LANGFUSE_SECRET_KEY`, `LANGFUSE_BASE_URL` | Tracing. Empty keys = nothing is recorded |
 | `FRONTEND_ORIGIN` | Allowed CORS origin |
 | `TRAVEL_SPEED_KMPH`, `ROAD_FACTOR` | ETA assumptions |
 | `CONFIRMATION_TTL_MINUTES`, `SIM_SPEED` | Order behaviour |

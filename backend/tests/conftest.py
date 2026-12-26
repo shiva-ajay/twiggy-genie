@@ -18,6 +18,8 @@ os.environ["REDIS_URL"] = os.environ.get("TEST_REDIS_URL", "")  # never the real
 for limit in ("CHAT_PER_MINUTE", "CHAT_PER_DAY", "LOGIN_PER_MINUTE", "MCP_PER_MINUTE",
               "EVAL_TOKENS_PER_MINUTE"):  # fmt: skip
     os.environ[limit] = "1000000"  # test_rate_limits.py sets its own
+os.environ["LANGFUSE_PUBLIC_KEY"] = ""  # the tests never write to the real Langfuse
+os.environ["LANGFUSE_SECRET_KEY"] = ""
 os.environ["JWT_SECRET"] = secrets.token_urlsafe(48)
 
 from alembic import command  # noqa: E402

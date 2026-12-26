@@ -35,6 +35,7 @@ from app.agent.prompts import (
     write_questions,
 )
 from app.agent.tools import ADD_TO_CART, PLACE_ORDER, Tools
+from app.core.tracing import Trace
 
 MAX_TOOL_CALLS = 8  # for each message from the user
 MAX_USER_MESSAGES = 10  # how far back the AI can look
@@ -59,6 +60,7 @@ class Context:
 
     tools: Tools
     about_user: str
+    trace: Trace
 
 
 Genie = CompiledStateGraph[State, Context]
@@ -91,6 +93,7 @@ async def think(state: State, runtime: Run) -> dict[str, Any]:
         about_user=runtime.context.about_user,
         messages=recent_messages(state["messages"]),
         tools=await runtime.context.tools.list_for_model(),
+        trace=runtime.context.trace,
         may_use_tools=may_use_tools,
         on_text=lambda text: runtime.stream_writer(("token", {"text": text})),
     )

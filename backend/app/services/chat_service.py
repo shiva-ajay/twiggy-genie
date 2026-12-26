@@ -19,6 +19,7 @@ from app.agent.graph import Context, Genie, new_message
 from app.agent.prompts import describe_user, write_order_placed
 from app.agent.tools import connect_tools
 from app.core.errors import AppError
+from app.core.tracing import Trace
 from app.db.models import Conversation, Message, Profile
 from app.db.session import get_session_factory
 from app.schemas.chat import ConversationOutput, ConversationSummary, MessageOutput
@@ -123,7 +124,12 @@ async def tell_genie_about_user(session: AsyncSession, profile: Profile) -> str:
 
 
 async def answer(
-    genie: Genie, conversation_id: uuid.UUID, text: str, token: str, about_user: str
+    genie: Genie,
+    conversation_id: uuid.UUID,
+    text: str,
+    token: str,
+    about_user: str,
+    trace: Trace,
 ) -> AsyncIterator[Event]:
     """Answer one message. Sends events while Genie works, so the user can follow."""
     yield "conversation", {"id": str(conversation_id)}
@@ -133,33 +139,45 @@ async def answer(
         return
 
     _busy.add(conversation_id)
+    reply, problem = None, ""
     try:
         await save_message(conversation_id, "user", text)
         tool_trace = []
-        async for name, data in run_genie(genie, conversation_id, text, token, about_user):
+        events = run_genie(genie, conversation_id, text, token, about_user, trace)
+        async for name, data in events:
             if name == "tool_start":
                 tool_trace.append(data)
             elif name == "tool_end":
                 tool_trace[-1] = tool_trace[-1] | data
             elif name == "done":
-                await save_message(conversation_id, "assistant", data["reply"], tool_trace)
+                reply = data["reply"]
+                await save_message(conversation_id, "assistant", reply, tool_trace)
             yield name, data
     except AppError as error:
+        problem = error.code
         yield "error", {"code": error.code, "message": error.message}
     except (OperationalError, NoFreeConnection, psycopg.OperationalError) as error:
         logger.error("Database problem in chat: %s", type(error).__name__)
+        problem = "DATABASE_UNAVAILABLE"
         message = "The database can't be reached. Try again in a moment."
         yield "error", {"code": "DATABASE_UNAVAILABLE", "message": message}
     except Exception:
         logger.exception("Genie crashed in conversation %s", conversation_id)
+        problem = "SERVER_ERROR"
         message = "Something went wrong on our side."
         yield "error", {"code": "SERVER_ERROR", "message": message}
     finally:
         _busy.discard(conversation_id)
+        trace.whole.finish(reply, problem)
 
 
 async def run_genie(
-    genie: Genie, conversation_id: uuid.UUID, text: str, token: str, about_user: str
+    genie: Genie,
+    conversation_id: uuid.UUID,
+    text: str,
+    token: str,
+    about_user: str,
+    trace: Trace,
 ) -> AsyncIterator[Event]:
     config = {"configurable": {"thread_id": str(conversation_id)}}
     saved = await genie.aget_state(config)
@@ -170,8 +188,8 @@ async def run_genie(
         start = new_message(text, saved.values.get("cart_question"))
 
     order_placed = ""
-    async with connect_tools(token) as tools:
-        context = Context(tools=tools, about_user=about_user)
+    async with connect_tools(token, trace) as tools:
+        context = Context(tools=tools, about_user=about_user, trace=trace)
         async for event in genie.astream(
             start,
             config,

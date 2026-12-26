@@ -6,6 +6,7 @@ from fastapi import APIRouter, Depends, Request
 from fastapi.responses import StreamingResponse
 
 from app.api.deps import CurrentToken, CurrentUser, Session, limit_chat
+from app.core.tracing import Trace
 from app.schemas.chat import ChatInput, ConversationOutput, ConversationSummary
 from app.services import chat_service, user_service
 from app.services.chat_service import Event
@@ -38,8 +39,10 @@ async def chat(
     about_user = await chat_service.tell_genie_about_user(session, profile)
     await session.commit()  # frees the database connection while Genie thinks
 
+    private = [profile.name, profile.phone, profile.address, user.email]
+    trace = Trace(user.id, conversation.id, data.message, [text for text in private if text])
     events = chat_service.answer(
-        request.app.state.genie, conversation.id, data.message, token, about_user
+        request.app.state.genie, conversation.id, data.message, token, about_user, trace
     )
     # no-cache and no buffering: each event must reach the browser at once.
     headers = {"Cache-Control": "no-cache", "X-Accel-Buffering": "no"}

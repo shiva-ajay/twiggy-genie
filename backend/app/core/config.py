@@ -16,7 +16,7 @@ class Settings(BaseSettings):
     # SecretStr keeps secrets out of logs and error messages.
     database_url: SecretStr = SecretStr("")
     jwt_secret: SecretStr = SecretStr("")
-    redis_url: SecretStr = SecretStr("")  # empty = no cache
+    redis_url: SecretStr = SecretStr("")  # empty = no cache, and count in memory
     access_token_days: int = 7
     mcp_token_days: int = 30
     # Our assumptions for delivery time; the dataset has no speed.
@@ -43,6 +43,11 @@ class Settings(BaseSettings):
     llm_temperature: float = Field(default=0.2, ge=0, le=2)
     llm_max_tokens: int = Field(default=2000, gt=0)  # longest reply
     llm_timeout_seconds: float = Field(default=30, gt=0)
+
+    # Langfuse records what Genie does. Without keys, nothing is recorded.
+    langfuse_public_key: str = ""
+    langfuse_secret_key: SecretStr = SecretStr("")
+    langfuse_base_url: str = "https://cloud.langfuse.com"
 
 
 @lru_cache

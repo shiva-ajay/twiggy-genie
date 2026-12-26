@@ -15,6 +15,7 @@ import httpx2
 from mcp import Client
 from mcp.client.streamable_http import streamable_http_client
 
+from app.core.tracing import Trace
 from app.mcp_server.server import mcp_app
 
 logger = logging.getLogger(__name__)
@@ -32,8 +33,9 @@ class ToolResult:
 
 
 class Tools:
-    def __init__(self, client: Client) -> None:
+    def __init__(self, client: Client, trace: Trace) -> None:
         self.client = client
+        self.trace = trace
 
     async def list_for_model(self) -> list[dict[str, Any]]:
         """The tools the AI may use, in the format that AI models expect."""
@@ -52,7 +54,14 @@ class Tools:
         ]
 
     async def call(self, name: str, inputs: dict[str, Any]) -> ToolResult:
-        """Run a tool. A failure becomes a result too, so the chat can carry on."""
+        """Run a tool, and record it in Langfuse."""
+        step = self.trace.start("tool", name, inputs)
+        result = await self.run(name, inputs)
+        step.finish(result.data, result.error)
+        return result
+
+    async def run(self, name: str, inputs: dict[str, Any]) -> ToolResult:
+        """A failure becomes a result too, so the chat can carry on."""
         try:
             result = await self.client.call_tool(name, inputs)
         except Exception as error:
@@ -91,7 +100,7 @@ class Tools:
 
 
 @asynccontextmanager
-async def connect_tools(token: str) -> AsyncIterator[Tools]:
+async def connect_tools(token: str, trace: Trace) -> AsyncIterator[Tools]:
     """Connect to the MCP server as this user."""
     http_client = httpx2.AsyncClient(
         transport=httpx2.ASGITransport(app=mcp_app),
@@ -103,7 +112,7 @@ async def connect_tools(token: str) -> AsyncIterator[Tools]:
     problem = None
     async with http_client, Client(server) as client:
         try:
-            yield Tools(client)
+            yield Tools(client, trace)
         except Exception as error:
             problem = error
     if problem:
