@@ -75,7 +75,7 @@ export function LocationForm({ profile, onSaved }: Props) {
         />
       </label>
       <p role="status">{message}</p>
-      <button className="primary" disabled={busy}>
+      <button className="primary" disabled={busy} aria-busy={busy}>
         Deliver here
       </button>
     </form>

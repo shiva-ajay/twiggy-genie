@@ -77,7 +77,7 @@ export function LoginPage({ onLogin }: { onLogin: (token: string) => void }) {
             {error}
           </p>
         )}
-        <button className="primary" disabled={busy}>
+        <button className="primary" disabled={busy} aria-busy={busy}>
           {isNew ? "Create account" : "Log in"}
         </button>
       </form>

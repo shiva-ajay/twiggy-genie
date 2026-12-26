@@ -16,16 +16,19 @@ export function ProfilePage({ saved, still, onSaved, onStill, onLogOut }: Props)
   const [profile, setProfile] = useState(saved);
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
+  const [busy, setBusy] = useState(false);
 
   async function submit(event: FormEvent) {
     event.preventDefault();
     setError("");
+    setBusy(true);
     try {
       onSaved(await saveProfile(profile));
       setMessage("Profile saved.");
     } catch (problem) {
       setError((problem as Error).message);
     }
+    setBusy(false);
   }
 
   return (
@@ -40,7 +43,9 @@ export function ProfilePage({ saved, still, onSaved, onStill, onLogOut }: Props)
             setMessage("");
           }}
         />
-        <button className="primary">Save profile</button>
+        <button className="primary" disabled={busy} aria-busy={busy}>
+          Save profile
+        </button>
         <p role="status">{message}</p>
         {error && (
           <p className="error" role="alert">

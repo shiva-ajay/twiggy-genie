@@ -5,6 +5,7 @@ import { Hero } from "../components/Hero";
 import { HowItWorks } from "../components/HowItWorks";
 import { ALLERGENS, DIETS } from "../components/ProfileFields";
 import { RestaurantCard } from "../components/RestaurantCard";
+import { Loading, RestaurantSkeletons, TileSkeletons } from "../components/Skeleton";
 import { CUISINES } from "../cuisines";
 import { getPicture } from "../pictures";
 import type { Choices, Profile, RestaurantResult } from "../types";
@@ -38,7 +39,7 @@ const SUGGESTIONS = 6;
 const OR_LIST = new Intl.ListFormat("en-GB", { type: "disjunction" }); // "dairy, egg or soy"
 
 type Props = {
-  profile: Profile;
+  profile: Profile | null; // null = loading
   busy: boolean;
   happy: boolean;
   still: boolean;
@@ -54,7 +55,9 @@ export function FoodPage({ profile, busy, happy, still, onAsk }: Props) {
 
   // Both follow the diet and allergies, so load them again after a profile change.
   useEffect(() => {
+    if (profile === null) return;
     let isOld = false;
+    setChoices(null); // the old picks may not be safe any more
     setError("");
     Promise.all([getChoices(), searchRestaurants({ limit: String(SUGGESTIONS) })]).then(
       ([newChoices, found]) => {
@@ -69,6 +72,7 @@ export function FoodPage({ profile, busy, happy, still, onAsk }: Props) {
     };
   }, [profile, tries]);
 
+  const isLoading = choices === null && !error;
   const dishes = DISHES.filter(({ word }) => findDish(choices, word)).slice(
     0,
     DISHES_SHOWN,
@@ -86,13 +90,14 @@ export function FoodPage({ profile, busy, happy, still, onAsk }: Props) {
 
       <section className="page">
         <h2>Pick a dish</h2>
-        <p>{describeProfile(profile)}</p>
+        <p>{profile ? describeProfile(profile) : "Checking your diet and allergies"}</p>
         {error && (
           <div className="error box" role="alert">
             {error}
             <button onClick={() => setTries(tries + 1)}>Try again</button>
           </div>
         )}
+        {isLoading && <TileSkeletons count={DISHES_SHOWN} kind="dish-links" />}
         <ul className="dish-links">
           {dishes.map(({ word, picture }, index) => (
             <li key={word}>
@@ -117,6 +122,7 @@ export function FoodPage({ profile, busy, happy, still, onAsk }: Props) {
 
       <section className="page">
         <h2>Pick a kind of food</h2>
+        {isLoading && <TileSkeletons count={CUISINES.length} kind="cuisines" />}
         <ul className="cuisines">
           {cuisines.map(({ name, picture, color, hot }) => (
             <li key={name}>
@@ -131,7 +137,16 @@ export function FoodPage({ profile, busy, happy, still, onAsk }: Props) {
         </ul>
       </section>
 
-      {suggested.length > 0 && (
+      {isLoading && (
+        <section className="suggested">
+          <div className="page">
+            <h2>Suggested for you</h2>
+            <Loading text="Looking for the best rated restaurants" />
+            <RestaurantSkeletons count={SUGGESTIONS} />
+          </div>
+        </section>
+      )}
+      {profile && choices && suggested.length > 0 && (
         <section className="suggested">
           <div className="page">
             <h2>Suggested for you in {profile.city}</h2>

@@ -8,6 +8,7 @@ import { Rating } from "./RestaurantCard";
 export type CartTools = {
   cart: Cart | null;
   busy: boolean;
+  savingDish: string | null; // the dish that is being added or changed right now
   onAdd: (dish: Dish, excludeAllergens: string[]) => void;
   onSetQuantity: (dishId: string, quantity: number) => void;
 };
@@ -41,7 +42,7 @@ export function DishCard({ dish, tools, excludeAllergens = [], showRestaurant = 
         {dish.allergens && <p className="facts">{describeAllergens(dish.allergens)}</p>}
         <p className="facts">Arrives in about {dish.eta_minutes} min</p>
       </div>
-      <footer>
+      <footer aria-busy={tools.savingDish === dish.id}>
         {inCart ? (
           <Quantity item={inCart} busy={tools.busy} onChange={tools.onSetQuantity} />
         ) : (

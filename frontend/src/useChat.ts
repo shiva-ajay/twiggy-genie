@@ -19,6 +19,7 @@ export function useChat({ onCart, onOrderPlaced, onError }: Options) {
   const [conversations, setConversations] = useState<ConversationSummary[]>([]);
   const [messages, setMessages] = useState<Message[]>([]);
   const [busy, setBusy] = useState(false); // Genie is answering
+  const [isOpening, setIsOpening] = useState(false); // an old chat is loading
   const [mustConfirm, setMustConfirm] = useState(false); // Genie waits for a yes
 
   // Changes the last message, which is the reply that Genie is writing.
@@ -78,14 +79,22 @@ export function useChat({ onCart, onOrderPlaced, onError }: Options) {
   async function open(id: string | null) {
     setMustConfirm(false);
     setConversationId(id);
-    setMessages(id === null ? [] : (await getConversation(id)).messages);
+    setMessages([]);
+    if (id === null) return;
+    setIsOpening(true);
+    try {
+      setMessages((await getConversation(id)).messages);
+    } finally {
+      setIsOpening(false);
+    }
   }
 
   return {
     conversationId,
     conversations,
     messages,
-    busy,
+    busy: busy || isOpening,
+    isOpening,
     mustConfirm,
     loadConversations,
     send,

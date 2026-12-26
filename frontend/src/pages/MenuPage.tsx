@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import { getMenu } from "../api";
 import { type CartTools, DishCard } from "../components/DishCard";
 import { Rating } from "../components/RestaurantCard";
+import { Loading, MenuSkeleton } from "../components/Skeleton";
 import { getColor } from "../cuisines";
 import { getPicture } from "../pictures";
 import type { Menu, MenuDish, Profile } from "../types";
@@ -17,11 +18,13 @@ type Props = {
 export function MenuPage({ restaurantId, search, profile, tools }: Props) {
   const [menu, setMenu] = useState<Menu | null>(null); // null = loading
   const [error, setError] = useState("");
+  const [tries, setTries] = useState(0);
 
   // Load it again after a profile change, because other dishes may be safe now.
   useEffect(() => {
     let isOld = false;
     setError("");
+    setMenu(null); // the old menu may not be safe any more
     getMenu(restaurantId).then(
       (found) => !isOld && setMenu(found),
       (problem: Error) => !isOld && setError(problem.message),
@@ -29,16 +32,24 @@ export function MenuPage({ restaurantId, search, profile, tools }: Props) {
     return () => {
       isOld = true;
     };
-  }, [restaurantId, profile]);
+  }, [restaurantId, profile, tries]);
 
   const back = <a href={`#${search}`}>{search ? "Back to restaurants" : "Back to the start"}</a>;
   if (error || menu === null) {
     return (
       <section className="page">
         {back}
-        <p className={error && "error"} role="status">
-          {error || "Loading the menu"}
-        </p>
+        {error ? (
+          <div className="error box" role="alert">
+            {error}
+            <button onClick={() => setTries(tries + 1)}>Try again</button>
+          </div>
+        ) : (
+          <>
+            <Loading text="Loading the menu" />
+            <MenuSkeleton />
+          </>
+        )}
       </section>
     );
   }

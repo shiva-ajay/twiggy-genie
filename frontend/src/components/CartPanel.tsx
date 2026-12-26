@@ -2,6 +2,7 @@ import { getPicture } from "../pictures";
 import type { Cart } from "../types";
 import { ALLERGENS } from "./ProfileFields";
 import { Quantity } from "./Quantity";
+import { CartSkeleton } from "./Skeleton";
 
 type Props = {
   cart: Cart | null;
@@ -11,7 +12,7 @@ type Props = {
 };
 
 export function CartPanel({ cart, busy, onSetQuantity, onOrder }: Props) {
-  if (cart === null) return null;
+  if (cart === null) return <CartSkeleton />;
   if (cart.items.length === 0) {
     return (
       <section className="cart box">

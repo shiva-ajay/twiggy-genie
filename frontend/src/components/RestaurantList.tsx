@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import { searchRestaurants } from "../api";
 import type { RestaurantResult } from "../types";
 import { RestaurantCard } from "./RestaurantCard";
+import { Loading, RestaurantSkeletons } from "./Skeleton";
 
 const PAGE_SIZE = 6; // restaurants in one request
 const LOAD_EARLY = "400px"; // ask for more before the user reaches the end
@@ -16,7 +17,7 @@ type Props = {
 // RestaurantsPage gives it a new key for a new search, so it always starts empty.
 export function RestaurantList({ filters, search }: Props) {
   const [restaurants, setRestaurants] = useState<RestaurantResult[]>([]);
-  const [status, setStatus] = useState("Looking for food near you");
+  const [status, setStatus] = useState("");
   const [offset, setOffset] = useState(0); // how many we had when we asked for more
   const [hasMore, setHasMore] = useState(false);
   const [error, setError] = useState("");
@@ -57,10 +58,14 @@ export function RestaurantList({ filters, search }: Props) {
     return () => watcher.disconnect();
   }, [hasMore]);
 
-  const isLoading = !hasMore && !error && restaurants.length > 0 && offset === restaurants.length;
+  // status is empty until the first answer. After that, offset catches up with the
+  // restaurants we have only while the next ones are on their way.
+  const isFirstLoad = status === "";
+  const isLoading = !error && (isFirstLoad || (offset > 0 && offset === restaurants.length));
   return (
     <>
-      {!error && <p role="status">{status}</p>}
+      {isFirstLoad && !error && <Loading text="Looking for food near you" />}
+      <p role="status">{status}</p>
       <ul className="shops">
         {restaurants.map((result) => (
           <li key={result.restaurant.id}>
@@ -73,7 +78,8 @@ export function RestaurantList({ filters, search }: Props) {
           Show more restaurants
         </button>
       )}
-      {isLoading && <p className="facts more">Loading more restaurants</p>}
+      {isLoading && <RestaurantSkeletons count={isFirstLoad ? PAGE_SIZE : 3} />}
+      {isLoading && !isFirstLoad && <Loading text="Loading more restaurants" />}
       {error && (
         <div className="more" role="alert">
           <p className="error">{error}</p>

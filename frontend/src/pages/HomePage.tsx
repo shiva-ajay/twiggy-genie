@@ -8,6 +8,7 @@ import { GenieButton } from "../components/GenieButton";
 import { LocationBar } from "../components/LocationBar";
 import { LocationForm } from "../components/LocationForm";
 import { OrderList } from "../components/OrderList";
+import { Loading, MenuSkeleton, RestaurantSkeletons } from "../components/Skeleton";
 import { type Tab, Tabs } from "../components/Tabs";
 import { flyToCart } from "../flyToCart";
 import { readPlace, usePlace } from "../place";
@@ -39,6 +40,7 @@ export function HomePage({ onLogOut }: { onLogOut: () => void }) {
   // The cart that a dish from another restaurant replaced, kept for the Undo button.
   const [oldCart, setOldCart] = useState<Cart | null>(null);
   const isSaving = useRef(false); // the cart is being changed
+  const [savingDish, setSavingDish] = useState<string | null>(null);
   const chat = useChat({ onCart: setCart, onOrderPlaced: cheer, onError: setError });
 
   // ---------- Loading ----------
@@ -126,19 +128,21 @@ export function HomePage({ onLogOut }: { onLogOut: () => void }) {
   // ---------- Cart, orders and profile ----------
 
   // One change at a time, so tapping twice quickly doesn't add a dish twice.
-  async function changeCart(action: () => Promise<void>) {
+  async function changeCart(dishId: string | null, action: () => Promise<void>) {
     if (isSaving.current) return;
     isSaving.current = true;
+    setSavingDish(dishId);
     chat.forgetOrder();
     await attempt(action);
     isSaving.current = false;
+    setSavingDish(null);
   }
 
   // A cart holds food from one restaurant, so a dish from another one starts a new cart.
   function add(dish: Dish, excludeAllergens: string[]) {
     const isOtherRestaurant =
       cart !== null && cart.items.length > 0 && cart.restaurant_name !== dish.restaurant_name;
-    changeCart(async () => {
+    changeCart(dish.id, async () => {
       setCart(await addDish(dish.id, excludeAllergens, isOtherRestaurant));
       setOldCart(isOtherRestaurant ? cart : null);
       cheer();
@@ -147,7 +151,7 @@ export function HomePage({ onLogOut }: { onLogOut: () => void }) {
   }
 
   function bringBack(old: Cart) {
-    changeCart(async () => {
+    changeCart(null, async () => {
       setOldCart(null);
       try {
         await addDish(old.items[0].dish_id, [], true); // this empties the new cart
@@ -159,7 +163,7 @@ export function HomePage({ onLogOut }: { onLogOut: () => void }) {
   }
 
   function changeQuantity(dishId: string, quantity: number) {
-    changeCart(async () => {
+    changeCart(dishId, async () => {
       setOldCart(null);
       setCart(await setQuantity(dishId, quantity));
     });
@@ -203,7 +207,14 @@ export function HomePage({ onLogOut }: { onLogOut: () => void }) {
       <OrderList orders={orders} onCancel={cancel} />
     </>
   );
-  const tools: CartTools = { cart, busy: chat.busy, onAdd: add, onSetQuantity: changeQuantity };
+  const tools: CartTools = {
+    cart,
+    busy: chat.busy,
+    savingDish,
+    onAdd: add,
+    onSetQuantity: changeQuantity,
+  };
+  const hasFailed = !profile && error !== ""; // the first load
 
   return (
     <div className="home">
@@ -217,7 +228,7 @@ export function HomePage({ onLogOut }: { onLogOut: () => void }) {
       <Tabs open={tab} dishCount={dishCount} onOpen={openTab} />
 
       <main>
-        {!profile && error && (
+        {hasFailed && (
           <div className="page">
             <h2>The page didn’t load</h2>
             <p role="alert">{error}</p>
@@ -226,18 +237,24 @@ export function HomePage({ onLogOut }: { onLogOut: () => void }) {
             </button>
           </div>
         )}
+        {/* Hidden, not removed, so you come back to the same place in the list. */}
+        <div className="tab-page" hidden={tab !== "food" || place !== "" || hasFailed}>
+          <FoodPage
+            profile={profile}
+            busy={chat.busy || !profile}
+            happy={happy}
+            still={noMotion}
+            onAsk={ask}
+          />
+        </div>
+        {!profile && !hasFailed && (tab !== "food" || place !== "") && (
+          <div className="page">
+            <Loading text="Getting your profile" />
+            {tab === "food" && (restaurantId ? <MenuSkeleton /> : <RestaurantSkeletons count={6} />)}
+          </div>
+        )}
         {profile && (
           <>
-            {/* Hidden, not removed, so you come back to the same place in the list. */}
-            <div className="tab-page" hidden={tab !== "food" || place !== ""}>
-              <FoodPage
-                profile={profile}
-                busy={chat.busy}
-                happy={happy}
-                still={noMotion}
-                onAsk={ask}
-              />
-            </div>
             {search && (
               <div className="tab-page" hidden={tab !== "food" || restaurantId !== null}>
                 <RestaurantsPage

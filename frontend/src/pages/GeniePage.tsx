@@ -4,6 +4,7 @@ import { Composer } from "../components/Composer";
 import type { CartTools } from "../components/DishCard";
 import { Genie } from "../components/Genie";
 import { MessageBubble } from "../components/MessageBubble";
+import { ChatSkeleton, Loading } from "../components/Skeleton";
 import { type Chat, newMessage } from "../useChat";
 
 const EXAMPLES = [
@@ -28,7 +29,7 @@ export function GeniePage({ chat, tools, waitingMessage, locationForm, onSend, o
   const { messages, conversations, busy, mustConfirm } = chat;
   const oldChats = useRef<HTMLDivElement>(null);
   const endOfChat = useRef<HTMLDivElement>(null);
-  const isEmpty = messages.length === 0 && waitingMessage === null;
+  const isEmpty = messages.length === 0 && waitingMessage === null && !chat.isOpening;
 
   useEffect(() => {
     endOfChat.current?.scrollIntoView({ block: "end" });
@@ -66,6 +67,12 @@ export function GeniePage({ chat, tools, waitingMessage, locationForm, onSend, o
       </div>
 
       <div className="messages">
+        {chat.isOpening && (
+          <>
+            <Loading text="Opening your chat" />
+            <ChatSkeleton />
+          </>
+        )}
         {isEmpty && (
           <div className="welcome">
             <Genie />
