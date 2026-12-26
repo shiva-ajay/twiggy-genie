@@ -126,13 +126,23 @@ def test_new_allergy_or_diet_blocks_the_order(api: TestClient) -> None:
     change(api, headers, peanut["id"])
     set_profile(api, headers, city="Pune", allergens=["peanut"])
     assert error_code(preview(api, headers)) == "ALLERGEN_BLOCKED"
-    set_profile(api, headers, city="Delhi")
-    assert error_code(preview(api, headers)) == "RESTAURANT_IN_ANOTHER_CITY"
 
     headers = login(api, "Pune")
     change(api, headers, find_dish("Pune", veg_type="nonveg")["id"])
     set_profile(api, headers, city="Pune", diet="veg")
     assert error_code(preview(api, headers)) == "DIET_BLOCKED"
+
+
+def test_another_city_is_too_far_to_deliver(api: TestClient, database: Engine) -> None:
+    headers = login(api, "Pune")
+    assert change(api, headers, "D0001").status_code == 200  # Bengaluru
+    assert error_code(preview(api, headers)) == "TOO_FAR_TO_DELIVER"
+
+    # The user moves to another city after the preview.
+    headers, confirmation_id = ready(api)
+    run_sql(database, "UPDATE profiles SET city = 'Pune'")
+    assert error_code(place(api, headers, confirmation_id)) == "TOO_FAR_TO_DELIVER"
+    assert count_orders(database) == 0
 
 
 def test_restaurant_that_closes_after_the_preview(api: TestClient, database: Engine) -> None:
@@ -229,6 +239,40 @@ def test_cancel(
     assert error_code(again) == "CANNOT_CANCEL"
 
 
+def test_allergy_from_chat_is_kept_after_the_order(api: TestClient) -> None:
+    headers = login(api)
+    change(api, headers, "D2114", exclude_allergens=["peanut"])
+    confirmation_id = preview(api, headers).json()["confirmation_id"]
+    assert place(api, headers, confirmation_id).status_code == 201
+
+    assert view(api, headers)["extra_allergens"] == ["peanut"]
+    peanut = find_dish("Bengaluru", allergens=["peanut"])["id"]
+    assert error_code(change(api, headers, peanut)) == "ALLERGEN_BLOCKED"
+
+
+def test_new_allergy_after_the_preview_cancels_it(api: TestClient) -> None:
+    headers, confirmation_id = ready(api)
+    peanut = find_dish("Bengaluru", allergens=["peanut"])["id"]
+    change(api, headers, peanut, exclude_allergens=["peanut"])  # refused
+    assert error_code(place(api, headers, confirmation_id)) == "CART_CHANGED"
+
+
+def test_list_of_orders(api: TestClient) -> None:
+    headers = login(api)
+    assert api.get("/api/orders", headers=headers).json() == []
+    placed = []
+    for quantity in (1, 2):
+        change(api, headers, "D2114", quantity=quantity)
+        confirmation_id = preview(api, headers).json()["confirmation_id"]
+        placed.append(place(api, headers, confirmation_id).json())
+
+    orders = api.get("/api/orders", headers=headers).json()
+    assert [order["id"] for order in orders] == [placed[1]["id"], placed[0]["id"]]
+    assert [order["total"] for order in orders] == [PRICE * 2, PRICE]
+    assert orders[0]["status"] == "PLACED"
+    assert api.get("/api/orders", headers=login(api)).json() == []  # another user
+
+
 def test_orders_are_private_and_need_a_token(api: TestClient) -> None:
     headers, confirmation_id = ready(api)
     order_id = place(api, headers, confirmation_id).json()["id"]
@@ -239,6 +283,7 @@ def test_orders_are_private_and_need_a_token(api: TestClient) -> None:
         assert error_code(tracked) == error_code(cancelled) == "ORDER_NOT_FOUND"
     assert api.get("/api/orders/not-an-id", headers=headers).status_code == 422
 
+    assert api.get("/api/orders").status_code == 401
     assert api.post("/api/orders/preview").status_code == 401
     assert api.post("/api/orders", json={"confirmation_id": "x"}).status_code == 401
     assert api.get(f"/api/orders/{order_id}").status_code == 401

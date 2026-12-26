@@ -1,8 +1,8 @@
 # Twiggy Genie: Architecture
 
-Twiggy Genie lets people order food by chatting, either in our own web app or from any MCP client such as Cursor or Claude. This file says what we are building, with which tools, under which rules, and in what order.
+Twiggy Genie lets people order food by chatting, either in our own web app or from any MCP client such as Cursor or Claude. Parts of sections 4 and 8 to 12 describe steps that are still to come. This file says what we are building, with which tools, under which rules, and in what order.
 
-**Status:** the backend skeleton, database and accounts are built. Tick the boxes in [section 13](#13-build-steps) as steps are finished.
+**Status:** the database, REST API and MCP server are built. Tick the boxes in [section 13](#13-build-steps) as steps are finished.
 
 **For coding agents:** read the problem statement first (kept out of this public repo), then this file. Work through section 13 in order. The rules in [section 2](#2-rules-that-must-never-be-broken) override everything else here. If a change contradicts this file, update this file in the same commit.
 
@@ -103,9 +103,9 @@ twiggy-genie/
 │   │   └── agent/            # graph.py, state.py, prompts.py, llm.py
 │   ├── alembic/              # Database version history
 │   ├── evals/                # run_evals.py and extra cases
-│   └── tests/
+│   ├── tests/
+│   └── .env.example
 ├── dataset/                  # Supplied files, do not edit
-├── .env.example
 ├── ARCHITECTURE.md
 └── README.md
 ```
@@ -131,7 +131,7 @@ One Postgres database. Money is stored in whole rupees and times in UTC.
 
 - `carts.version` goes up on every cart change. That is how an old confirmation becomes invalid. Updating the profile raises it too, because the preview shows the address.
 - The seed script can be run repeatedly without creating duplicates.
-- The catalogue is small (120 restaurants, 3,000 dishes) and read-only, so it is loaded into memory at startup for searching.
+- A search reads the open restaurants and dishes of one city, about 500 dishes, and filters them in Python. That keeps the rules in one plain loop.
 
 **Supabase setup:** turn off its automatic Data API, because only our backend should reach the tables. Use the session-mode connection string, which suits a long-running server and the LangGraph checkpointer.
 
@@ -217,12 +217,13 @@ Status is calculated from `placed_at` and the current time, so it stays correct 
 
 - **Editing without extra tools:** "make it two" is `mode: "set", quantity: 2`. Removing a dish is `mode: "set", quantity: 0`.
 - **One restaurant per cart:** adding from another returns `CART_RESTAURANT_CONFLICT` unless `replace_cart` is true.
-- **Same city only:** dishes from a restaurant outside the user's city are refused.
+- **Other cities:** search shows only the user's city. A dish from another city can be added to the cart by id, but the cart lists it as a problem, and preview and place refuse the order with `TOO_FAR_TO_DELIVER`.
+- **Allergies from the chat** are saved before anything else, so they are kept even if the dish is refused or removed. They also carry over to the next cart after an order.
 - **No address input:** no tool accepts a delivery address, so injected text cannot redirect an order.
 
 **Errors** have a stable `code` and a plain `message`. MCP clients get them as text, such as `ALLERGEN_BLOCKED: Lemon Rice can't be ordered: Contains peanut.`
 
-`DISH_NOT_FOUND`, `RESTAURANT_CLOSED`, `RESTAURANT_IN_ANOTHER_CITY`, `QUANTITY_TOO_HIGH`, `ALLERGEN_BLOCKED`, `DIET_BLOCKED`, `CART_EMPTY`, `CART_RESTAURANT_CONFLICT`, `CONFIRMATION_INVALID`, `CONFIRMATION_EXPIRED`, `CONFIRMATION_USED`, `CART_CHANGED`, `ACKNOWLEDGEMENT_REQUIRED`, `ORDER_NOT_FOUND`, `CANNOT_CANCEL`, `RATE_LIMITED`
+`DISH_NOT_FOUND`, `RESTAURANT_NOT_FOUND`, `RESTAURANT_CLOSED`, `TOO_FAR_TO_DELIVER`, `QUANTITY_TOO_HIGH`, `ALLERGEN_BLOCKED`, `DIET_BLOCKED`, `CART_EMPTY`, `CART_RESTAURANT_CONFLICT`, `CONFIRMATION_INVALID`, `CONFIRMATION_EXPIRED`, `CONFIRMATION_USED`, `CART_CHANGED`, `ACKNOWLEDGEMENT_REQUIRED`, `ORDER_NOT_FOUND`, `CANNOT_CANCEL`, `RATE_LIMITED`
 
 ## 8. REST API
 
@@ -235,6 +236,7 @@ Status is calculated from `placed_at` and the current time, so it stays correct 
 | `GET /api/restaurants`, `GET /api/restaurants/{id}/menu` | Search and menus |
 | `GET /api/cart`, `POST /api/cart/items` | Read and edit the cart |
 | `POST /api/orders/preview`, `POST /api/orders` | Preview, then place |
+| `GET /api/orders` | The latest 20 orders |
 | `GET /api/orders/{id}`, `POST /api/orders/{id}/cancel` | Track and cancel |
 | `GET /api/orders/{id}/events` | Live status over SSE |
 | `POST /api/chat` | Send a message; the reply streams over SSE |
@@ -324,7 +326,7 @@ flowchart LR
 | Data | Cache? |
 |---|---|
 | Answers to a fixed list of general questions, such as "how do I cancel?" | Yes, in Redis for 24 hours |
-| Restaurants and dishes | Already in server memory |
+| Restaurants and dishes | No, they are read from Postgres |
 | Carts, orders, confirmations, profiles | Never |
 | Replies involving food, allergies, location, price or time | Never |
 
@@ -390,7 +392,7 @@ Finish each step's check before starting the next, and commit after each one.
 | `FRONTEND_ORIGIN` | Allowed CORS origin |
 | `MCP_URL` | Where Genie reaches the MCP server |
 | `TRAVEL_SPEED_KMPH`, `ROAD_FACTOR` | ETA assumptions |
-| `CONFIRMATION_TTL_MINUTES`, `SIM_SPEED`, `ENFORCE_OPEN_HOURS` | Order behaviour |
+| `CONFIRMATION_TTL_MINUTES`, `SIM_SPEED` | Order behaviour |
 | `VITE_API_URL` | Backend URL; the only frontend variable, and it is public |
 
 ## 15. Trade-offs
@@ -413,6 +415,6 @@ Finish each step's check before starting the next, and commit after each one.
 | Which model provider? | Not chosen. It must support tool calling |
 | Where to host? | Not chosen. The backend must stay awake, and everything must stay up until 31 January |
 | Enforce `open_hours` as well as `is_open`? | No, show a warning. The brief only names `is_open`, and strict hours could fail tests run at night |
-| Add dishes from another city? | Search stays in the user's city. Adding by id is allowed with a warning, because the tests use D0001 (Bengaluru) and may use a user from another city |
+| Add dishes from another city? | Search stays in the user's city. Adding by id is allowed, but ordering is refused, because food can't travel between cities. Adding stays possible because the organisers' tests use D0001 (Bengaluru) and their example user is in Pune |
 | Does the budget cover the whole order? | Yes, the whole cart |
 | Are there delivery fees or taxes? | No, the dataset has none, so the total is the sum of the items |

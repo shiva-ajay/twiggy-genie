@@ -145,7 +145,8 @@ async def add_to_cart(
     For "make it two", use mode "set" with quantity 2. To remove a dish, use
     mode "set" with quantity 0. A cart holds dishes from one restaurant only.
     If a dish is refused for an allergy or diet, never try to get around it:
-    offer the user another dish.
+    offer the user another dish. Tell the user about any problems or
+    warnings in the reply.
     """
     data = CartItemInput(
         dish_id=dish_id,

@@ -17,10 +17,12 @@ from app.core.config import get_settings
 from app.core.errors import AppError
 from app.db.models import Cart, Confirmation, Order, OrderItem, Profile, Restaurant
 from app.schemas.cart import CartItemOutput
-from app.schemas.order import OrderOutput, PlaceOrderInput, PreviewOutput
+from app.schemas.order import OrderOutput, OrderSummary, PlaceOrderInput, PreviewOutput
 from app.services import cart_service, eta_service
 
 logger = logging.getLogger(__name__)
+
+MAX_ORDERS_LISTED = 20
 
 # ---------- Preview ----------
 
@@ -98,7 +100,11 @@ async def place_order(
 
     order = await create_order(session, profile, cart, confirmation)
     confirmation.used_at = datetime.now(UTC)
-    cart.status = "ordered"  # the next dish starts a new cart
+    cart.status = "ordered"
+    await session.flush()  # the database allows only one active cart at a time
+    # Start the next cart, and keep the allergies the user mentioned in the chat.
+    new_cart = Cart(user_id=profile.user_id, extra_allergens=cart.extra_allergens)
+    session.add(new_cart)
     await session.commit()
 
     logger.info("Order placed: user %s, order %s", profile.user_id, order.id)
@@ -158,7 +164,32 @@ async def create_order(
     return order
 
 
-# ---------- Track and cancel ----------
+# ---------- List, track and cancel ----------
+
+
+async def list_orders(session: AsyncSession, profile: Profile) -> list[OrderSummary]:
+    """The user's latest orders, newest first."""
+    query = (
+        select(Order, Restaurant)
+        .join(Restaurant, Restaurant.id == Order.restaurant_id)
+        .where(Order.user_id == profile.user_id)
+        .order_by(Order.placed_at.desc())
+        .limit(MAX_ORDERS_LISTED)
+    )
+    now = datetime.now(UTC)
+    summaries = []
+    for order, restaurant in await session.execute(query):
+        summaries.append(
+            OrderSummary(
+                id=order.id,
+                status=get_status(order, now),
+                restaurant_name=restaurant.name,
+                total=order.total,
+                placed_at=order.placed_at,
+                minutes_left=get_minutes_left(order, now),
+            )
+        )
+    return summaries
 
 
 async def track_order(

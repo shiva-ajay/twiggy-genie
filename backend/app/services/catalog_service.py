@@ -137,7 +137,7 @@ async def get_menu(
     if restaurant is None:
         raise AppError(404, "RESTAURANT_NOT_FOUND", "There is no restaurant with this id.")
 
-    restaurant_problems = get_restaurant_problems(restaurant, profile)
+    restaurant_problems = get_restaurant_problems(restaurant)
     road_km = eta_service.get_road_km(restaurant, profile)
     dishes = []
     for dish in await get_dishes(session, [restaurant]):
@@ -157,14 +157,11 @@ async def get_menu(
 # ---------- Shared ----------
 
 
-def get_restaurant_problems(restaurant: Restaurant, profile: Profile) -> list[str]:
-    """Return why this user can't order from this restaurant."""
-    problems = []
+def get_restaurant_problems(restaurant: Restaurant) -> list[str]:
+    """Return why nobody can order from this restaurant right now."""
     if not restaurant.is_open:
-        problems.append("The restaurant is closed")
-    if restaurant.city != profile.city:
-        problems.append(f"The restaurant is in {restaurant.city}, not in {profile.city}")
-    return problems
+        return ["The restaurant is closed"]
+    return []
 
 
 def is_within_hours(open_hours: str, now: time) -> bool:

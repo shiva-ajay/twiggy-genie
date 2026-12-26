@@ -3,7 +3,7 @@ import uuid
 from fastapi import APIRouter
 
 from app.api.deps import CurrentUser, Session
-from app.schemas.order import OrderOutput, PlaceOrderInput, PreviewOutput
+from app.schemas.order import OrderOutput, OrderSummary, PlaceOrderInput, PreviewOutput
 from app.services import order_service, user_service
 
 router = APIRouter(prefix="/api/orders", tags=["orders"])
@@ -23,6 +23,13 @@ async def place_order(
     """Place the previewed order. Each confirmation id works only once."""
     profile = await user_service.get_profile(session, user)
     return await order_service.place_order(session, profile, data)
+
+
+@router.get("")
+async def list_orders(user: CurrentUser, session: Session) -> list[OrderSummary]:
+    """The user's latest orders, newest first."""
+    profile = await user_service.get_profile(session, user)
+    return await order_service.list_orders(session, profile)
 
 
 @router.get("/{order_id}")

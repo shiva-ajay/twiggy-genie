@@ -219,6 +219,22 @@ def test_the_cart_remembers_an_allergy_from_the_chat(api: TestClient) -> None:
     assert "ALLERGEN_BLOCKED" in refused(api, headers, "add_to_cart", dish_id=peanut)
 
 
+def test_the_organisers_example_dish(api: TestClient) -> None:
+    """Their tests use D0001 (Bengaluru), and the brief's example user is in Pune."""
+    headers = login(api, "Pune", "veg", "peanut")
+    menu = call(api, headers, "get_menu", restaurant_id="R001")
+    assert any(dish["can_add"] for dish in menu["dishes"])
+    cart = call(api, headers, "add_to_cart", dish_id="D0001")
+    assert "doesn't deliver to Pune" in cart["problems"][0]
+    assert "TOO_FAR_TO_DELIVER" in refused(api, headers, "preview_order")
+
+    nearby = login(api, "Bengaluru", "veg", "peanut")
+    assert call(api, nearby, "add_to_cart", dish_id="D0001")["problems"] == []
+    confirmation_id = call(api, nearby, "preview_order")["confirmation_id"]
+    order = call(api, nearby, "place_order", confirmation_id=confirmation_id)
+    assert order["status"] == "PLACED"
+
+
 def test_other_cart_rules(api: TestClient) -> None:
     headers = login(api)
     closed = next(p for p in RESTAURANTS.values() if not p["is_open"])
@@ -226,8 +242,6 @@ def test_other_cart_rules(api: TestClient) -> None:
     there = login(api, closed["city"])
     assert "RESTAURANT_CLOSED" in refused(api, there, "add_to_cart", dish_id=dish["id"])
 
-    pune = find_dish("Pune")["id"]
-    assert "RESTAURANT_IN_ANOTHER_CITY" in refused(api, headers, "add_to_cart", dish_id=pune)
     assert "DISH_NOT_FOUND" in refused(api, headers, "add_to_cart", dish_id="D999999")
 
     call(api, headers, "add_to_cart", dish_id="D2114")

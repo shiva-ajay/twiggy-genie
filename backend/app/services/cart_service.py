@@ -27,18 +27,15 @@ async def change_cart(
         message = 'To remove a dish, send mode "set" with quantity 0.'
         raise AppError(422, "INVALID_INPUT", message)
 
-    await lock_user(session, profile)
+    if data.exclude_allergens:
+        await remember_allergens(session, profile, data.exclude_allergens)
 
+    await lock_user(session, profile)
     dish = await session.get(Dish, data.dish_id.upper())
     if dish is None:
         raise AppError(404, "DISH_NOT_FOUND", "There is no dish with this id.")
 
-    cart = await get_active_cart(session, profile.user_id)
-    if cart is None:
-        cart = Cart(user_id=profile.user_id, extra_allergens=[], version=1)
-        session.add(cart)
-        await session.flush()  # the database creates cart.id here
-
+    cart = await get_or_create_cart(session, profile)
     if data.quantity == 0:
         await remove_dish(session, cart, dish)
     else:
@@ -50,15 +47,29 @@ async def change_cart(
     return await view_cart(session, profile)
 
 
+async def remember_allergens(
+    session: AsyncSession, profile: Profile, allergens: list[str]
+) -> None:
+    """Save allergies from the chat before doing anything else.
+
+    So they are kept even if the dish is then refused or removed.
+    """
+    await lock_user(session, profile)
+    cart = await get_or_create_cart(session, profile)
+    cart.extra_allergens = sorted(set(cart.extra_allergens + allergens))
+    cart.version += 1  # makes any earlier order preview invalid
+    await session.commit()
+    session.expire(cart)  # read it again next time: another request may change it
+
+
 async def put_dish(
     session: AsyncSession, cart: Cart, dish: Dish, profile: Profile, data: CartItemInput
 ) -> None:
     """Add a dish or set its quantity, but only if every check passes."""
     restaurant = await session.get_one(Restaurant, dish.restaurant_id)
-    extra_allergens = sorted(set(cart.extra_allergens + data.exclude_allergens))
 
-    check_restaurant(restaurant, profile)
-    check_dish_is_safe(dish, profile, extra_allergens)
+    check_restaurant(restaurant)
+    check_dish_is_safe(dish, profile, cart.extra_allergens)
 
     if cart.restaurant_id is not None and cart.restaurant_id != restaurant.id:
         if not data.replace_cart:
@@ -81,7 +92,6 @@ async def put_dish(
         item.quantity += data.quantity
 
     cart.restaurant_id = restaurant.id
-    cart.extra_allergens = extra_allergens
 
 
 async def remove_dish(session: AsyncSession, cart: Cart, dish: Dish) -> None:
@@ -102,17 +112,23 @@ async def remove_dish(session: AsyncSession, cart: Cart, dish: Dish) -> None:
 async def check_cart(session: AsyncSession, cart: Cart, profile: Profile) -> None:
     """Check the whole cart again, just before a preview or an order."""
     restaurant = await session.get_one(Restaurant, cart.restaurant_id)
-    check_restaurant(restaurant, profile)
+    check_restaurant(restaurant)
+    if restaurant.city != profile.city:
+        raise AppError(409, "TOO_FAR_TO_DELIVER", too_far_message(restaurant, profile))
     for _, dish in await get_items(session, cart):
         check_dish_is_safe(dish, profile, cart.extra_allergens)
 
 
-def check_restaurant(restaurant: Restaurant, profile: Profile) -> None:
+def check_restaurant(restaurant: Restaurant) -> None:
     if not restaurant.is_open:
         raise AppError(409, "RESTAURANT_CLOSED", f"{restaurant.name} is closed.")
-    if restaurant.city != profile.city:
-        message = f"{restaurant.name} is in {restaurant.city}, not in {profile.city}."
-        raise AppError(409, "RESTAURANT_IN_ANOTHER_CITY", message)
+
+
+def too_far_message(restaurant: Restaurant, profile: Profile) -> str:
+    return (
+        f"{restaurant.name} is in {restaurant.city} and doesn't deliver to "
+        f"{profile.city}. Choose a restaurant in {profile.city} instead."
+    )
 
 
 def check_dish_is_safe(dish: Dish, profile: Profile, extra_allergens: list[str]) -> None:
@@ -146,7 +162,9 @@ async def view_cart(session: AsyncSession, profile: Profile) -> CartOutput:
         )
 
     restaurant = await session.get_one(Restaurant, cart.restaurant_id)
-    problems = catalog_service.get_restaurant_problems(restaurant, profile)
+    problems = catalog_service.get_restaurant_problems(restaurant)
+    if restaurant.city != profile.city:
+        problems.append(too_far_message(restaurant, profile))
 
     items = []
     total = 0
@@ -220,6 +238,15 @@ async def cancel_previews(session: AsyncSession, user_id: uuid.UUID) -> None:
 async def get_active_cart(session: AsyncSession, user_id: uuid.UUID) -> Cart | None:
     query = select(Cart).where(Cart.user_id == user_id, Cart.status == "active")
     return await session.scalar(query)
+
+
+async def get_or_create_cart(session: AsyncSession, profile: Profile) -> Cart:
+    cart = await get_active_cart(session, profile.user_id)
+    if cart is None:
+        cart = Cart(user_id=profile.user_id, extra_allergens=[], version=1)
+        session.add(cart)
+        await session.flush()  # the database creates cart.id here
+    return cart
 
 
 async def get_items(session: AsyncSession, cart: Cart) -> list:

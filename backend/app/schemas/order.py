@@ -33,6 +33,17 @@ class PlaceOrderInput(BaseModel):
     )
 
 
+class OrderSummary(BaseModel):
+    """One line in the list of past orders."""
+
+    id: uuid.UUID
+    status: OrderStatus
+    restaurant_name: str
+    total: int  # whole rupees
+    placed_at: datetime
+    minutes_left: int  # 0 once delivered or cancelled
+
+
 class OrderOutput(BaseModel):
     id: uuid.UUID
     status: OrderStatus

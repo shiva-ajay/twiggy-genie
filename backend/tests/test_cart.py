@@ -90,6 +90,41 @@ def test_allergen_from_chat_is_remembered(api: TestClient) -> None:
     assert error_code(change(api, headers, peanut["id"])) == "ALLERGEN_BLOCKED"
 
 
+def test_allergen_from_chat_is_kept_when_the_dish_is_not(api: TestClient) -> None:
+    peanut = find_dish("Bengaluru", restaurant_id="R085", allergens=["peanut"])["id"]
+
+    # The dish it came with is refused.
+    headers = login(api)
+    refused = change(api, headers, peanut, exclude_allergens=["peanut"])
+    assert error_code(refused) == "ALLERGEN_BLOCKED"
+    assert view(api, headers)["items"] == []
+    assert error_code(change(api, headers, peanut)) == "ALLERGEN_BLOCKED"
+
+    # The dish it came with is being removed.
+    headers = login(api)
+    change(api, headers, peanut)
+    removed = change(
+        api, headers, peanut, mode="set", quantity=0, exclude_allergens=["peanut"]
+    ).json()
+    assert (removed["items"], removed["extra_allergens"]) == ([], ["peanut"])
+    assert error_code(change(api, headers, peanut)) == "ALLERGEN_BLOCKED"
+
+
+def test_simultaneous_allergies_are_all_kept(api: TestClient) -> None:
+    headers = login(api)
+    allergens = ["dairy", "egg", "peanut", "shellfish", "soy", "tree_nut"]
+
+    def add(allergen: str) -> int:
+        reply = change(api, headers, "D2114", exclude_allergens=[allergen])
+        return reply.status_code
+
+    with ThreadPoolExecutor(6) as pool:
+        assert list(pool.map(add, allergens)) == [200] * 6
+    cart = view(api, headers)
+    assert cart["extra_allergens"] == allergens
+    assert cart["items"][0]["quantity"] == 6
+
+
 def test_closed_and_faraway_restaurants(api: TestClient) -> None:
     closed = next(d for d in DISHES.values() if d["restaurant_id"] == "R013")["id"]
     headers = login(api, RESTAURANTS["R013"]["city"])
@@ -97,9 +132,10 @@ def test_closed_and_faraway_restaurants(api: TestClient) -> None:
 
     faraway = find_dish("Delhi")
     headers = login(api, "Pune")
-    assert error_code(change(api, headers, faraway["id"])) == "RESTAURANT_IN_ANOTHER_CITY"
+    cart = change(api, headers, faraway["id"]).json()
+    assert "is in Delhi and doesn't deliver to Pune" in cart["problems"][0]
     menu = f"/api/restaurants/{faraway['restaurant_id']}/menu"
-    assert not any(d["can_add"] for d in api.get(menu, headers=headers).json()["dishes"])
+    assert all(d["can_add"] for d in api.get(menu, headers=headers).json()["dishes"])
 
 
 def test_one_restaurant_per_cart(api: TestClient) -> None:
