@@ -1,6 +1,7 @@
 import { type FormEvent, useState } from "react";
 
 import { logIn, signUp } from "../api";
+import { Genie } from "../components/Genie";
 import { EMPTY_PROFILE, ProfileFields } from "../components/ProfileFields";
 
 export function LoginPage({ onLogin }: { onLogin: (token: string) => void }) {
@@ -29,6 +30,7 @@ export function LoginPage({ onLogin }: { onLogin: (token: string) => void }) {
 
   return (
     <main className="form-page">
+      <Genie />
       <h1>Twiggy Genie</h1>
       <p>Say what you feel like eating. Genie finds it, and orders only after your yes.</p>
 

@@ -80,12 +80,20 @@ REST, MCP and the agent all run inside one FastAPI deployment.
 ```
 twiggy-genie/
 ├── frontend/
+│   ├── art/                  # Code that draws the pixel pictures (npm run art)
+│   ├── public/art/           # The finished pictures
 │   └── src/
-│       ├── App.tsx           # Shows login, chat or profile
+│       ├── App.tsx           # Shows the login page or the home page
 │       ├── api.ts            # Every request to the backend, and the chat stream
 │       ├── types.ts          # Shapes of the backend's replies
-│       ├── pages/            # LoginPage (also signup), ChatPage, ProfilePage
-│       ├── components/       # MessageBubble, CartPanel, OrderList, ProfileFields
+│       ├── dishModels.ts     # The shapes of the 3D dishes on the home page
+│       ├── pixelPaint.ts     # Makes 3D shapes look like the pixel pictures
+│       ├── location.ts       # The browser's current location, and which city it is in
+│       ├── useChat.ts        # The conversation with Genie: messages, live reply, waiting for a yes
+│       ├── pictures.ts       # Which picture belongs to which dish
+│       ├── pages/            # LoginPage (also signup), HomePage, and its tabs: FoodPage, GeniePage, ProfilePage
+│       ├── components/       # Hero, MagicDish (3D, three.js), GenieButton (his show, bottom right), DishCard, CartDrawer, OrderList, MessageBubble...
+│       ├── flyToCart.ts      # The dish that flies to the cart
 │       └── styles.css
 ├── backend/
 │   ├── app/
@@ -150,7 +158,7 @@ eta_minutes    = round_up(longest prep_minutes in the cart + travel_minutes)
 
 The dataset defines ETA as prep plus travel, but gives no speed. The 1.3 road factor and 25 km/h are our assumptions, kept in settings. We use the longest prep time because a kitchen cooks dishes in parallel.
 
-**User location:** use the profile's `lat` and `lng`, taken from the browser with permission. If they are missing, as with eval users, use the city default and return `eta_is_approximate: true`. The defaults are the average restaurant position in each city:
+**User location:** use the profile's `lat` and `lng`, taken from the browser with permission. The web app asks for the address before the first message. If the location is missing, as with eval users, use the city default and return `eta_is_approximate: true`. The defaults are the average restaurant position in each city:
 
 | City | Lat | Lng |
 |---|---|---|

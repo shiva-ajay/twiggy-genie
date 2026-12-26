@@ -38,7 +38,33 @@ export type OrderSummary = {
   minutes_left: number;
 };
 
-export type ToolCall = { tool: string; ok?: boolean; error?: string };
+// A dish on a card, from a search.
+export type Dish = {
+  id: string;
+  name: string;
+  restaurant_name: string;
+  price: number;
+  veg_type: string;
+  spice_level: number;
+  eta_minutes: number;
+};
+
+export type SearchResult = {
+  restaurants: {
+    restaurant: { id: string; name: string; rating: number };
+    top_dishes: Omit<Dish, "restaurant_name">[];
+  }[];
+  total_restaurants: number;
+  message: string | null; // says why, when nothing matched
+};
+
+export type ToolCall = {
+  tool: string;
+  ok?: boolean;
+  error?: string;
+  dishes?: Dish[]; // what a search found
+  exclude_allergens?: string[]; // allergies from the chat, used in that search
+};
 
 export type Message = {
   role: "user" | "assistant";

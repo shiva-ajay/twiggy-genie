@@ -1,46 +1,105 @@
+import { type ReactNode, useState } from "react";
 import Markdown from "react-markdown";
 
-import type { Message, ToolCall } from "../types";
+import type { Dish, Message, ToolCall } from "../types";
+import { type CartTools, DishCard } from "./DishCard";
 
-const TOOL_NAMES: Record<string, string> = {
-  search_restaurants: "Searched restaurants",
-  get_menu: "Read the menu",
-  add_to_cart: "Changed your cart",
-  view_cart: "Checked your cart",
-  preview_order: "Prepared the order",
-  place_order: "Placed the order",
-  track_order: "Checked the order",
-  cancel_order: "Cancelled the order",
+// What to show while a tool is running, and after it.
+const TOOL_NAMES: Record<string, [string, string]> = {
+  search_restaurants: ["Searching restaurants", "Searched restaurants"],
+  get_menu: ["Reading the menu", "Read the menu"],
+  add_to_cart: ["Changing your cart", "Changed your cart"],
+  view_cart: ["Checking your cart", "Checked your cart"],
+  preview_order: ["Preparing the order", "Prepared the order"],
+  place_order: ["Placing the order", "Placed the order"],
+  track_order: ["Checking the order", "Checked the order"],
+  cancel_order: ["Cancelling the order", "Cancelled the order"],
+};
+const CARDS_SHOWN = 2; // fewer choices are easier; the others are behind a button
+
+type Props = {
+  message: Message;
+  tools: CartTools;
+  children?: ReactNode; // the yes and no buttons, when Genie is waiting for an answer
 };
 
-export function MessageBubble({ message }: { message: Message }) {
+export function MessageBubble({ message, tools, children }: Props) {
+  if (message.role === "user") {
+    return <li className="message user">{message.content}</li>;
+  }
+
+  const calls = message.tool_trace ?? [];
+  const isThinking = message.content === "" && calls.every((call) => call.ok !== undefined);
+  const search = calls.findLast((call) => call.dishes?.length);
+  // Once Genie shows an order, more dishes would only distract.
+  const hasOrder = calls.some((call) => call.tool === "preview_order" && call.ok);
   return (
-    <li className={`message ${message.role}`}>
-      {message.tool_trace && message.tool_trace.length > 0 && (
-        <ul className="tools" aria-label="What Genie did">
-          {message.tool_trace.map((call, index) => (
-            <li key={index} className={call.ok === false ? "refused" : ""}>
+    <li className="message from-genie">
+      <img className="face" src="/art/icon.png" alt="Genie" width={56} height={56} />
+      <div>
+        <ul className="steps" aria-label="What Genie did">
+          {calls.map((call, index) => (
+            <li key={index} className={getState(call)}>
               {describe(call)}
             </li>
           ))}
+          {isThinking && <li className="running">Thinking</li>}
         </ul>
-      )}
-      {message.role === "user" ? (
-        <p>{message.content}</p>
-      ) : (
-        // No links or images: the AI's text must not load anything from other sites.
-        <Markdown disallowedElements={["a", "img"]} unwrapDisallowed>
-          {message.content}
-        </Markdown>
-      )}
+        {message.content && (
+          <div className={children ? "reply box" : "reply"}>
+            {/* No links or images: the AI's text must not load anything from other sites. */}
+            <Markdown disallowedElements={["a", "img"]} unwrapDisallowed>
+              {message.content}
+            </Markdown>
+            {children}
+          </div>
+        )}
+        {search && !hasOrder && (
+          <FoundDishes search={search} reply={message.content} tools={tools} />
+        )}
+      </div>
     </li>
   );
 }
 
+type FoundDishesProps = { search: ToolCall; reply: string; tools: CartTools };
+
+function FoundDishes({ search, reply, tools }: FoundDishesProps) {
+  const [showAll, setShowAll] = useState(false);
+  // The dishes that Genie names in the reply come first. "Idli (Combo)" counts as "Idli".
+  const isNamed = (dish: Dish) => reply.includes(dish.name.replace(/ \(.*/, ""));
+  const found = search.dishes ?? [];
+  const dishes = [...found.filter(isNamed), ...found.filter((dish) => !isNamed(dish))];
+  const hidden = dishes.length - CARDS_SHOWN;
+  return (
+    <>
+      <div className="dishes">
+        {dishes.slice(0, showAll ? undefined : CARDS_SHOWN).map((dish) => (
+          <DishCard
+            key={dish.id}
+            dish={dish}
+            tools={tools}
+            excludeAllergens={search.exclude_allergens}
+            showRestaurant
+          />
+        ))}
+      </div>
+      {hidden > 0 && !showAll && (
+        <button onClick={() => setShowAll(true)}>Show {hidden} more</button>
+      )}
+    </>
+  );
+}
+
+function getState(call: ToolCall): string {
+  if (call.ok === undefined) return "running";
+  return call.ok ? "done" : "refused";
+}
+
 function describe(call: ToolCall): string {
-  const name = TOOL_NAMES[call.tool] ?? call.tool;
-  if (call.ok === undefined) return `${name}…`; // still running
-  if (call.ok) return name;
+  const [running, done] = TOOL_NAMES[call.tool] ?? [call.tool, call.tool];
+  if (call.ok === undefined) return running;
+  if (call.ok) return done;
   // "ALLERGEN_BLOCKED: Lemon Rice can't..." -> without the code
   return `Refused: ${call.error?.replace(/^[A-Z_]+: /, "")}`;
 }

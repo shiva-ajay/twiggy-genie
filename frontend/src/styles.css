@@ -1,19 +1,20 @@
-/* Colours from a South Indian meal: banana leaf, turmeric and chilli. */
+/* Pixels for pictures, a clean font for everything people read.
+   The rules behind this are in SWIGGY_DESIGN_RULES.md. */
 :root {
-  --leaf: #1f6b3a;
-  --leaf-dark: #154d29;
-  --leaf-pale: #e3efe2;
-  --turmeric: #f2b01e;
-  --chilli: #b3261e;
-  --ink: #1d2a20;
-  --muted: #55645a;
-  --line: #cad6cb;
-  --page: #f1f6f1;
+  --ink: #2b0a22;
+  --muted: #67495f;
+  --pink: #b81e68;
+  --pink-dark: #8c1450;
+  --teal: #0f6a73;
+  --sun: #ffcb3d;
+  --line: #d9cbd6;
+  --page: #fbf7fa;
+  --error: #a81f16;
 
   color: var(--ink);
   background: var(--page);
-  font: 400 1.0625rem / 1.5 Mukta, system-ui, sans-serif;
-  accent-color: var(--leaf);
+  font: 400 1.0625rem / 1.45 Mukta, system-ui, sans-serif;
+  accent-color: var(--pink);
 }
 
 * {
@@ -26,23 +27,69 @@
 }
 
 h1,
-h2 {
+h2,
+h3,
+h4,
+.brand,
+.price,
+.total {
   font-family: "Baloo 2", Mukta, sans-serif;
-  font-weight: 700;
-  line-height: 1.15;
+  font-weight: 600;
+  line-height: 1.2;
 }
 
 h1 {
-  font-size: 2rem;
+  font-size: clamp(1.625rem, 1.3rem + 1.4vw, 2.25rem);
 }
 
 h2 {
-  font-size: 1.375rem;
+  font-size: 1.5rem;
+}
+
+h3 {
+  font-size: 1.25rem;
+}
+
+h4 {
+  font-size: 1.125rem;
 }
 
 ul {
   padding: 0;
   list-style: none;
+}
+
+img {
+  display: block;
+  image-rendering: pixelated;
+}
+
+.price,
+.total {
+  font-variant-numeric: tabular-nums;
+}
+
+.facts {
+  color: var(--muted);
+}
+
+/* ---------- Pixel corners ---------- */
+
+/* Four shadows, one on each side. The corners stay empty, like in old games. */
+.box,
+button,
+input:not([type="checkbox"]),
+select,
+textarea {
+  --edge: var(--line);
+  border: 0;
+  border-radius: 0;
+  background: white;
+  box-shadow:
+    0 -3px var(--edge),
+    0 3px var(--edge),
+    -3px 0 var(--edge),
+    3px 0 var(--edge);
 }
 
 /* ---------- Buttons and fields ---------- */
@@ -56,68 +103,91 @@ textarea {
 }
 
 button {
-  padding: 0.375rem 0.875rem;
-  border: 1px solid var(--line);
-  border-radius: 6px;
-  background: white;
+  min-height: 2.75rem;
+  padding: 0.25rem 1rem;
   cursor: pointer;
 }
 
-button:hover {
-  border-color: var(--leaf);
+button:hover:enabled {
+  --edge: var(--pink);
+}
+
+button:active:enabled {
+  translate: 0 2px;
 }
 
 button:disabled {
-  opacity: 0.5;
+  opacity: 0.55;
   cursor: default;
 }
 
 button.primary {
-  border-color: var(--leaf);
-  background: var(--leaf);
+  --edge: var(--pink);
+  background: var(--pink);
   color: white;
   font-weight: 600;
 }
 
 button.primary:hover:enabled {
-  background: var(--leaf-dark);
+  --edge: var(--pink-dark);
+  background: var(--pink-dark);
 }
 
 button.link {
   padding: 0;
-  border: 0;
   background: none;
-  color: var(--leaf);
+  box-shadow: none;
+  color: var(--pink);
   text-decoration: underline;
 }
 
-:focus-visible {
-  outline: 3px solid var(--turmeric);
-  outline-offset: 2px;
+button[aria-pressed="true"] {
+  --edge: var(--ink);
+  background: var(--ink);
+  color: white;
 }
 
-input,
+:focus-visible {
+  outline: 3px solid var(--ink);
+  outline-offset: 5px;
+}
+
+input:not([type="checkbox"]),
 select,
 textarea {
-  padding: 0.5rem 0.625rem;
-  border: 1px solid #8a998d;
-  border-radius: 6px;
-  background: white;
+  --edge: #8f7488;
+  min-height: 2.75rem;
+  padding: 0.5rem 0.75rem;
+}
+
+::placeholder {
+  color: var(--muted);
+  opacity: 1;
+}
+
+.buttons,
+.filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.875rem;
 }
 
 .error {
-  color: var(--chilli);
+  color: var(--error);
   font-weight: 600;
 }
 
 .warning {
   padding-left: 0.625rem;
-  border-left: 4px solid var(--turmeric);
+  border-left: 6px solid var(--sun);
 }
 
-.hint,
-.status {
+.hint {
   color: var(--muted);
+}
+
+[role="status"]:empty {
+  display: none;
 }
 
 .visually-hidden {
@@ -128,27 +198,1031 @@ textarea {
   clip-path: inset(50%);
 }
 
+/* ---------- The whole page ---------- */
+
+.home {
+  display: grid;
+  grid-template-areas:
+    "top tabs"
+    "main main";
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-rows: auto minmax(0, 1fr);
+  height: 100dvh;
+}
+
+/* On the Genie page, the cart is beside the chat. Then the cart button isn't needed. */
+.home:has(> aside) {
+  grid-template-areas:
+    "top tabs"
+    "main aside";
+  grid-template-columns: minmax(0, 1fr) 23rem;
+}
+
+.top,
+.tabs {
+  display: flex;
+  align-items: center;
+  background: var(--sun);
+}
+
+.top {
+  grid-area: top;
+  gap: 1.5rem;
+  min-width: 0;
+  padding: 0.25rem 1.5rem;
+}
+
+.brand {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 1.5rem;
+}
+
+.home > main {
+  grid-area: main;
+  min-height: 0;
+}
+
+.tab-page {
+  height: 100%;
+  overflow-y: auto;
+  scroll-timeline: --page;
+}
+
+.home > aside {
+  grid-area: aside;
+  display: grid;
+  align-content: start;
+  gap: 2rem;
+  overflow-y: auto;
+  padding: 1.5rem 1.25rem;
+}
+
+.home > .error {
+  position: fixed;
+  inset: auto 1rem 5.5rem;
+  z-index: 2;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1rem;
+  width: fit-content;
+  margin-inline: auto;
+  padding: 0.75rem 1rem;
+  --edge: var(--error);
+}
+
+/* ---------- Tabs ---------- */
+
+.tabs {
+  grid-area: tabs;
+  justify-content: end;
+  gap: 0.25rem;
+  padding-inline: 1.25rem;
+}
+
+.tab {
+  display: flex;
+  align-items: center;
+  gap: 0.375rem;
+  min-height: 3rem;
+  padding: 0.25rem 0.75rem;
+  background: none;
+  box-shadow: none;
+}
+
+.tab[aria-current="true"] {
+  background: var(--ink);
+  color: white;
+  font-weight: 600;
+}
+
+.home:has(> aside) .tab-cart {
+  display: none;
+}
+
+/* How many dishes are in the cart. */
+.count {
+  min-width: 1.5rem;
+  padding-inline: 0.375rem;
+  background: var(--pink);
+  color: white;
+  font-weight: 600;
+  text-align: center;
+}
+
+.cart-bar {
+  position: fixed;
+  inset: auto 1rem 1.25rem;
+  z-index: 1;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1.5rem;
+  width: min(28rem, 100vw - 2rem);
+  min-height: 3.25rem;
+  margin-inline: auto;
+}
+
+.cart-bar span {
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+
+/* ---------- The message button: Genie comes out of his pot ---------- */
+
+.genie-button {
+  --px: 1.5px;
+  position: fixed;
+  right: 0.75rem;
+  bottom: 0.75rem;
+  z-index: 1;
+  width: calc(128 * var(--px));
+  height: calc(164 * var(--px));
+  padding: 0;
+  background: none;
+  box-shadow: none;
+  pointer-events: none; /* the empty part above the pot must not block the page */
+}
+
+.genie-button:focus-visible {
+  outline: none; /* the words get the outline */
+}
+
+.genie-button:focus-visible .invite {
+  outline: 3px solid var(--ink);
+  outline-offset: 7px;
+}
+
+/* The picture has 6 rows (acts) with 20 frames each. Without the animation you see the
+   last frame of the first row: he waves. */
+.show {
+  position: absolute;
+  inset: 0;
+  background: url("/art/genie-show.png") 100% 0 / 2000% 600%;
+  image-rendering: pixelated;
+}
+
+.show.veg {
+  background-image: url("/art/genie-show-veg.png");
+}
+
+/* Genie, his pot and his words can be clicked. */
+.genie-button::after {
+  position: absolute;
+  inset: 8% 12% 0;
+  content: "";
+  pointer-events: auto;
+}
+
+/* While he rests, only the pot can be clicked, so the page behind is free. */
+.genie-button:not(:has(.invite))::after {
+  inset: 78% 30% 0;
+}
+
+/* What he says, above his head. */
+.invite {
+  position: absolute;
+  right: 0;
+  bottom: calc(100% + 6px);
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.5rem 0.625rem;
+  background: white;
+  box-shadow:
+    0 -3px var(--ink),
+    0 3px var(--ink),
+    -3px 0 var(--ink),
+    3px 0 var(--ink);
+  color: var(--ink);
+  font-weight: 600;
+  white-space: nowrap;
+  pointer-events: auto;
+}
+
+.invite .icon {
+  color: var(--pink);
+}
+
+/* The small arrow points down at Genie. */
+.invite::after {
+  position: absolute;
+  top: calc(100% + 3px);
+  right: calc(64 * var(--px) - 6px);
+  width: 12px;
+  height: 6px;
+  background: var(--ink);
+  clip-path: polygon(0 0, 100% 0, 100% 50%, 67% 50%, 67% 100%, 33% 100%, 33% 50%, 0 50%);
+  content: "";
+}
+
+.icon {
+  width: 1.5rem;
+  height: 1.5rem;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linejoin: round;
+}
+
+[aria-current="true"] > .icon {
+  fill: currentColor;
+}
+
+/* ---------- Where to deliver ---------- */
+
+.location-bar {
+  min-width: 0;
+}
+
+.location-bar > button {
+  --edge: white;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  max-width: 100%;
+}
+
+.location-bar strong {
+  overflow: hidden;
+  color: var(--pink);
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.location-bar > button > span {
+  flex: none;
+}
+
+.location-bar > button::after {
+  flex: none;
+  border: 5px solid transparent;
+  border-top-color: var(--pink);
+  border-bottom: 0;
+  content: "";
+}
+
+#location-panel,
+#old-chats {
+  --edge: var(--ink);
+  padding: 1.25rem;
+  border: 0;
+  box-shadow:
+    0 -3px var(--edge),
+    0 3px var(--edge),
+    -3px 0 var(--edge),
+    3px 0 var(--edge);
+}
+
+#location-panel {
+  inset: 4.75rem auto auto max(1rem, min(14rem, 100vw - 24rem));
+  width: min(23rem, 100vw - 2rem);
+}
+
+.location-form {
+  display: grid;
+  gap: 0.875rem;
+  width: min(24rem, 100%);
+  padding-top: 0.75rem;
+}
+
+.location-form label {
+  display: grid;
+  gap: 0.375rem;
+  font-weight: 600;
+}
+
+.location-form :is(input, select) {
+  width: 100%;
+  font-weight: 400;
+}
+
+/* ---------- Food: Genie and the message box ---------- */
+
+/* Three separate things in front of the city: the words, Genie, and the dish in its frame. */
+.hero {
+  --px: 2px; /* how big one pixel of a picture is */
+  background:
+    url("/art/skyline.png") center bottom / calc(640 * var(--px)) auto repeat-x,
+    linear-gradient(var(--sun) 35%, #ffc040 35% 55%, #ffb443 55% 75%, #ffa947 75%);
+  image-rendering: pixelated;
+}
+
+.stage {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  align-items: end;
+  column-gap: calc(14 * var(--px));
+  max-width: 76rem;
+  margin-inline: auto;
+  padding: 2.5rem 1.5rem calc(6 * var(--px)); /* Genie stands on the road */
+}
+
+.pitch {
+  position: relative;
+  z-index: 1; /* in front of the sun */
+  display: grid;
+  grid-template-columns: minmax(0, 1fr); /* never wider than its place */
+  gap: 1rem;
+  align-self: start;
+  padding: 0 1rem calc(48 * var(--px)) 0;
+}
+
+.pitch h1 {
+  font-size: clamp(2.25rem, 1rem + 3.2vw, 3.75rem);
+  line-height: 1;
+  text-wrap: balance;
+}
+
+.pitch p {
+  max-width: 32rem;
+  font-size: 1.1875rem;
+}
+
+.sun {
+  position: relative;
+}
+
+.sun::before {
+  position: absolute;
+  bottom: calc(14 * var(--px));
+  left: calc(-17 * var(--px));
+  width: calc(130 * var(--px));
+  height: calc(130 * var(--px));
+  background: url("/art/sun.png") 0 0 / 100% 100%;
+  content: "";
+}
+
+.stage .genie {
+  position: relative; /* in front of the sun */
+  width: calc(96 * var(--px));
+  height: calc(112 * var(--px));
+}
+
+/* The dish. The small arrow points at Genie, because he is the one who shows it. */
+.wish {
+  position: relative;
+  align-self: center;
+  width: calc(104 * var(--px));
+  margin-bottom: calc(20 * var(--px));
+  background: white;
+  box-shadow:
+    0 -4px var(--ink),
+    0 4px var(--ink),
+    -4px 0 var(--ink),
+    4px 0 var(--ink);
+}
+
+.wish::before {
+  position: absolute;
+  top: 50%;
+  left: -28px;
+  width: 24px;
+  height: 40px;
+  margin-top: -20px;
+  background: var(--ink);
+  clip-path: polygon(
+    100% 0, 100% 100%, 67% 100%, 67% 80%, 33% 80%, 33% 60%, 0 60%,
+    0 40%, 33% 40%, 33% 20%, 67% 20%, 67% 0
+  );
+  content: "";
+}
+
+.wish :is(canvas, img) {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 1;
+}
+
+.wish figcaption {
+  padding: 0.5rem;
+  background: var(--ink);
+  color: white;
+  font-weight: 600;
+  text-align: center;
+}
+
+.composer {
+  display: flex;
+  align-items: end;
+  gap: 0.875rem;
+}
+
+.composer textarea {
+  --edge: var(--ink);
+  flex: 1;
+  min-width: 0;
+  min-height: 3rem;
+  max-height: 6lh;
+  padding: 0.75rem;
+  field-sizing: content; /* grows with the text; other browsers show a scrollbar */
+  resize: none;
+}
+
+.composer button {
+  min-height: 3rem;
+}
+
+/* One line, so the box doesn't jump while the example is typed. */
+.hero textarea:placeholder-shown {
+  field-sizing: fixed;
+  height: 3rem;
+  overflow: hidden;
+  white-space: nowrap;
+}
+
+.hero .composer button:disabled {
+  opacity: 1;
+}
+
+/* ---------- Food: cuisines and restaurants ---------- */
+
+.page {
+  display: grid;
+  gap: 1rem;
+  max-width: 76rem;
+  margin-inline: auto;
+  padding: 2.5rem 1.5rem 1.5rem;
+}
+
+.page > h2 {
+  font-size: clamp(1.625rem, 1.2rem + 1.4vw, 2.25rem);
+}
+
+.cuisines {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 1rem;
+}
+
+.cuisines button {
+  position: relative;
+  display: grid;
+  align-content: start;
+  overflow: hidden;
+  width: 100%;
+  height: 12.5rem;
+  padding: 0.875rem 1.125rem;
+  box-shadow: none;
+  clip-path: polygon(
+    0 8px, 4px 8px, 4px 4px, 8px 4px, 8px 0,
+    calc(100% - 8px) 0, calc(100% - 8px) 4px, calc(100% - 4px) 4px, calc(100% - 4px) 8px, 100% 8px,
+    100% calc(100% - 8px), calc(100% - 4px) calc(100% - 8px), calc(100% - 4px) calc(100% - 4px), calc(100% - 8px) calc(100% - 4px), calc(100% - 8px) 100%,
+    8px 100%, 8px calc(100% - 4px), 4px calc(100% - 4px), 4px calc(100% - 8px), 0 calc(100% - 8px)
+  );
+  color: var(--ink);
+  font: 600 1.5rem / 1.1 "Baloo 2", sans-serif;
+  text-align: left;
+}
+
+.cuisines button:focus-visible {
+  outline-offset: -8px; /* the cut corners would hide a line outside */
+}
+
+.plate {
+  position: absolute;
+  right: 0.5rem;
+  bottom: 0.25rem;
+  width: 9rem;
+  height: 9rem;
+}
+
+.plate img {
+  position: relative; /* in front of the steam */
+  width: 100%;
+  height: 100%;
+}
+
+.cuisines [aria-pressed="true"] {
+  box-shadow: inset 0 0 0 6px var(--ink);
+}
+
+.restaurant {
+  display: grid;
+  gap: 1rem;
+  padding-block: 0.75rem;
+}
+
+.restaurant h3 span {
+  font: 400 1rem Mukta, sans-serif;
+}
+
+/* ---------- Food: how it works ---------- */
+
+.how {
+  display: grid;
+  gap: 1.5rem;
+  margin-top: 3rem;
+  padding-top: 3rem;
+  background: #9fe3f5; /* the sky of the street picture */
+}
+
+.how h2,
+.how ol {
+  width: min(76rem, 100%);
+  margin-inline: auto;
+  padding-inline: 1.5rem;
+}
+
+.how h2 {
+  font-size: clamp(1.75rem, 1.2rem + 2vw, 2.75rem);
+}
+
+/* The pavement and the road go on at both sides of the picture. */
+.journey {
+  background: linear-gradient(
+    transparent 75%, #e9dff5 75% 78.57%, #a894c4 78.57% 79.46%, #5b4d78 79.46%
+  );
+}
+
+.journey .street {
+  width: min(1140px, 100%);
+  margin: 0 auto;
+}
+
+.journey .scooter {
+  left: 1%;
+}
+
+.how ol {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(16rem, 100%), 1fr));
+  gap: 1.5rem 2.5rem;
+  list-style: none;
+}
+
+.how .also {
+  padding: 3.5rem 1.5rem; /* tall enough for the message button */
+  background: var(--ink);
+  color: white;
+  text-align: center;
+}
+
+.home:has(.cart-bar) .also {
+  padding-bottom: 6rem;
+}
+
+/* Genie dances beside the last step at the end of the page. */
+.how li:last-child {
+  padding-right: 10rem;
+}
+
+/* ---------- Dish cards: text on the left, picture on the right ---------- */
+
+.dishes {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(18rem, 100%), 1fr));
+  gap: 1rem;
+}
+
+.dish {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-rows: auto 1fr auto;
+  gap: 0.25rem 0.75rem;
+  padding: 1rem;
+  background: white;
+  box-shadow:
+    0 -3px var(--line),
+    0 3px var(--line),
+    -3px 0 var(--line),
+    3px 0 var(--line);
+}
+
+.dish img {
+  grid-area: 1 / 2 / 3;
+  justify-self: center;
+  box-sizing: content-box;
+  padding: 0 0.75rem 0.75rem;
+  background: #fff1cc;
+}
+
+.dish h4,
+.dish > div {
+  grid-column: 1;
+}
+
+.dish > div {
+  grid-row: 2 / 4;
+}
+
+.dish .price {
+  font-size: 1.1875rem;
+}
+
+.dish footer {
+  grid-area: 3 / 2;
+  display: grid;
+  margin-top: -1.25rem; /* hangs over the picture */
+  padding-inline: 0.5rem;
+}
+
+.add {
+  --edge: var(--pink);
+  color: var(--pink);
+  font-weight: 600;
+}
+
+.add:hover:enabled {
+  background: var(--pink);
+  color: white;
+}
+
+.quantity {
+  display: grid;
+  grid-template-columns: 2.25rem 1fr 2.25rem;
+  align-items: center;
+  min-width: 6.5rem;
+  background: white;
+  box-shadow:
+    0 -3px var(--pink),
+    0 3px var(--pink),
+    -3px 0 var(--pink),
+    3px 0 var(--pink);
+  font-weight: 600;
+  text-align: center;
+}
+
+.quantity button {
+  padding: 0;
+  box-shadow: none;
+  color: var(--pink);
+  font-size: 1.375rem;
+}
+
+/* The usual marks: green circle for veg, brown triangle for non-veg. */
+.mark {
+  display: inline-grid;
+  place-items: center;
+  width: 1rem;
+  height: 1rem;
+  margin-right: 0.375rem;
+  border: 2px solid #0a7a33;
+  background: white;
+  vertical-align: -0.125rem;
+}
+
+.mark::before {
+  width: 0.5rem;
+  height: 0.5rem;
+  border-radius: 50%;
+  background: #0a7a33;
+  content: "";
+}
+
+.mark:is(.nonveg, .egg) {
+  border-color: #8b4513;
+}
+
+.mark:is(.nonveg, .egg)::before {
+  border-radius: 0;
+  background: #8b4513;
+  clip-path: polygon(50% 0, 100% 100%, 0 100%);
+}
+
+/* ---------- Genie: the chat ---------- */
+
+.chat {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  height: 100%;
+}
+
+.chat-bar {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.75rem 1.5rem;
+}
+
+#old-chats {
+  inset: 8.5rem auto auto 1.5rem;
+  width: min(22rem, 100vw - 3rem);
+  max-height: 60dvh;
+  overflow-y: auto;
+}
+
+#old-chats ul {
+  padding-top: 0.5rem;
+}
+
+#old-chats li button {
+  overflow: hidden;
+  width: 100%;
+  padding-inline: 0.5rem;
+  box-shadow: none;
+  text-align: left;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+#old-chats li button:is(:hover, [aria-current="true"]) {
+  background: #f6e6ef;
+}
+
+.messages {
+  overflow-y: auto;
+  padding: 0.5rem 1.5rem 1.5rem;
+}
+
+.messages > *,
+.chat > .composer {
+  width: min(46rem, 100%);
+  margin-inline: auto;
+}
+
+.messages > ul {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1.5rem;
+}
+
+.chat > .composer {
+  width: min(49rem, 100%);
+  padding: 0.75rem 1.5rem 1.25rem;
+}
+
+.welcome {
+  display: grid;
+  justify-items: center;
+  gap: 1rem;
+}
+
+.welcome ul {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(16rem, 100%), 1fr));
+  gap: 1rem;
+  width: 100%;
+}
+
+.welcome li button {
+  width: 100%;
+  height: 100%;
+  padding: 0.75rem 1rem;
+  text-align: left;
+}
+
+.message {
+  overflow-wrap: anywhere;
+}
+
+.message.user {
+  justify-self: end;
+  max-width: 85%;
+  padding: 0.5rem 0.875rem;
+  background: var(--teal);
+  box-shadow:
+    0 -3px var(--teal),
+    0 3px var(--teal),
+    -3px 0 var(--teal),
+    3px 0 var(--teal);
+  color: white;
+  white-space: pre-wrap;
+}
+
+.message.from-genie {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 0.75rem;
+}
+
+.message.from-genie > div {
+  display: grid;
+  justify-items: start;
+  align-content: start;
+  gap: 0.75rem;
+}
+
+.message .dishes {
+  width: 100%;
+}
+
+.reply {
+  display: grid;
+  gap: 0.625rem;
+}
+
+.reply.box {
+  --edge: var(--ink);
+  max-width: 28rem;
+  padding: 1rem;
+}
+
+.reply ul,
+.reply ol {
+  padding-left: 1.25rem;
+  list-style: square;
+}
+
+/* The backend puts total, delivery and address on lines of their own. */
+.reply p {
+  white-space: pre-line;
+}
+
+/* What Genie did, above its reply. */
+.steps {
+  color: var(--muted);
+}
+
+.steps:empty {
+  display: none;
+}
+
+.steps li::before {
+  display: inline-block;
+  width: 0.625rem;
+  height: 0.625rem;
+  margin-right: 0.5rem;
+  background: var(--teal);
+  content: "";
+}
+
+.steps .refused {
+  color: var(--error);
+}
+
+.steps .refused::before {
+  background: var(--error);
+}
+
+.steps .running::before {
+  background: var(--sun);
+}
+
+/* ---------- Cart and orders ---------- */
+
+.cart.box {
+  display: grid;
+  gap: 0.625rem;
+  padding: 1.25rem 1rem;
+}
+
+.cart ul {
+  display: grid;
+  gap: 1rem;
+  padding-block: 0.875rem;
+  border-block: 3px dashed var(--line);
+}
+
+.cart li {
+  display: grid;
+  grid-template-columns: 3rem 1fr auto;
+  align-items: center;
+  gap: 0.375rem 0.75rem;
+}
+
+.cart li img {
+  image-rendering: auto; /* half size: smooth looks better here */
+}
+
+.cart li > span:nth-child(2) {
+  grid-column: 2 / -1;
+}
+
+.cart li .quantity {
+  grid-column: 2;
+  justify-self: start;
+}
+
+.total,
+.order-title {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.total {
+  font-size: 1.375rem;
+}
+
+.order-title {
+  font-weight: 600;
+}
+
+.orders ul {
+  display: grid;
+  gap: 1.5rem;
+  padding-top: 0.5rem;
+}
+
+.street {
+  position: relative;
+  aspect-ratio: 380 / 112;
+  margin-top: 0.5rem;
+  overflow: hidden;
+  background: url("/art/street.png") center / 100% 100%;
+  image-rendering: pixelated;
+}
+
+.scooter {
+  position: absolute;
+  top: 30%;
+  width: 22.1%; /* 84 of 380 pixels */
+  aspect-ratio: 84 / 74;
+  background: url("/art/scooter.png") 0 0 / 400% 100%;
+  image-rendering: pixelated;
+}
+
+.progress {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 0.25rem;
+  padding-block: 0.5rem;
+}
+
+.progress span {
+  height: 0.5rem;
+  background: var(--line);
+}
+
+.progress .reached {
+  background: var(--teal);
+}
+
+/* ---------- Dialog ---------- */
+
+dialog.box,
+dialog {
+  width: min(28rem, 100vw - 2.5rem);
+  margin: auto;
+  padding: 1.5rem;
+  border: 0;
+  background: white;
+  box-shadow:
+    0 -3px var(--ink),
+    0 3px var(--ink),
+    -3px 0 var(--ink),
+    3px 0 var(--ink);
+  color: inherit;
+}
+
+dialog h1 {
+  font-size: 1.5rem;
+}
+
+dialog .buttons {
+  padding-top: 1.25rem;
+}
+
+dialog:modal {
+  overscroll-behavior: contain;
+}
+
+dialog::backdrop {
+  overflow: hidden;
+  overscroll-behavior: contain;
+  background: rgb(43 10 34 / 0.55);
+}
+
+/* The cart, from the right side. */
+dialog.drawer {
+  width: min(26rem, 100vw);
+  height: 100dvh;
+  max-height: none;
+  margin: 0 0 0 auto;
+  padding: 0;
+  box-shadow: -3px 0 var(--ink);
+}
+
+.drawer > div {
+  display: grid;
+  align-content: start;
+  gap: 1.75rem;
+  min-height: 100%;
+  padding: 1.25rem;
+}
+
+.drawer .close {
+  justify-self: end;
+}
+
 /* ---------- Login and profile ---------- */
 
 .form-page {
   display: grid;
-  gap: 1rem;
   justify-items: start;
-  width: min(34rem, 100%);
-  margin: 0 auto;
-  padding: 2rem 1rem;
+  gap: 1rem;
+  width: min(36rem, 100%);
+  margin-inline: auto;
+  padding: 1.5rem;
 }
 
 .form-page form {
   display: grid;
-  gap: 1rem;
+  gap: 1.125rem;
   width: 100%;
 }
 
 .form-page form > label,
 .two-columns label {
   display: grid;
-  gap: 0.25rem;
+  gap: 0.375rem;
   font-weight: 600;
 }
 
@@ -162,7 +1236,7 @@ textarea {
 .two-columns {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr));
-  gap: 1rem;
+  gap: 1.125rem;
 }
 
 fieldset {
@@ -179,264 +1253,308 @@ legend {
 .checkboxes {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(8rem, 1fr));
-  gap: 0.25rem 1rem;
+  gap: 0 1rem;
 }
 
 .checkboxes label,
-.form-page form > .checkbox {
+.form-page .checkbox {
   display: flex;
   align-items: center;
   gap: 0.5rem;
+  min-height: 2.5rem;
   font-weight: 400;
 }
 
-/* ---------- The app ---------- */
-
-.app {
-  display: grid;
-  grid-template-rows: auto 1fr;
-  height: 100dvh;
+input[type="checkbox"] {
+  width: 1.25rem;
+  height: 1.25rem;
 }
 
-.top-bar {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.25rem 1rem;
-  padding: 0.5rem 1rem;
-  background: var(--leaf);
-  color: white;
+/* ---------- Pictures that move ---------- */
+
+/* A dish on its way to the cart (flyToCart.ts). */
+.flying {
+  position: fixed;
+  z-index: 3;
+  pointer-events: none;
 }
 
-.brand {
-  font: 700 1.375rem / 1.3 "Baloo 2", sans-serif;
+/* Each file holds all steps next to each other. steps() jumps from one to the next. */
+.genie {
+  flex: none;
+  width: 192px;
+  height: 224px;
+  background: url("/art/genie.png") 0 0 / 2400% 100%;
+  image-rendering: pixelated;
 }
 
-.top-bar button {
-  border-color: transparent;
-  background: none;
+.genie.happy {
+  background: url("/art/genie-happy.png") 0 0 / 100% 100%;
 }
 
-.top-bar button:hover {
-  border-color: white;
+.plate.hot::before {
+  position: absolute;
+  inset: 0;
+  background: url("/art/steam.png") 0 0 / 1000% 100%;
+  image-rendering: pixelated;
+  content: "";
 }
 
-.top-bar [aria-current="true"] {
-  background: white;
-  color: var(--leaf-dark);
-}
-
-.chat-page {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) 21rem;
-  min-height: 0;
-}
-
-.chat {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  grid-template-rows: auto minmax(0, 1fr) auto;
-  min-height: 0;
-  background: white;
-}
-
-.chat-bar {
-  display: flex;
-  justify-content: space-between;
-  gap: 0.5rem;
-  padding: 0.75rem 1rem;
-  border-bottom: 1px solid var(--line);
-}
-
-.chat-bar select {
-  min-width: 0;
-  max-width: 24rem;
-  flex: 1;
-}
-
-.messages {
-  overflow-y: auto;
-  padding: 1.25rem 1rem;
-}
-
-.messages > * {
-  max-width: 44rem;
-  margin-inline: auto;
-}
-
-.messages > ul {
-  display: grid;
-  gap: 1rem;
-}
-
-.welcome {
-  display: grid;
-  gap: 0.75rem;
-  justify-items: start;
-  padding-top: 8vh;
-}
-
-.message {
-  display: grid;
-  gap: 0.5rem;
-  overflow-wrap: anywhere;
-}
-
-.message.user {
-  justify-self: end;
-  max-width: 85%;
-  padding: 0.5rem 0.875rem;
-  border-radius: 12px 12px 2px 12px;
-  background: var(--leaf-pale);
-  white-space: pre-wrap;
-}
-
-.message.assistant ul:not(.tools),
-.message.assistant ol {
-  padding-left: 1.25rem;
-  list-style: disc;
-}
-
-/* The backend puts total, delivery and address on lines of their own. */
-.message.assistant p {
-  white-space: pre-line;
-}
-
-.tools {
-  color: var(--muted);
-  font-size: 0.9375rem;
-}
-
-.tools li {
-  padding-left: 0.625rem;
-  border-left: 3px solid var(--line);
-}
-
-.tools .refused {
-  border-color: var(--chilli);
-}
-
-.confirm {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.5rem;
-  padding-top: 0.25rem;
-}
-
-.composer {
-  display: flex;
-  gap: 0.5rem;
-  align-items: end;
-  width: min(46rem, 100%);
-  margin: 0 auto;
-  padding: 0.75rem 1rem 1rem;
-}
-
-.composer textarea {
-  flex: 1;
-  min-width: 0;
-  max-height: 6lh;
-  field-sizing: content; /* grows with the text; other browsers show a scrollbar */
-  resize: none;
-}
-
-.composer button {
-  padding-block: 0.5rem;
-}
-
-/* ---------- Cart and orders ---------- */
-
-aside {
-  display: grid;
-  gap: 1.5rem;
-  align-content: start;
-  overflow-y: auto;
-  padding: 1.25rem 1rem;
-}
-
-/* The cart looks like a kitchen's paper order slip, with a torn bottom edge. */
-.slip {
-  --tooth: 0.625rem;
-  display: grid;
-  gap: 0.625rem;
-  padding: 1rem 1rem calc(1rem + var(--tooth));
-  border-top: 6px solid var(--turmeric);
-  background: white;
-  mask:
-    linear-gradient(#000 0 0) top / 100% calc(100% - var(--tooth)) no-repeat,
-    conic-gradient(from -45deg at 50% 100%, #000 90deg, #0000 0) bottom / calc(var(--tooth) * 2)
-      var(--tooth) repeat-x;
-}
-
-.slip .restaurant {
-  font-weight: 600;
-}
-
-.slip ul {
-  display: grid;
-  gap: 0.625rem;
-  padding-block: 0.625rem;
-  border-block: 2px dashed var(--line);
-}
-
-.slip li {
-  display: grid;
-  grid-template-columns: 1fr auto;
-  align-items: center;
-  gap: 0.125rem 0.75rem;
-}
-
-.slip .dish {
-  grid-column: 1 / -1;
-}
-
-.quantity {
-  display: flex;
-  align-items: center;
-  gap: 0.625rem;
-}
-
-.quantity button {
-  width: 2rem;
-  padding: 0;
-  line-height: 1.75rem;
-}
-
-.price,
-.total {
-  font-variant-numeric: tabular-nums;
-}
-
-.total {
-  display: flex;
-  justify-content: space-between;
-  font: 700 1.375rem / 1.2 "Baloo 2", sans-serif;
-}
-
-.orders ul {
-  display: grid;
-  gap: 0.75rem;
-  padding-top: 0.5rem;
-}
-
-.orders .link {
-  display: block;
-}
-
-/* ---------- Phones ---------- */
-
-@media (max-width: 52rem) {
-  .app {
-    height: auto;
-    min-height: 100dvh;
+@keyframes play {
+  to {
+    background-position-x: 100%;
   }
+}
 
-  .chat-page {
+@keyframes act {
+  from {
+    background-position-x: 0;
+  }
+}
+
+@keyframes hop {
+  50% {
+    translate: 0 -6px;
+  }
+}
+
+/* From the restaurant to the house: 3 times its own width. */
+@keyframes go-home {
+  to {
+    translate: 303%;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  :root:not(.still) {
+    .count {
+      animation: hop 0.25s steps(2);
+    }
+
+    .drawer {
+      transition: translate 0.25s ease-out;
+
+      @starting-style {
+        translate: 100%;
+      }
+    }
+
+    @supports (animation-timeline: scroll()) and (animation-range: 0% 100%) {
+      /* The last bit of scrolling moves the scooter and turns its wheels, so it is always
+         home at the end of the page. */
+      .journey .scooter {
+        animation:
+          go-home linear both,
+          play steps(4, jump-none) 14;
+        animation-timeline: --page;
+        animation-range: calc(100% - 22rem) 100%;
+      }
+    }
+
+    /* One act: 20 frames. Then GenieButton.tsx starts the next act. */
+    .show {
+      animation: act 2.6s steps(20, jump-none);
+    }
+
+    .genie:not(.happy) {
+      animation: play 4s steps(24, jump-none) infinite;
+    }
+
+    .genie.happy {
+      animation: hop 0.3s steps(2) infinite;
+    }
+
+    .plate.hot::before {
+      animation: play 1.4s steps(10, jump-none) infinite;
+    }
+
+    .scooter.riding {
+      animation: play 0.4s steps(4, jump-none) infinite;
+    }
+
+    .cuisines button:is(:hover, :focus-visible) .plate {
+      animation: hop 0.25s steps(2);
+    }
+
+    .steps .running::before {
+      animation: hop 0.6s steps(2) infinite;
+    }
+
+    .message {
+      transition:
+        opacity 0.15s ease-out,
+        translate 0.15s ease-out;
+
+      @starting-style {
+        opacity: 0;
+        translate: 0 0.5rem;
+      }
+    }
+  }
+}
+
+/* Bigger pixels on big screens. */
+@media (min-width: 75rem) {
+  .hero {
+    --px: 3px;
+  }
+}
+
+/* ---------- Phones: one tab at a time ---------- */
+
+@media (max-width: 60rem) {
+  .home,
+  .home:has(> aside) {
+    grid-template-areas:
+      "top"
+      "main"
+      "tabs";
     grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr) auto;
   }
 
-  .chat {
-    height: 78dvh;
+  /* The words first, then Genie and the dish next to each other. */
+  .stage {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    align-items: end;
+  }
+
+  .pitch {
+    flex-basis: 100%;
+    padding: 0 0 1.5rem;
+  }
+
+  .sun {
+    --px: 1.75px;
+  }
+
+  .wish {
+    width: min(11rem, 100% - 200px); /* the rest is for Genie */
+    margin-bottom: 2.5rem;
+  }
+
+  .wish figcaption {
+    display: grid;
+    place-content: center;
+    min-height: 4rem; /* two lines, so a long name doesn't move the page */
+    line-height: 1.25;
+  }
+
+  .home > aside {
+    display: none; /* the cart button opens the drawer */
+  }
+
+  .home:has(> aside) .tab-cart {
+    display: grid;
+  }
+
+  .cart-bar {
+    bottom: 5rem;
+  }
+
+  .genie-button {
+    --px: 1px;
+    right: 0.5rem;
+    bottom: 4.25rem; /* above the tabs */
+  }
+
+  .home:has(.cart-bar) .genie-button {
+    bottom: 8.5rem; /* above the cart button too */
+  }
+
+  .how .also {
+    padding: 1.5rem 7rem 1.5rem 1.5rem; /* the message button is on the right */
+    text-align: left;
+  }
+
+  .plate {
+    width: 8rem;
+    height: 8rem;
+  }
+
+  .tabs {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 0;
+    padding: 0 0 env(safe-area-inset-bottom);
+    border-top: 3px solid var(--line);
+    background: white;
+  }
+
+  .tab {
+    position: relative;
+    display: grid;
+    justify-items: center;
+    gap: 0;
+    min-height: 3.75rem;
+    padding: 0.375rem 0;
+    color: var(--muted);
+  }
+
+  .count {
+    position: absolute;
+    top: 0.25rem;
+    left: calc(50% + 0.5rem);
+    font-size: 0.875rem;
+  }
+
+  .tab[aria-current="true"] {
+    background: none;
+    box-shadow: inset 0 4px var(--pink);
+    color: var(--pink);
+  }
+}
+
+@media (max-width: 40rem) {
+  .top {
+    gap: 0.75rem;
+    padding-inline: 1rem;
+  }
+
+  .brand span,
+  .location-bar > button > span {
+    display: none; /* the picture and the address are enough */
+  }
+
+  #location-panel {
+    left: 1rem;
+  }
+
+  .stage {
+    padding-inline: 1rem;
+    padding-top: 1.5rem;
+  }
+
+  .page {
+    padding: 1.75rem 1rem 1.25rem;
+  }
+
+  .cuisines {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.75rem;
+  }
+
+  .cuisines button {
+    height: 10rem;
+    padding: 0.75rem;
+    font-size: 1.25rem;
+  }
+
+  .plate {
+    width: 7rem;
+    height: 7rem;
+  }
+
+  .messages,
+  .chat-bar,
+  .chat > .composer {
+    padding-inline: 1rem;
+  }
+
+  .message.from-genie {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0.25rem;
   }
 }

@@ -1,13 +1,13 @@
+import { CITIES } from "../location";
 import type { Profile } from "../types";
 
-const CITIES = ["Bengaluru", "Mumbai", "Delhi", "Hyderabad", "Chennai", "Pune"];
-const DIETS = {
+export const DIETS: Record<string, string> = {
   veg: "Vegetarian",
   jain: "Jain",
   eggetarian: "Vegetarian, and eggs",
   nonveg: "Everything",
 };
-const ALLERGENS = {
+export const ALLERGENS: Record<string, string> = {
   dairy: "Dairy",
   gluten: "Gluten",
   soy: "Soy",
@@ -29,11 +29,11 @@ export const EMPTY_PROFILE: Profile = {
 
 type Props = { profile: Profile; onChange: (profile: Profile) => void };
 
-// Used by both the sign-up form and the profile page.
+// Used by both the sign-up form and the profile page. A new address or city clears the
+// saved map location (lat, lng), because that belongs to the old address.
 export function ProfileFields({ profile, onChange }: Props) {
   function change(changes: Partial<Profile>) {
-    // A saved map location may not fit the new details, so use the city's centre.
-    onChange({ ...profile, ...changes, lat: null, lng: null });
+    onChange({ ...profile, ...changes });
   }
 
   function toggleAllergen(name: string) {
@@ -53,7 +53,9 @@ export function ProfileFields({ profile, onChange }: Props) {
           maxLength={500}
           rows={2}
           value={profile.address ?? ""}
-          onChange={(event) => change({ address: event.target.value })}
+          onChange={(event) =>
+            change({ address: event.target.value, lat: null, lng: null })
+          }
         />
       </label>
       <div className="two-columns">
@@ -62,7 +64,7 @@ export function ProfileFields({ profile, onChange }: Props) {
           <select
             name="city"
             value={profile.city}
-            onChange={(event) => change({ city: event.target.value })}
+            onChange={(event) => change({ city: event.target.value, lat: null, lng: null })}
           >
             {CITIES.map((city) => (
               <option key={city}>{city}</option>

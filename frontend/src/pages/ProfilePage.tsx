@@ -1,54 +1,58 @@
-import { type FormEvent, useEffect, useState } from "react";
+import { type FormEvent, useState } from "react";
 
-import { getProfile, saveProfile } from "../api";
+import { saveProfile } from "../api";
 import { ProfileFields } from "../components/ProfileFields";
 import type { Profile } from "../types";
 
-export function ProfilePage() {
-  const [profile, setProfile] = useState<Profile | null>(null);
-  const [saved, setSaved] = useState(false);
-  const [error, setError] = useState("");
+type Props = {
+  saved: Profile;
+  still: boolean; // the user has turned the animations off
+  onSaved: (profile: Profile) => void;
+  onStill: (still: boolean) => void;
+  onLogOut: () => void;
+};
 
-  useEffect(() => {
-    getProfile()
-      .then(setProfile)
-      .catch((problem: Error) => setError(problem.message));
-  }, []);
+export function ProfilePage({ saved, still, onSaved, onStill, onLogOut }: Props) {
+  const [profile, setProfile] = useState(saved);
+  const [message, setMessage] = useState("");
+  const [error, setError] = useState("");
 
   async function submit(event: FormEvent) {
     event.preventDefault();
     setError("");
     try {
-      setProfile(await saveProfile(profile!));
-      setSaved(true);
+      onSaved(await saveProfile(profile));
+      setMessage("Profile saved.");
     } catch (problem) {
       setError((problem as Error).message);
     }
   }
 
   return (
-    <main className="form-page">
+    <div className="form-page">
       <form onSubmit={submit}>
-        <h2>Your profile</h2>
-        {profile && (
-          <>
-            <ProfileFields
-              profile={profile}
-              onChange={(changed) => {
-                setProfile(changed);
-                setSaved(false);
-              }}
-            />
-            <button className="primary">Save profile</button>
-          </>
-        )}
-        <p role="status">{saved && "Profile saved."}</p>
+        <h1>Your profile</h1>
+        <p>Genie uses this for every search and order.</p>
+        <ProfileFields
+          profile={profile}
+          onChange={(changed) => {
+            setProfile(changed);
+            setMessage("");
+          }}
+        />
+        <button className="primary">Save profile</button>
+        <p role="status">{message}</p>
         {error && (
           <p className="error" role="alert">
             {error}
           </p>
         )}
       </form>
-    </main>
+      <label className="checkbox">
+        <input type="checkbox" checked={still} onChange={() => onStill(!still)} />
+        Turn off animations
+      </label>
+      <button onClick={onLogOut}>Log out</button>
+    </div>
   );
 }

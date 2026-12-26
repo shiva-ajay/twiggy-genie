@@ -1,47 +1,36 @@
+import { getPicture } from "../pictures";
 import type { Cart } from "../types";
+import { ALLERGENS } from "./ProfileFields";
+import { Quantity } from "./Quantity";
 
 type Props = {
   cart: Cart | null;
   busy: boolean;
   onSetQuantity: (dishId: string, quantity: number) => void;
+  onOrder: () => void;
 };
 
-export function CartPanel({ cart, busy, onSetQuantity }: Props) {
+export function CartPanel({ cart, busy, onSetQuantity, onOrder }: Props) {
   if (cart === null) return null;
   if (cart.items.length === 0) {
     return (
-      <section className="slip">
-        <h2>Your cart</h2>
-        <p>Nothing here yet. Tell Genie what you feel like eating.</p>
+      <section className="cart box">
+        <h2>Your cart is empty</h2>
+        <p>Pick a dish, or tell Genie what you feel like eating.</p>
       </section>
     );
   }
 
   return (
-    <section className="slip">
+    <section className="cart box">
       <h2>Your cart</h2>
-      <p className="restaurant">{cart.restaurant_name}</p>
+      <p>{cart.restaurant_name}</p>
       <ul>
         {cart.items.map((item) => (
           <li key={item.dish_id}>
-            <span className="dish">{item.name}</span>
-            <span className="quantity">
-              <button
-                aria-label={`One less ${item.name}`}
-                disabled={busy}
-                onClick={() => onSetQuantity(item.dish_id, item.quantity - 1)}
-              >
-                −
-              </button>
-              {item.quantity}
-              <button
-                aria-label={`One more ${item.name}`}
-                disabled={busy || item.quantity >= 50}
-                onClick={() => onSetQuantity(item.dish_id, item.quantity + 1)}
-              >
-                +
-              </button>
-            </span>
+            <img src={getPicture(item.name)} alt="" width={48} height={48} />
+            <span>{item.name}</span>
+            <Quantity item={item} busy={busy} onChange={onSetQuantity} />
             <span className="price">₹{item.line_total}</span>
           </li>
         ))}
@@ -50,9 +39,9 @@ export function CartPanel({ cart, busy, onSetQuantity }: Props) {
         <span>Total</span>
         <span>₹{cart.total}</span>
       </p>
-      <p>Arrives in about {cart.eta_minutes} minutes</p>
+      <p className="facts">No extra fees. Arrives in about {cart.eta_minutes} min.</p>
       {cart.extra_allergens.length > 0 && (
-        <p>Also avoiding: {cart.extra_allergens.join(", ").replace("_", " ")}</p>
+        <p>Also avoiding: {cart.extra_allergens.map((name) => ALLERGENS[name]).join(", ")}</p>
       )}
       {cart.problems.map((text) => (
         <p key={text} className="error">
@@ -64,6 +53,14 @@ export function CartPanel({ cart, busy, onSetQuantity }: Props) {
           {text}
         </p>
       ))}
+      <button
+        className="primary"
+        disabled={busy || cart.problems.length > 0}
+        onClick={onOrder}
+      >
+        Review and order
+      </button>
+      <p className="facts">Genie shows you the order first, and waits for your yes.</p>
     </section>
   );
 }

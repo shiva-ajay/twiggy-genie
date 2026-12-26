@@ -1,12 +1,12 @@
 import type { OrderSummary } from "../types";
 
-const STATUS_NAMES: Record<string, string> = {
-  PLACED: "Placed",
-  ACCEPTED: "Accepted by the restaurant",
-  PREPARING: "Being prepared",
-  OUT_FOR_DELIVERY: "On its way",
-  DELIVERED: "Delivered",
-  CANCELLED: "Cancelled",
+// In the order in which they happen, and where the scooter is on the street (in %).
+const STEPS: Record<string, { name: string; scooter: number }> = {
+  PLACED: { name: "Placed", scooter: 1 },
+  ACCEPTED: { name: "Accepted", scooter: 1 },
+  PREPARING: { name: "Cooking", scooter: 1 },
+  OUT_FOR_DELIVERY: { name: "On the way", scooter: 40 },
+  DELIVERED: { name: "Delivered", scooter: 68 },
 };
 // The backend allows cancelling until the food leaves the restaurant.
 const CAN_CANCEL = ["PLACED", "ACCEPTED", "PREPARING"];
@@ -22,10 +22,15 @@ export function OrderList({ orders, onCancel }: Props) {
       <ul>
         {orders.slice(0, ORDERS_SHOWN).map((order) => (
           <li key={order.id}>
-            <strong>{order.restaurant_name}</strong> ₹{order.total}
-            <br />
-            {STATUS_NAMES[order.status]}
-            {order.minutes_left > 0 && `, about ${order.minutes_left} min left`}
+            <p className="order-title">
+              <span>{order.restaurant_name}</span>
+              <span className="price">₹{order.total}</span>
+            </p>
+            <p>
+              {STEPS[order.status]?.name ?? "Cancelled"}
+              {order.minutes_left > 0 && `, about ${order.minutes_left} min left`}
+            </p>
+            {order.minutes_left > 0 && <Street status={order.status} />}
             {CAN_CANCEL.includes(order.status) && (
               <button className="link" onClick={() => onCancel(order.id)}>
                 Cancel order
@@ -35,5 +40,26 @@ export function OrderList({ orders, onCancel }: Props) {
         ))}
       </ul>
     </section>
+  );
+}
+
+// The scooter goes from the restaurant to your home. The text above says the same.
+function Street({ status }: { status: string }) {
+  const steps = Object.keys(STEPS);
+  const current = steps.indexOf(status);
+  return (
+    <div aria-hidden="true">
+      <div className="street">
+        <div
+          className={status === "OUT_FOR_DELIVERY" ? "scooter riding" : "scooter"}
+          style={{ left: `${STEPS[status].scooter}%` }}
+        />
+      </div>
+      <div className="progress">
+        {steps.map((step, index) => (
+          <span key={step} className={index <= current ? "reached" : ""} />
+        ))}
+      </div>
+    </div>
   );
 }

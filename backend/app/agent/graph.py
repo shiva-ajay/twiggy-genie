@@ -32,6 +32,7 @@ from app.agent.tools import PLACE_ORDER, Tools
 
 MAX_TOOL_CALLS = 8  # for each message from the user
 MAX_USER_MESSAGES = 10  # how far back the AI can look
+MAX_DISH_CARDS = 6
 
 
 class State(TypedDict):
@@ -113,6 +114,10 @@ async def use_tools(state: State, runtime: Run) -> dict[str, Any]:
             runtime.stream_writer(("tool_start", {"tool": name, "inputs": inputs}))
             result = await runtime.context.tools.call_for_model(name, inputs)
             event = {"tool": name, "ok": result.ok, "error": result.error}
+            if result.ok and name == "search_restaurants":
+                event["dishes"] = list_dish_cards(result.data)
+                # The Add button sends these too, so an allergy from the chat isn't lost.
+                event["exclude_allergens"] = json.loads(inputs).get("exclude_allergens", [])
             runtime.stream_writer(("tool_end", event))
             answer = result.error or json.dumps(result.data, ensure_ascii=False)
 
@@ -177,6 +182,25 @@ async def place_order(state: State, runtime: Run) -> dict[str, Any]:
         text = f"There was a problem with this order. {reason}"
     runtime.stream_writer(("token", {"text": text}))
     return {"messages": [{"role": "assistant", "content": text}], "preview": None}
+
+
+def list_dish_cards(search: dict[str, Any]) -> list[dict[str, Any]]:
+    """The first dishes of a search. The app shows them as cards with an Add button."""
+    cards = []
+    for result in search["restaurants"]:
+        for dish in result["top_dishes"]:
+            cards.append(
+                {
+                    "id": dish["id"],
+                    "name": dish["name"],
+                    "restaurant_name": result["restaurant"]["name"],
+                    "price": dish["price"],
+                    "veg_type": dish["veg_type"],
+                    "spice_level": dish["spice_level"],
+                    "eta_minutes": dish["eta_minutes"],
+                }
+            )
+    return cards[:MAX_DISH_CARDS]
 
 
 # ---------- Which step comes next ----------

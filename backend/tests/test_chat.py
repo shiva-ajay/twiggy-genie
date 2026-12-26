@@ -387,6 +387,31 @@ def test_history(api: TestClient, ai: FakeAI) -> None:
     ]
 
 
+def test_dish_cards(api: TestClient, ai: FakeAI) -> None:
+    headers = login(api)
+    ai.script = [
+        use("search_restaurants", query="dosa", exclude_allergens=["peanut"]),
+        say("Try the Mysore Masala Dosa."),
+    ]
+    events, chat = talk(api, headers, "a dosa without peanuts")
+    cards = events["tool_end"]["dishes"]
+    assert 1 <= len(cards) <= graph.MAX_DISH_CARDS
+    for card in cards:
+        dish = DISHES[card["id"]]
+        assert (card["name"], card["price"]) == (dish["name"], dish["price"])
+        assert "peanut" not in dish["allergens"]
+    assert events["tool_end"]["exclude_allergens"] == ["peanut"]
+    # They are saved, so an old conversation shows its cards again.
+    messages = api.get(f"/api/conversations/{chat}", headers=headers).json()["messages"]
+    assert messages[1]["tool_trace"][0]["dishes"] == cards
+
+
+def test_no_dish_cards_when_nothing_matches(api: TestClient, ai: FakeAI) -> None:
+    ai.script = [use("search_restaurants", query="pizza"), say("No pizza here.")]
+    events, _ = talk(api, login(api), "pizza")
+    assert events["tool_end"]["dishes"] == []
+
+
 def test_other_users_conversations_are_private(
     api: TestClient, ai: FakeAI, database: Engine
 ) -> None:

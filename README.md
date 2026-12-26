@@ -21,6 +21,10 @@ npm run dev
 
 Open http://localhost:5173 and create an account. If the backend runs somewhere else, copy `.env.example` to `.env` and change `VITE_API_URL`. `npm run build` makes the files to deploy, in `frontend/dist`.
 
+To test without logging in, set `VITE_SKIP_LOGIN=true` in `frontend/.env`. The app then opens as a new test user. This works only with `npm run dev`; the built app always shows the login page.
+
+The design follows [SWIGGY_DESIGN_RULES.md](SWIGGY_DESIGN_RULES.md). All pictures are our own pixel art, drawn by the code in `frontend/art`. After changing that code, run `npm run art` to make the pictures again.
+
 ## Running the backend
 
 You need [uv](https://docs.astral.sh/uv/getting-started/installation/), which installs the right Python version for you.

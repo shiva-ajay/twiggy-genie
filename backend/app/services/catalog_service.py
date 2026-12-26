@@ -121,8 +121,8 @@ def explain_no_results(city: str, too_slow: list[int]) -> str:
             f"The fastest match takes {min(too_slow)} minutes."
         )
     return (
-        f"No open restaurant in {city} has a dish that matches these filters "
-        "and is safe for this user's diet and allergens."
+        f"No open restaurant in {city} has a dish that fits these filters "
+        "and the saved diet and allergies."
     )
 
 

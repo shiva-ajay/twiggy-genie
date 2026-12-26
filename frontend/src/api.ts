@@ -7,6 +7,8 @@ import type {
   ConversationSummary,
   OrderSummary,
   Profile,
+  SearchResult,
+  ToolCall,
 } from "./types";
 
 const API_URL = import.meta.env.VITE_API_URL ?? "http://localhost:8000";
@@ -67,10 +69,30 @@ export const logIn = (email: string, password: string) =>
 export const signUp = (email: string, password: string, profile: Profile) =>
   getJson<Account>("POST", "/api/auth/signup", { email, password, profile });
 
+// Only for testing on your own computer. main.tsx uses it to skip the login page.
+export const createTestUser = () =>
+  getJson<{ token: string }>("POST", "/api/eval/token", {
+    city: "Bengaluru",
+    diet: "nonveg",
+    allergens: [],
+    budget: 1000,
+  });
+
 export const getProfile = () => getJson<Profile>("GET", "/api/profile");
 export const saveProfile = (profile: Profile) => getJson<Profile>("PUT", "/api/profile", profile);
 
+export const searchRestaurants = (filters: Record<string, string>) =>
+  getJson<SearchResult>("GET", `/api/restaurants?${new URLSearchParams(filters)}`);
+
 export const getCart = () => getJson<Cart>("GET", "/api/cart");
+
+// replaceCart empties the cart first, if it is from another restaurant.
+export const addDish = (dishId: string, excludeAllergens: string[], replaceCart: boolean) =>
+  getJson<Cart>("POST", "/api/cart/items", {
+    dish_id: dishId,
+    exclude_allergens: excludeAllergens,
+    replace_cart: replaceCart,
+  });
 
 // A quantity of 0 removes the dish.
 export const setQuantity = (dishId: string, quantity: number) =>
@@ -90,7 +112,7 @@ export type ChatEvent =
   | { name: "conversation"; data: { id: string } }
   | { name: "token"; data: { text: string } }
   | { name: "tool_start"; data: { tool: string } }
-  | { name: "tool_end"; data: { tool: string; ok: boolean; error: string } }
+  | { name: "tool_end"; data: ToolCall }
   | { name: "cart_updated"; data: Cart }
   | { name: "confirmation_required"; data: { question: string } }
   | { name: "order_placed"; data: { id: string } }
