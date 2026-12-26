@@ -21,6 +21,7 @@ class PreviewOutput(BaseModel):
     expires_at: datetime
     cart: CartOutput
     address: str | None
+    address_note: str | None  # what happens when no address is saved
     required_acknowledgements: list[Acknowledgement]
 
 

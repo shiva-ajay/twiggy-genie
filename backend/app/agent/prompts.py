@@ -137,7 +137,7 @@ def write_questions(preview: dict[str, Any]) -> list[str]:
         "",
         f"**Total:** ₹{cart['total']}",
         f"**Delivery:** about {cart['eta_minutes']} minutes",
-        f"**Address:** {preview['address'] or 'none saved in your profile'}",
+        f"**Address:** {preview['address'] or preview['address_note']}",
     ]
     lines += [f"**Note:** {warning}" for warning in cart["warnings"]]
     questions = ["\n".join([*lines, "", "Shall I place this order?"])]

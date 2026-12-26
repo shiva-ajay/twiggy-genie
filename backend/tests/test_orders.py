@@ -55,7 +55,7 @@ def test_full_order(api: TestClient) -> None:
 
     shown = preview(api, headers).json()
     assert shown["cart"]["total"] == PRICE * 2
-    assert shown["address"] == "12 MG Road"
+    assert (shown["address"], shown["address_note"]) == ("12 MG Road", None)
     assert shown["required_acknowledgements"] == []
 
     placed = place(api, headers, shown["confirmation_id"])
@@ -132,6 +132,20 @@ def test_new_allergy_or_diet_blocks_the_order(api: TestClient) -> None:
     change(api, headers, find_dish("Pune", veg_type="nonveg")["id"])
     set_profile(api, headers, city="Pune", diet="veg")
     assert error_code(preview(api, headers)) == "DIET_BLOCKED"
+
+
+def test_an_order_without_an_address_says_where_it_goes(api: TestClient) -> None:
+    headers = login(api)  # like the organisers' test users, it has no address
+    change(api, headers, "D2114")
+    shown = preview(api, headers).json()
+    assert shown["address"] is None
+    assert "goes to the centre of Bengaluru" in shown["address_note"]
+    assert place(api, headers, shown["confirmation_id"]).status_code == 201
+
+    restaurant = RESTAURANTS["R085"]
+    set_profile(api, headers, lat=restaurant["lat"], lng=restaurant["lng"])
+    change(api, headers, "D2114")
+    assert "goes to the saved map location" in preview(api, headers).json()["address_note"]
 
 
 def test_another_city_is_too_far_to_deliver(api: TestClient, database: Engine) -> None:

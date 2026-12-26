@@ -196,7 +196,8 @@ async def preview_order() -> PreviewOutput:
     """Show the final order and get the confirmation_id needed to place it.
 
     This does not place the order. Show the user the dishes, total, address,
-    delivery time and warnings, then ask for a clear yes. If
+    delivery time and warnings, then ask for a clear yes. If address is empty,
+    show address_note instead: the order can still be placed. If
     required_acknowledgements is not empty, ask about each one as well:
     high_value = the total is above Rs 2,000, over_budget = it is above the
     user's budget.

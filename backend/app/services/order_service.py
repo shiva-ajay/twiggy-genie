@@ -55,10 +55,21 @@ async def preview_order(session: AsyncSession, profile: Profile) -> PreviewOutpu
         expires_at=confirmation.expires_at,
         cart=cart_output,
         address=profile.address,
+        address_note=get_address_note(profile),
         required_acknowledgements=get_required_acknowledgements(
             profile, cart_output.total
         ),
     )
+
+
+def get_address_note(profile: Profile) -> str | None:
+    """An order without an address is allowed, so say it. Otherwise an AI may wait for one."""
+    if profile.address:
+        return None
+    place = f"the centre of {profile.city}"
+    if eta_service.has_exact_location(profile):
+        place = "the saved map location"
+    return f"No address is saved, so this order goes to {place}. It can still be placed."
 
 
 def get_required_acknowledgements(profile: Profile, total: int) -> list[str]:
