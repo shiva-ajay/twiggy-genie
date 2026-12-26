@@ -6,8 +6,13 @@ from typing import Any
 import pytest
 from fastapi.testclient import TestClient
 
+from app.db.models import Dish
 from app.db.seed import load_rows
-from app.services.catalog_service import is_within_hours
+from app.services.catalog_service import (
+    correct_spelling,
+    is_within_hours,
+    remove_punctuation,
+)
 from tests.test_accounts import bearer, error_code
 
 RESTAURANTS = {row["id"]: row for row in load_rows("restaurants.json")}
@@ -325,3 +330,42 @@ def test_allergy_from_the_chat_is_used_in_search_and_menus(api: TestClient) -> N
 
     # Another user is not affected.
     assert search(api, login(api), **filters)["total_restaurants"] > 0
+
+
+@pytest.mark.parametrize(
+    ("typed", "corrected"),
+    [
+        ("dosas", "dosa"),
+        ("dhosa", "dosa"),
+        ("idly", "idli"),
+        ("Masala Dosas", "masala dosa"),
+        ("masala-dosa!", None),  # only punctuation, so there is nothing to tell the user
+    ],
+)
+def test_search_corrects_spelling(api: TestClient, typed: str, corrected: str | None) -> None:
+    headers = login(api)
+    found = search(api, headers, query=typed, limit=20)
+    assert found["corrected_query"] == corrected
+    assert found["restaurants"] == (
+        search(api, headers, query=corrected or "masala dosa", limit=20)["restaurants"]
+    )
+    assert found["restaurants"]
+
+
+@pytest.mark.parametrize("query", ["pizza", "burger", "cake", "momos", "!!!"])
+def test_search_does_not_guess_other_food(api: TestClient, query: str) -> None:
+    found = search(api, login(api), query=query)
+    assert (found["restaurants"], found["corrected_query"]) == ([], None)
+
+
+def test_a_search_of_only_spaces_shows_everything(api: TestClient) -> None:
+    headers = login(api)
+    assert search(api, headers, query="  ") == search(api, headers)
+
+
+def test_real_names_are_never_corrected() -> None:
+    dishes = [Dish(name=row["name"]) for row in DISHES.values()]
+    for row in [*RESTAURANTS.values(), *DISHES.values()]:
+        name = remove_punctuation(row["name"])
+        # Without the restaurants, their own names look unknown: the hardest case.
+        assert correct_spelling(name, [], dishes) == name

@@ -103,6 +103,7 @@ export type SearchResult = {
   restaurants: RestaurantResult[]; // only this page of them
   total_restaurants: number;
   message: string | null; // says why, when nothing matched
+  corrected_query: string | null; // what was searched for, if the spelling was corrected
 };
 
 export type ToolCall = {

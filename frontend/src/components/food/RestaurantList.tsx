@@ -50,7 +50,10 @@ export function RestaurantList({ filters, search }: Props) {
   return (
     <>
       {isFirstLoad && <Loading text="Looking for food near you" />}
-      <p role="status">{list && (list.message ?? describe(list.total))}</p>
+      <div role="status">
+        {list?.corrected && <p>Showing results for: {list.corrected}</p>}
+        <p>{list && (list.message ?? describe(list.total))}</p>
+      </div>
       <ul className="shops">
         {list?.restaurants.map((result) => (
           <li key={result.restaurant.id}>

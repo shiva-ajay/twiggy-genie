@@ -1,7 +1,9 @@
 """Restaurant search and menus."""
 
 import logging
+import string
 from datetime import datetime, time, timedelta, timezone
+from difflib import get_close_matches
 
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -23,6 +25,8 @@ logger = logging.getLogger(__name__)
 
 INDIA_TIME = timezone(timedelta(hours=5, minutes=30))
 TOP_DISHES = 3
+SIMILAR_ENOUGH = 0.75  # "idly" becomes "idli", but "pizza" stays "pizza"
+PUNCTUATION_TO_SPACES = str.maketrans(dict.fromkeys(string.punctuation, " "))
 
 # ---------- Search ----------
 
@@ -44,6 +48,8 @@ async def search_restaurants(
     restaurants = [r for r in in_city if not eta_service.get_too_far_reason(r, profile)]
     chat_allergens = await get_chat_allergens(session, profile)
     extra_allergens = filters.exclude_allergens + chat_allergens
+    typed = remove_punctuation(filters.query or "")
+    query = correct_spelling(typed, in_city, all_dishes)
 
     results = []
     too_slow = []  # delivery times that were over the limit
@@ -57,6 +63,9 @@ async def search_restaurants(
             if safety_service.get_blocked_reasons(dish, profile, extra_allergens):
                 continue
             if not matches_filters(restaurant, dish, filters):
+                continue
+            text = f"{dish.name} {restaurant.name} {restaurant.cuisine}"
+            if not has_every_word(text, query):  # no words = every dish matches
                 continue
             if dish_name and not has_every_word(dish.name, dish_name):
                 continue
@@ -112,7 +121,31 @@ async def search_restaurants(
         total_restaurants=len(results),
         restaurants=results[offset : offset + filters.limit],
         message=message,
+        corrected_query=query if query != typed else None,
     )
+
+
+def remove_punctuation(text: str) -> str:
+    """ "Masala-Dosa!" -> "masala dosa". Text with only punctuation stays as it is."""
+    words = text.lower().translate(PUNCTUATION_TO_SPACES).split()
+    return " ".join(words) or text.strip()
+
+
+def correct_spelling(query: str, restaurants: list[Restaurant], dishes: list[Dish]) -> str:
+    """Change each unknown word to the most similar word of a dish name, if there is one."""
+    dish_names = " ".join(dish.name for dish in dishes)
+    dish_words = sorted(set(remove_punctuation(dish_names).split()))
+    known_text = dish_names.lower()
+    for restaurant in restaurants:
+        known_text += f" {restaurant.name} {restaurant.cuisine}".lower()
+
+    words = []
+    for word in query.split():
+        similar = get_close_matches(word, dish_words, n=1, cutoff=SIMILAR_ENOUGH)
+        if word not in known_text and similar:
+            word = similar[0]
+        words.append(word)
+    return " ".join(words)
 
 
 def has_every_word(text: str, words: str) -> bool:
@@ -121,11 +154,7 @@ def has_every_word(text: str, words: str) -> bool:
 
 
 def matches_filters(restaurant: Restaurant, dish: Dish, filters: SearchFilters) -> bool:
-    """Check every filter except delivery time."""
-    if filters.query:
-        text = f"{dish.name} {restaurant.name} {restaurant.cuisine}"
-        if not has_every_word(text, filters.query):
-            return False
+    """Check every filter except the words and the delivery time."""
     if filters.cuisine and restaurant.cuisine != filters.cuisine:
         return False
     if filters.veg_only and dish.veg_type != "veg":

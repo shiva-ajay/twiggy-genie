@@ -95,6 +95,7 @@ async def search_restaurants(
     The user's saved diet and allergies always apply. If the user mentions
     another allergy, put it in exclude_allergens. If nothing matches, `message`
     says why: tell the user, and don't loosen a filter without asking.
+    If corrected_query is set, the spelling was corrected: say what you searched for.
     If the cart has dishes and their restaurant has a match, it comes first:
     choose from it, because a cart holds food from one restaurant. With show
     "restaurants", only sort decides the order.

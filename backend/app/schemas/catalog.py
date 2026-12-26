@@ -114,6 +114,7 @@ class SearchOutput(BaseModel):
     total_restaurants: int
     restaurants: list[RestaurantResult]
     message: str | None  # says why, when nothing matched
+    corrected_query: str | None  # what we searched for, if the spelling was corrected
 
 
 class ChoicesOutput(BaseModel):

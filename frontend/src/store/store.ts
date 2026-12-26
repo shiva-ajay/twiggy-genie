@@ -20,6 +20,7 @@ type SavedList = {
   restaurants: RestaurantResult[]; // the ones we have so far
   total: number;
   message: string | null;
+  corrected: string | null; // the search words, if their spelling was corrected
   savedAt: number;
 };
 
@@ -68,6 +69,7 @@ export const useStore = create<Store>((set, get) => {
       restaurants: [...shown, ...found.restaurants],
       total: found.total_restaurants,
       message: found.message,
+      corrected: found.corrected_query,
       savedAt: Date.now(),
     };
     set({ lists: { ...get().lists, [getListKey(filters)]: list } });
