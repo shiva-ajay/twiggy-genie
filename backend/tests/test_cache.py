@@ -44,7 +44,7 @@ def get_menu(api: TestClient, headers: dict[str, str]) -> dict[str, Any]:
 def test_saved_answers_are_the_same(api: TestClient, redis: Redis) -> None:
     headers = login(api, "Bengaluru", "veg", "peanut")
     first = search(api, headers, limit=20), get_menu(api, headers)
-    assert {key.decode() for key in redis.keys()} == {CITY_KEY, MENU_KEY}
+    assert {key.decode() for key in redis.keys("catalog:*")} == {CITY_KEY, MENU_KEY}
     assert 0 < redis.ttl(CITY_KEY) <= cache.KEEP_SECONDS
     assert (search(api, headers, limit=20), get_menu(api, headers)) == first
 
@@ -85,7 +85,7 @@ def test_only_the_plain_menu_is_saved(api: TestClient, redis: Redis) -> None:
 def test_unknown_restaurant_is_not_saved(api: TestClient, redis: Redis) -> None:
     response = api.get("/api/restaurants/R999/menu", headers=login(api))
     assert response.status_code == 404
-    assert redis.keys() == []
+    assert redis.keys("catalog:*") == []
 
 
 def test_the_cart_never_uses_the_saved_price(
@@ -114,7 +114,7 @@ def test_loading_the_dataset_forgets_the_old_menus(api: TestClient, redis: Redis
     cache.get_redis.cache_clear()  # this test needs its own connection
     asyncio.run(forget())
     cache.get_redis.cache_clear()
-    assert redis.keys() == []
+    assert redis.keys("catalog:*") == []
 
 
 def test_everything_works_when_redis_is_down(

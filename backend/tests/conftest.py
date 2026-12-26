@@ -15,6 +15,9 @@ if TEST_DATABASE_URL and make_url(TEST_DATABASE_URL).host not in ("localhost", "
 # Set before the app is imported. These win over backend/.env.
 os.environ["DATABASE_URL"] = TEST_DATABASE_URL
 os.environ["REDIS_URL"] = os.environ.get("TEST_REDIS_URL", "")  # never the real one
+for limit in ("CHAT_PER_MINUTE", "CHAT_PER_DAY", "LOGIN_PER_MINUTE", "MCP_PER_MINUTE",
+              "EVAL_TOKENS_PER_MINUTE"):  # fmt: skip
+    os.environ[limit] = "1000000"  # test_rate_limits.py sets its own
 os.environ["JWT_SECRET"] = secrets.token_urlsafe(48)
 
 from alembic import command  # noqa: E402
@@ -67,6 +70,7 @@ def catalogue(database: Engine) -> None:
         await close_cache()
         await get_engine().dispose()  # the app opens its own connections
 
+    get_redis.cache_clear()  # earlier tests may have used it in the app's event loop
     asyncio.run(load())
     get_redis.cache_clear()
     get_engine.cache_clear()

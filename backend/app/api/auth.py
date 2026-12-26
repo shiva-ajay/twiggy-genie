@@ -1,8 +1,8 @@
 import logging
 
-from fastapi import APIRouter
+from fastapi import APIRouter, Depends
 
-from app.api.deps import CurrentUser, Session
+from app.api.deps import CurrentUser, Session, limit_login
 from app.core.config import get_settings
 from app.db.models import User
 from app.schemas.user import (
@@ -32,13 +32,13 @@ async def account_reply(session: Session, user: User) -> AccountOutput:
     )
 
 
-@router.post("/signup", status_code=201)
+@router.post("/signup", status_code=201, dependencies=[Depends(limit_login)])
 async def sign_up(data: SignupInput, session: Session) -> AccountOutput:
     user = await user_service.sign_up(session, data)
     return await account_reply(session, user)
 
 
-@router.post("/login")
+@router.post("/login", dependencies=[Depends(limit_login)])
 async def log_in(data: LoginInput, session: Session) -> AccountOutput:
     user = await user_service.log_in(session, data)
     return await account_reply(session, user)

@@ -19,7 +19,9 @@ from sqlalchemy.exc import OperationalError
 from sqlalchemy.exc import TimeoutError as NoFreeConnection
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.config import get_settings
 from app.core.errors import AppError, not_authenticated
+from app.core.rate_limits import MINUTE, check_limit
 from app.db.models import Profile
 from app.db.session import get_session_factory
 from app.schemas.cart import MAX_QUANTITY, CartItemInput, CartOutput
@@ -39,10 +41,12 @@ async def start_tool(name: str) -> AsyncIterator[tuple[AsyncSession, Profile]]:
     request, the AI gets the same code and message as REST.
     """
     try:
+        token = get_access_token()
+        if token is None:
+            raise not_authenticated()
+        # client_id is the user id, see auth.py.
+        await check_limit("mcp", token.client_id, get_settings().mcp_per_minute, MINUTE)
         async with get_session_factory()() as session:
-            token = get_access_token()
-            if token is None:
-                raise not_authenticated()
             user = await user_service.get_user_by_token(session, token.token)
             logger.info("MCP tool %s: user %s", name, user.id)
             yield session, await user_service.get_profile(session, user)

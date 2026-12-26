@@ -25,6 +25,12 @@ class Settings(BaseSettings):
     confirmation_ttl_minutes: int = Field(default=10, gt=0)
     # 10 = a 30-minute delivery takes 3 real minutes, which suits demos.
     sim_speed: float = Field(default=10, gt=0)
+    # Rate limits. Login and test tokens count per IP address, the others per user.
+    chat_per_minute: int = Field(default=10, gt=0)
+    chat_per_day: int = Field(default=100, gt=0)
+    login_per_minute: int = Field(default=10, gt=0)
+    mcp_per_minute: int = Field(default=120, gt=0)
+    eval_tokens_per_minute: int = Field(default=60, gt=0)
     frontend_origin: str = "http://localhost:5173"
 
     # The AI models. If the first one fails, the fallback is used.

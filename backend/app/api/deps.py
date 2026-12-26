@@ -1,13 +1,15 @@
-"""Things that routes ask for: a database session and the logged-in user."""
+"""Things that routes ask for: a database session, the logged-in user and rate limits."""
 
 from collections.abc import AsyncIterator
 from typing import Annotated
 
-from fastapi import Depends
+from fastapi import Depends, Request
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.config import get_settings
 from app.core.errors import not_authenticated
+from app.core.rate_limits import DAY, MINUTE, check_limit
 from app.db.models import User
 from app.db.session import get_session_factory
 from app.services import user_service
@@ -45,3 +47,26 @@ def get_token(
 
 # Genie passes the user's token on to the MCP server.
 CurrentToken = Annotated[str, Depends(get_token)]
+
+
+# ---------- Rate limits ----------
+# A route uses one with dependencies=[Depends(limit_login)]. It runs before the route.
+
+
+def get_ip(request: Request) -> str:
+    return request.client.host if request.client else "unknown"
+
+
+async def limit_login(request: Request) -> None:
+    await check_limit("login", get_ip(request), get_settings().login_per_minute, MINUTE)
+
+
+async def limit_eval_tokens(request: Request) -> None:
+    limit = get_settings().eval_tokens_per_minute
+    await check_limit("eval", get_ip(request), limit, MINUTE)
+
+
+async def limit_chat(user: CurrentUser) -> None:
+    settings = get_settings()
+    await check_limit("chat", str(user.id), settings.chat_per_minute, MINUTE)
+    await check_limit("chat", str(user.id), settings.chat_per_day, DAY)

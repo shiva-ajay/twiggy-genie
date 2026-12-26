@@ -281,7 +281,7 @@ Status is calculated from `placed_at` and the current time, so it stays correct 
 | Eval endpoint | Public, so it only creates new users and never opens an existing account |
 | Errors | `{"error": {"code", "message"}}`. Input is never repeated, because it could hold a password |
 
-**Known limits:** a token can't be cancelled before it expires, except by changing `JWT_SECRET`, which logs everyone out. There is no email verification or password reset. Login attempts are unlimited until step 10 adds rate limits.
+**Known limits:** a token can't be cancelled before it expires, except by changing `JWT_SECRET`, which logs everyone out. There is no email verification or password reset. Login attempts are limited per IP address (section 11), not per account.
 
 ## 9. Genie agent
 
@@ -343,9 +343,13 @@ flowchart LR
 | Login and signup | 10 per minute, per IP |
 | `POST /api/eval/token` | 60 per minute, per IP |
 
-- Going over returns HTTP 429 with `Retry-After`.
+- The code is in `core/rate_limits.py`. A Redis counter is named after the user (or IP address) and the current minute or day, so each new minute starts from zero.
+- Going over returns HTTP 429 with `Retry-After`. An MCP tool returns the text `RATE_LIMITED: ...` instead, so the AI can explain it.
+- Genie's own tool calls count towards the user's MCP limit.
 - The MCP and eval limits are deliberately generous so the hidden tests aren't blocked.
-- If Redis is down, use an in-memory limit. Ordering must keep working.
+- If Redis is down or not set, each server counts in its own memory. Ordering keeps working.
+- **Known limit:** someone can send 10 messages at the end of one minute and 10 more at the start of the next. The daily limit still holds.
+- **When hosting:** behind a proxy, every request seems to come from the proxy's address, so all users would share one login limit. Set `FORWARDED_ALLOW_IPS` for uvicorn to the proxy's address, so that it reads the real one. Trusting every address (`*`) is only safe if nobody can reach the server without the proxy.
 - Also set a spending cap in the model provider's dashboard.
 
 ### Cache
@@ -398,7 +402,7 @@ Finish each step's check before starting the next, and commit after each one.
   *Check: the example request reaches a preview, and nothing is ordered before "yes".*
 - [x] **9. Web app.** Chat, tool trace, cart panel, confirm buttons, orders and profile.
   *Check: signup to delivered order works in an incognito window.*
-- [ ] **10. Rate limits and Langfuse.**
+- [ ] **10. Rate limits and Langfuse.** Rate limits are done, Langfuse is not.
   *Check: the 11th chat message in a minute gets a 429, and traces appear without personal data.*
 - [ ] **11. Evals.** Run, fix failures and record results.
   *Check: at least 25 intents run end to end, with zero violations.*
@@ -418,6 +422,7 @@ Finish each step's check before starting the next, and commit after each one.
 | `LLM_MODEL`, `LLM_FALLBACK_MODEL` | LiteLLM model names |
 | `OPENROUTER_API_KEY`, `LLM_GATEWAY_API_KEY` | Access to the AI models |
 | `LLM_TEMPERATURE`, `LLM_MAX_TOKENS`, `LLM_TIMEOUT_SECONDS` | How the models answer |
+| `CHAT_PER_MINUTE`, `CHAT_PER_DAY`, `LOGIN_PER_MINUTE`, `MCP_PER_MINUTE`, `EVAL_TOKENS_PER_MINUTE` | Rate limits (section 11) |
 | `LANGFUSE_PUBLIC_KEY`, `LANGFUSE_SECRET_KEY`, `LANGFUSE_HOST` | Tracing |
 | `FRONTEND_ORIGIN` | Allowed CORS origin |
 | `TRAVEL_SPEED_KMPH`, `ROAD_FACTOR` | ETA assumptions |

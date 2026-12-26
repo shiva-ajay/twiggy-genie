@@ -2,10 +2,10 @@ import json
 import uuid
 from collections.abc import AsyncIterator
 
-from fastapi import APIRouter, Request
+from fastapi import APIRouter, Depends, Request
 from fastapi.responses import StreamingResponse
 
-from app.api.deps import CurrentToken, CurrentUser, Session
+from app.api.deps import CurrentToken, CurrentUser, Session, limit_chat
 from app.schemas.chat import ChatInput, ConversationOutput, ConversationSummary
 from app.services import chat_service, user_service
 from app.services.chat_service import Event
@@ -19,7 +19,7 @@ async def as_sse(events: AsyncIterator[Event]) -> AsyncIterator[str]:
         yield f"event: {name}\ndata: {json.dumps(data, ensure_ascii=False)}\n\n"
 
 
-@router.post("/chat")
+@router.post("/chat", dependencies=[Depends(limit_chat)])
 async def chat(
     data: ChatInput, user: CurrentUser, token: CurrentToken, session: Session, request: Request
 ) -> StreamingResponse:

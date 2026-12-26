@@ -16,11 +16,14 @@ logger = logging.getLogger(__name__)
 class AppError(Exception):
     """An expected problem that the user should be told about."""
 
-    def __init__(self, status_code: int, code: str, message: str) -> None:
+    def __init__(
+        self, status_code: int, code: str, message: str, retry_after: int | None = None
+    ) -> None:
         super().__init__(message)
         self.status_code = status_code
         self.code = code
         self.message = message
+        self.retry_after = retry_after  # seconds
 
 
 def not_authenticated() -> AppError:
@@ -38,6 +41,8 @@ async def handle_app_error(_: Request, error: AppError) -> JSONResponse:
     reply = error_reply(error.status_code, error.code, error.message)
     if error.status_code == 401:
         reply.headers["WWW-Authenticate"] = "Bearer"
+    if error.retry_after is not None:
+        reply.headers["Retry-After"] = str(error.retry_after)
     return reply
 
 
