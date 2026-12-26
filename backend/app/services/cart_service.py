@@ -23,6 +23,10 @@ async def change_cart(
     session: AsyncSession, profile: Profile, data: CartItemInput
 ) -> CartOutput:
     """Add a dish, change its quantity, or remove it."""
+    if data.mode == "add" and data.quantity == 0:
+        message = 'To remove a dish, send mode "set" with quantity 0.'
+        raise AppError(422, "INVALID_INPUT", message)
+
     await lock_user(session, profile)
 
     dish = await session.get(Dish, data.dish_id.upper())

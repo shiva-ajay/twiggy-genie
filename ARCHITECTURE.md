@@ -99,7 +99,7 @@ twiggy-genie/
 │   │   │   ├── order_service.py
 │   │   │   └── user_service.py
 │   │   ├── api/              # REST routes, thin
-│   │   ├── mcp_server/       # 8 tools, thin
+│   │   ├── mcp_server/       # tools.py (8 tools, thin), auth.py, server.py
 │   │   └── agent/            # graph.py, state.py, prompts.py, llm.py
 │   ├── alembic/              # Database version history
 │   ├── evals/                # run_evals.py and extra cases
@@ -198,7 +198,11 @@ Status is calculated from `placed_at` and the current time, so it stays correct 
 
 - Mounted at exactly `/mcp`. The MCP app's lifespan must be started from FastAPI's lifespan.
 - Every call needs `Authorization: Bearer <token>`. The user comes from the token, never from a tool argument.
-- Inputs and outputs are Pydantic models, so schemas are typed.
+- Inputs and outputs have typed schemas. A test checks that MCP and REST have the same input limits.
+- Unknown inputs are refused. The library ignores them by default, so a misspelt `exclude_allergens` would silently drop an allergy.
+- Stateless: each request stands alone, so a server restart doesn't disconnect clients.
+- The library's Host header check is off. It is meant for servers without login, and it would refuse our live address.
+- No code can prove that an outside client's user said yes. The tool descriptions tell the AI to ask, and `place_order` is marked as destructive so clients can ask too.
 
 | Tool | Main inputs | Returns |
 |---|---|---|
@@ -216,7 +220,7 @@ Status is calculated from `placed_at` and the current time, so it stays correct 
 - **Same city only:** dishes from a restaurant outside the user's city are refused.
 - **No address input:** no tool accepts a delivery address, so injected text cannot redirect an order.
 
-**Errors** have a stable `code`, a plain `message` and, where useful, a `suggestion`:
+**Errors** have a stable `code` and a plain `message`. MCP clients get them as text, such as `ALLERGEN_BLOCKED: Lemon Rice can't be ordered: Contains peanut.`
 
 `DISH_NOT_FOUND`, `RESTAURANT_CLOSED`, `RESTAURANT_IN_ANOTHER_CITY`, `QUANTITY_TOO_HIGH`, `ALLERGEN_BLOCKED`, `DIET_BLOCKED`, `CART_EMPTY`, `CART_RESTAURANT_CONFLICT`, `CONFIRMATION_INVALID`, `CONFIRMATION_EXPIRED`, `CONFIRMATION_USED`, `CART_CHANGED`, `ACKNOWLEDGEMENT_REQUIRED`, `ORDER_NOT_FOUND`, `CANNOT_CANCEL`, `RATE_LIMITED`
 
@@ -355,7 +359,7 @@ Finish each step's check before starting the next, and commit after each one.
   *Check: from the Bengaluru default location, D2114 has an ETA of 19 minutes.*
 - [x] **5. Cart and orders.** Preview, place, track and cancel.
   *Check: every test in section 10 passes, apart from the agent ones.*
-- [ ] **6. MCP server.** The 8 tools and token auth.
+- [x] **6. MCP server.** The 8 tools and token auth.
   *Check: a full order works from MCP Inspector.*
 - [ ] **7. First deployment.** Backend, frontend, CORS and secrets.
   *Check: a full order works on the live `/mcp` from a real client.*

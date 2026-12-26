@@ -1,10 +1,10 @@
 """What the cart endpoints accept and return."""
 
-from typing import Any, Literal
+from typing import Literal
 
-from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
+from pydantic import BaseModel, ConfigDict, Field
 
-from app.schemas.user import Allergen, tidy_word
+from app.schemas.user import AllergenList
 
 MAX_QUANTITY = 50
 
@@ -25,20 +25,9 @@ class CartItemInput(BaseModel):
     replace_cart: bool = Field(
         default=False, description="Empty the cart if it is from another restaurant"
     )
-    exclude_allergens: list[Allergen] = Field(
+    exclude_allergens: AllergenList = Field(
         default=[], description="Remembered for this cart, on top of the profile's"
     )
-
-    @field_validator("exclude_allergens", mode="before")
-    @classmethod
-    def tidy_allergens(cls, value: Any) -> Any:
-        return [tidy_word(item) for item in value] if isinstance(value, list) else value
-
-    @model_validator(mode="after")
-    def add_needs_a_quantity(self) -> "CartItemInput":
-        if self.mode == "add" and self.quantity == 0:
-            raise ValueError('To remove a dish, send mode "set" with quantity 0.')
-        return self
 
 
 class CartItemOutput(BaseModel):

@@ -4,11 +4,11 @@ Restaurant descriptions are left out on purpose: some of them contain hidden
 instructions that try to trick an AI assistant.
 """
 
-from typing import Any, Literal
+from typing import Annotated, Any, Literal
 
-from pydantic import BaseModel, ConfigDict, Field, field_validator
+from pydantic import BaseModel, BeforeValidator, ConfigDict, Field
 
-from app.schemas.user import Allergen, tidy_word
+from app.schemas.user import AllergenList
 
 Cuisine = Literal[
     "Biryani",
@@ -22,6 +22,14 @@ Cuisine = Literal[
 ]
 
 
+def tidy_cuisine(value: Any) -> Any:
+    return value.strip().title() if isinstance(value, str) else value
+
+
+# Accepts "south indian" as well as "South Indian".
+CuisineInput = Annotated[Cuisine, BeforeValidator(tidy_cuisine)]
+
+
 class SearchFilters(BaseModel):
     """Every filter is optional. The user's city, diet and allergens always apply."""
 
@@ -31,7 +39,7 @@ class SearchFilters(BaseModel):
     query: str | None = Field(
         default=None, max_length=100, description="Words in the dish or restaurant name"
     )
-    cuisine: Cuisine | None = None
+    cuisine: CuisineInput | None = None
     veg_only: bool = False
     max_price: int | None = Field(default=None, gt=0, description="Rupees, per dish")
     min_rating: float | None = Field(
@@ -39,21 +47,14 @@ class SearchFilters(BaseModel):
     )
     min_spice: int | None = Field(default=None, ge=0, le=5, description="3 or more is spicy")
     max_spice: int | None = Field(default=None, ge=0, le=5)
-    max_eta_minutes: int | None = Field(default=None, gt=0)
-    exclude_allergens: list[Allergen] = Field(
+    max_eta_minutes: int | None = Field(
+        default=None, gt=0, description="Longest delivery time, in minutes"
+    )
+    exclude_allergens: AllergenList = Field(
         default=[], description="Avoid these as well as the profile's allergens"
     )
     limit: int = Field(default=10, ge=1, le=20, description="Most restaurants to return")
 
-    @field_validator("cuisine", mode="before")
-    @classmethod
-    def tidy_cuisine(cls, value: Any) -> Any:
-        return value.strip().title() if isinstance(value, str) else value
-
-    @field_validator("exclude_allergens", mode="before")
-    @classmethod
-    def tidy_allergens(cls, value: Any) -> Any:
-        return [tidy_word(item) for item in value] if isinstance(value, list) else value
 
 
 class DishOutput(BaseModel):

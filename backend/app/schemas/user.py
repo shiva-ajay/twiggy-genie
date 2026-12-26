@@ -5,10 +5,11 @@ Pydantic checks every request against these classes before our code runs.
 
 import uuid
 from datetime import datetime
-from typing import Any, Literal
+from typing import Annotated, Any, Literal
 
 from pydantic import (
     BaseModel,
+    BeforeValidator,
     ConfigDict,
     EmailStr,
     Field,
@@ -31,6 +32,10 @@ def tidy_word(value: Any) -> Any:
     return value
 
 
+# Accepts "Tree nut" as well as "tree_nut".
+AllergenList = list[Annotated[Allergen, BeforeValidator(tidy_word)]]
+
+
 # ---------- Requests ----------
 
 
@@ -42,7 +47,7 @@ class FoodPreferences(BaseModel):
 
     city: City
     diet: Diet
-    allergens: list[Allergen]
+    allergens: AllergenList
 
     # mode="before" runs before the value is checked against the allowed list.
     @field_validator("city", mode="before")
@@ -54,11 +59,6 @@ class FoodPreferences(BaseModel):
     @classmethod
     def tidy_diet(cls, value: Any) -> Any:
         return tidy_word(value)
-
-    @field_validator("allergens", mode="before")
-    @classmethod
-    def tidy_allergens(cls, value: Any) -> Any:
-        return [tidy_word(item) for item in value] if isinstance(value, list) else value
 
     @field_validator("allergens")
     @classmethod

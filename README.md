@@ -24,6 +24,7 @@ uv run uvicorn app.main:app --reload
 
 - Health check: http://localhost:8000/health
 - API docs: http://localhost:8000/docs
+- MCP server: http://localhost:8000/mcp
 
 ### Getting a test token
 
@@ -34,6 +35,39 @@ curl -X POST http://localhost:8000/api/eval/token \
 ```
 
 This creates a fresh test user and returns `{"token": "..."}`. Send it as `Authorization: Bearer <token>`.
+
+### Connecting an AI app (MCP)
+
+The MCP server gives AI apps 8 tools: `search_restaurants`, `get_menu`, `add_to_cart`, `view_cart`, `preview_order`, `place_order`, `track_order` and `cancel_order`. It uses Streamable HTTP at `/mcp`, and every request needs a token. Use the test token above, or log in and call `POST /api/auth/mcp-token` for a 30-day one.
+
+**MCP Inspector**
+
+```bash
+npx @modelcontextprotocol/inspector --cli http://localhost:8000/mcp --transport http \
+  --method tools/list --header "Authorization: Bearer <token>"
+```
+
+**Claude Code**
+
+```bash
+claude mcp add --transport http twiggy-genie http://localhost:8000/mcp \
+  --header "Authorization: Bearer <token>"
+```
+
+**Cursor:** add this to `~/.cursor/mcp.json`:
+
+```json
+{
+  "mcpServers": {
+    "twiggy-genie": {
+      "url": "http://localhost:8000/mcp",
+      "headers": { "Authorization": "Bearer <token>" }
+    }
+  }
+}
+```
+
+Then ask: "Order me something spicy and vegetarian under 300 rupees." Your token works like a password, so never commit it.
 
 ### Running the tests
 
