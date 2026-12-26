@@ -1248,6 +1248,7 @@ summary {
 .reply {
   display: grid;
   gap: 0.625rem;
+  scroll-margin-bottom: 1.5rem; /* room below the reply when the page scrolls to it */
 }
 
 .reply.box {

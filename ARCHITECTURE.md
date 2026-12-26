@@ -94,7 +94,7 @@ twiggy-genie/
 │       │   ├── profile/      # LocationBar, LocationForm, ProfileFields, AvatarPicker
 │       │   └── shared/       # Icon, Skeleton, Tabs
 │       ├── store/            # Zustand: the profile, cart, orders, menus and lists we already have. A profile change forgets the food, logging out forgets everything
-│       ├── hooks/            # useChat (the conversation with Genie), useLoad (load, error, try again), usePlace (the open page, kept in the address, so Back works)
+│       ├── hooks/            # useChat (the conversation with Genie), useLoad (load, error, try again), useTyping (shows a reply word by word), usePlace (the open page, kept in the address, so Back works)
 │       ├── api/              # Every request to the backend, and the chat stream
 │       ├── types/            # Shapes of the backend's replies
 │       ├── data/             # Fixed lists: the cuisines, and which picture belongs to which dish
@@ -303,7 +303,7 @@ flowchart LR
 - **MCP connection:** Genie runs in the same server, so its MCP requests don't cross the internet. The protocol, token check and tools are the same as for outside apps.
 - **Model access:** `agent/llm.py` is the only file that uses LiteLLM. If the main model fails for any reason, such as no credits left, the fallback gets the same conversation. The models and their settings come from environment variables.
 
-`POST /api/chat` streams these events: `conversation`, `token`, `tool_start`, `tool_end`, `cart_updated`, `confirmation_required`, `order_placed`, `error`, `done`. The `done` event holds the complete reply, which replaces the text shown so far.
+`POST /api/chat` streams these events: `conversation`, `token`, `tool_start`, `tool_end`, `cart_updated`, `confirmation_required`, `order_placed`, `error`, `done`. The `done` event holds the complete reply, which replaces the text shown so far. AI models often send a whole reply within a fraction of a second, so the web app (`useTyping.ts`) shows it word by word. Cards and buttons appear when the text is complete.
 
 ## 10. Guardrails
 

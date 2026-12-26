@@ -1,6 +1,7 @@
-import { type ReactNode, useState } from "react";
+import { type ReactNode, useEffect, useRef, useState } from "react";
 import Markdown from "react-markdown";
 
+import { useTyping } from "../../hooks/useTyping";
 import type { Dish, Message, ToolCall } from "../../types/types";
 import { type CartTools, DishCard } from "../food/DishCard";
 
@@ -25,6 +26,15 @@ type Props = {
 };
 
 export function MessageBubble({ message, tools, children }: Props) {
+  const { shown, isTyping } = useTyping(message.content);
+  const replyBox = useRef<HTMLDivElement>(null);
+
+  // Keep the newest words in view while the reply grows. The cards below it don't scroll the
+  // page, because on a phone they would push the reply away.
+  useEffect(() => {
+    replyBox.current?.scrollIntoView({ block: "end" });
+  }, [shown, isTyping]);
+
   if (message.role === "user") {
     return <li className="message user">{message.content}</li>;
   }
@@ -47,15 +57,15 @@ export function MessageBubble({ message, tools, children }: Props) {
           {isThinking && <li className="running">Thinking</li>}
         </ul>
         {message.content && (
-          <div className={children ? "reply box" : "reply"}>
+          <div className={children ? "reply box" : "reply"} ref={replyBox}>
             {/* No links or images: the AI's text must not load anything from other sites. */}
             <Markdown disallowedElements={["a", "img"]} unwrapDisallowed>
-              {message.content}
+              {shown}
             </Markdown>
-            {children}
+            {!isTyping && children}
           </div>
         )}
-        {search && !hasOrder && (
+        {search && !hasOrder && message.content && !isTyping && (
           <FoundDishes search={search} reply={message.content} tools={tools} />
         )}
       </div>
