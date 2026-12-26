@@ -1,8 +1,8 @@
-import { getPicture } from "../pictures";
-import { useStore } from "../store";
-import { ALLERGENS } from "./ProfileFields";
+import { getPicture } from "../../data/pictures";
+import { useStore } from "../../store/store";
+import { ALLERGENS } from "../profile/ProfileFields";
+import { CartSkeleton } from "../shared/Skeleton";
 import { Quantity } from "./Quantity";
-import { CartSkeleton } from "./Skeleton";
 
 type Props = {
   busy: boolean;

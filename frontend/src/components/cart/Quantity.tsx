@@ -1,4 +1,4 @@
-import type { CartItem } from "../types";
+import type { CartItem } from "../../types/types";
 
 const MAX_QUANTITY = 50; // the same limit as in the backend
 

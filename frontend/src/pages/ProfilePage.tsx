@@ -1,8 +1,8 @@
 import { type FormEvent, useState } from "react";
 
-import { saveProfile } from "../api";
-import { ProfileFields } from "../components/ProfileFields";
-import type { Profile } from "../types";
+import { saveProfile } from "../api/api";
+import { ProfileFields } from "../components/profile/ProfileFields";
+import type { Profile } from "../types/types";
 
 type Props = {
   saved: Profile;

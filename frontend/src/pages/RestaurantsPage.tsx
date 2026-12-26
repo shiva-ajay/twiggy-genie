@@ -1,9 +1,9 @@
 import { type FormEvent, useState } from "react";
 
-import { LocationForm } from "../components/LocationForm";
-import { RestaurantList } from "../components/RestaurantList";
-import { useStore } from "../store";
-import type { Profile } from "../types";
+import { RestaurantList } from "../components/food/RestaurantList";
+import { LocationForm } from "../components/profile/LocationForm";
+import { useStore } from "../store/store";
+import type { Profile } from "../types/types";
 
 // What each button adds to the search.
 const FILTERS: Record<string, Record<string, string>> = {

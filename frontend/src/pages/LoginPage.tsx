@@ -1,8 +1,8 @@
 import { type FormEvent, useState } from "react";
 
-import { logIn, signUp } from "../api";
-import { Genie } from "../components/Genie";
-import { EMPTY_PROFILE, ProfileFields } from "../components/ProfileFields";
+import { logIn, signUp } from "../api/api";
+import { Genie } from "../components/genie/Genie";
+import { EMPTY_PROFILE, ProfileFields } from "../components/profile/ProfileFields";
 
 export function LoginPage({ onLogin }: { onLogin: (token: string) => void }) {
   const [isNew, setIsNew] = useState(false); // new = signing up

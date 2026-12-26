@@ -1,8 +1,8 @@
 import { type ReactNode, useState } from "react";
 import Markdown from "react-markdown";
 
-import type { Dish, Message, ToolCall } from "../types";
-import { type CartTools, DishCard } from "./DishCard";
+import type { Dish, Message, ToolCall } from "../../types/types";
+import { type CartTools, DishCard } from "../food/DishCard";
 
 // What to show while a tool is running, and after it.
 const TOOL_NAMES: Record<string, [string, string]> = {

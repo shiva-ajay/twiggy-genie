@@ -1,5 +1,5 @@
-import { CITIES } from "../location";
-import type { Profile } from "../types";
+import type { Profile } from "../../types/types";
+import { CITIES } from "../../utils/location";
 
 export const DIETS: Record<string, string> = {
   veg: "Vegetarian",

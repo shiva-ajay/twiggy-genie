@@ -1,12 +1,13 @@
-import { Hero } from "../components/Hero";
-import { HowItWorks } from "../components/HowItWorks";
-import { ALLERGENS, DIETS } from "../components/ProfileFields";
-import { RestaurantCard } from "../components/RestaurantCard";
-import { Loading, RestaurantSkeletons, TileSkeletons } from "../components/Skeleton";
-import { CUISINES } from "../cuisines";
-import { getPicture } from "../pictures";
-import { useLoad, useStore } from "../store";
-import type { Choices, Profile } from "../types";
+import { RestaurantCard } from "../components/food/RestaurantCard";
+import { Hero } from "../components/home/Hero";
+import { HowItWorks } from "../components/home/HowItWorks";
+import { ALLERGENS, DIETS } from "../components/profile/ProfileFields";
+import { Loading, RestaurantSkeletons, TileSkeletons } from "../components/shared/Skeleton";
+import { CUISINES } from "../data/cuisines";
+import { getPicture } from "../data/pictures";
+import { useLoad } from "../hooks/useLoad";
+import { useStore } from "../store/store";
+import type { Choices, Profile } from "../types/types";
 
 // Each one finds the dishes with this word in their name.
 const DISHES = [
@@ -43,7 +44,7 @@ type Props = {
   onAsk: (message: string) => void;
 };
 
-// The start page. Its links open RestaurantsPage and MenuPage (see place.ts).
+// The start page. Its links open RestaurantsPage and MenuPage (see usePlace.ts).
 export function FoodPage({ busy, happy, still, onAsk }: Props) {
   const profile = useStore((store) => store.profile); // null = loading
   const home = useStore((store) => store.home);

@@ -1,7 +1,7 @@
 import { useState } from "react";
 
-import { chat, type ChatEvent, getConversation, getConversations } from "./api";
-import type { Cart, ConversationSummary, Message } from "./types";
+import { chat, type ChatEvent, getConversation, getConversations } from "../api/api";
+import type { Cart, ConversationSummary, Message } from "../types/types";
 
 type Options = {
   onCart: (cart: Cart) => void;

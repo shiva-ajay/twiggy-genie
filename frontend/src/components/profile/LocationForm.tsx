@@ -1,8 +1,8 @@
 import { type FormEvent, useState } from "react";
 
-import { saveProfile } from "../api";
-import { CITIES, findCity, getCurrentPlace } from "../location";
-import type { Profile } from "../types";
+import { saveProfile } from "../../api/api";
+import type { Profile } from "../../types/types";
+import { CITIES, findCity, getCurrentPlace } from "../../utils/location";
 
 type Props = { profile: Profile; onSaved: (profile: Profile) => void };
 

@@ -1,10 +1,11 @@
-import { type CartTools, DishCard } from "../components/DishCard";
-import { Rating } from "../components/RestaurantCard";
-import { Loading, MenuSkeleton } from "../components/Skeleton";
-import { getColor } from "../cuisines";
-import { getPicture } from "../pictures";
-import { useLoad, useStore } from "../store";
-import type { MenuDish } from "../types";
+import { type CartTools, DishCard } from "../components/food/DishCard";
+import { Rating } from "../components/food/RestaurantCard";
+import { Loading, MenuSkeleton } from "../components/shared/Skeleton";
+import { getColor } from "../data/cuisines";
+import { getPicture } from "../data/pictures";
+import { useLoad } from "../hooks/useLoad";
+import { useStore } from "../store/store";
+import type { MenuDish } from "../types/types";
 
 type Props = {
   restaurantId: string;

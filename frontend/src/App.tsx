@@ -1,9 +1,9 @@
 import { useEffect, useState } from "react";
 
-import { getToken, removeToken, saveToken, whenLoggedOut } from "./api";
+import { getToken, removeToken, saveToken, whenLoggedOut } from "./api/api";
 import { HomePage } from "./pages/HomePage";
 import { LoginPage } from "./pages/LoginPage";
-import { useStore } from "./store";
+import { useStore } from "./store/store";
 
 export function App() {
   const [loggedIn, setLoggedIn] = useState(getToken() !== null);

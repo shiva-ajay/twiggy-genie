@@ -1,4 +1,4 @@
-import type { OrderSummary } from "../types";
+import type { OrderSummary } from "../../types/types";
 
 // In the order in which they happen, and where the scooter is on the street (in %).
 const STEPS: Record<string, { name: string; scooter: number }> = {

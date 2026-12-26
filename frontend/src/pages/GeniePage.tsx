@@ -1,11 +1,11 @@
 import { type ReactNode, useEffect, useRef } from "react";
 
-import { Composer } from "../components/Composer";
-import type { CartTools } from "../components/DishCard";
-import { Genie } from "../components/Genie";
-import { MessageBubble } from "../components/MessageBubble";
-import { ChatSkeleton, Loading } from "../components/Skeleton";
-import { type Chat, newMessage } from "../useChat";
+import type { CartTools } from "../components/food/DishCard";
+import { Composer } from "../components/genie/Composer";
+import { Genie } from "../components/genie/Genie";
+import { MessageBubble } from "../components/genie/MessageBubble";
+import { ChatSkeleton, Loading } from "../components/shared/Skeleton";
+import { type Chat, newMessage } from "../hooks/useChat";
 
 const EXAMPLES = [
   "Something spicy under ₹300, in 30 minutes",

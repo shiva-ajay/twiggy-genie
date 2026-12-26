@@ -1,8 +1,8 @@
 import { lazy, Suspense, useEffect, useState } from "react";
 
-import { getPicture } from "../pictures";
-import { Composer } from "./Composer";
-import { Genie } from "./Genie";
+import { getPicture } from "../../data/pictures";
+import { Composer } from "../genie/Composer";
+import { Genie } from "../genie/Genie";
 
 // Three.js is big, so it loads after the page. Until then, the dish is a normal picture.
 const MagicDish = lazy(() => import("./MagicDish"));

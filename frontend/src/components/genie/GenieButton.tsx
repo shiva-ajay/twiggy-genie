@@ -1,6 +1,6 @@
 import { useState } from "react";
 
-import { Icon } from "./Icon";
+import { Icon } from "../shared/Icon";
 
 // What Genie says in each act. The order is the same as the rows of the picture,
 // which art/genieShow.mjs draws. In the last act he rests in his pot.

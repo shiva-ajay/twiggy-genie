@@ -1,6 +1,6 @@
 import { useRef } from "react";
 
-import type { Profile } from "../types";
+import type { Profile } from "../../types/types";
 import { LocationForm } from "./LocationForm";
 
 type Props = { profile: Profile; onSaved: (profile: Profile) => void };

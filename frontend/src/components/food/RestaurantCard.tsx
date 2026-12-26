@@ -1,6 +1,6 @@
-import { getColor } from "../cuisines";
-import { getPicture } from "../pictures";
-import type { RestaurantResult } from "../types";
+import { getColor } from "../../data/cuisines";
+import { getPicture } from "../../data/pictures";
+import type { RestaurantResult } from "../../types/types";
 
 // search is the list this card is in, such as "dish=Dosa", so the menu can link back to it.
 type Props = { result: RestaurantResult; search?: string };

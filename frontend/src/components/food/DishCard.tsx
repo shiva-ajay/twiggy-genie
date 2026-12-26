@@ -1,8 +1,8 @@
-import { getPicture } from "../pictures";
-import { useStore } from "../store";
-import type { Dish } from "../types";
-import { ALLERGENS } from "./ProfileFields";
-import { Quantity } from "./Quantity";
+import { getPicture } from "../../data/pictures";
+import { useStore } from "../../store/store";
+import type { Dish } from "../../types/types";
+import { Quantity } from "../cart/Quantity";
+import { ALLERGENS } from "../profile/ProfileFields";
 import { Rating } from "./RestaurantCard";
 
 // What every dish card needs to change the cart.

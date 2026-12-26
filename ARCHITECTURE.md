@@ -83,20 +83,23 @@ twiggy-genie/
 │   ├── art/                  # Code that draws the pixel pictures (npm run art)
 │   ├── public/art/           # The finished pictures
 │   └── src/
+│       ├── main.tsx          # Starts the app
 │       ├── App.tsx           # Shows the login page or the home page
-│       ├── api.ts            # Every request to the backend, and the chat stream
-│       ├── store.ts          # Zustand: the profile, cart, orders, menus and lists we already have. A profile change forgets the food, logging out forgets everything
-│       ├── types.ts          # Shapes of the backend's replies
-│       ├── dishModels.ts     # The shapes of the 3D dishes on the home page
-│       ├── pixelPaint.ts     # Makes 3D shapes look like the pixel pictures
-│       ├── location.ts       # The browser's current location, and which city it is in
-│       ├── place.ts          # The open page, kept in the address (#dish=Dosa), so Back works
-│       ├── useChat.ts        # The conversation with Genie: messages, live reply, waiting for a yes
-│       ├── pictures.ts       # Which picture belongs to which dish
 │       ├── pages/            # LoginPage (also signup), HomePage, and its tabs: FoodPage (then RestaurantsPage and MenuPage), GeniePage, ProfilePage
-│       ├── components/       # Hero, MagicDish (3D, three.js), GenieButton (his show, bottom right), DishCard, CartDrawer, OrderList, MessageBubble...
-│       ├── flyToCart.ts      # The dish that flies to the cart
-│       └── styles.css
+│       ├── components/       # The parts of a page
+│       │   ├── home/         # Hero, HowItWorks, and MagicDish (3D) with its dishModels and pixelPaint
+│       │   ├── food/         # DishCard, RestaurantCard, RestaurantList
+│       │   ├── cart/         # CartDrawer, CartPanel, OrderList, Quantity
+│       │   ├── genie/        # Genie, GenieButton (his show, bottom right), Composer, MessageBubble
+│       │   ├── profile/      # LocationBar, LocationForm, ProfileFields
+│       │   └── shared/       # Icon, Skeleton, Tabs
+│       ├── store/            # Zustand: the profile, cart, orders, menus and lists we already have. A profile change forgets the food, logging out forgets everything
+│       ├── hooks/            # useChat (the conversation with Genie), useLoad (load, error, try again), usePlace (the open page, kept in the address, so Back works)
+│       ├── api/              # Every request to the backend, and the chat stream
+│       ├── types/            # Shapes of the backend's replies
+│       ├── data/             # Fixed lists: the cuisines, and which picture belongs to which dish
+│       ├── utils/            # location (the browser's location and its city), flyToCart (the dish that flies to the cart)
+│       └── styles/           # styles.css
 ├── backend/
 │   ├── app/
 │   │   ├── main.py           # App, CORS, lifespan, mounts /mcp

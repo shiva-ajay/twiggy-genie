@@ -1,8 +1,8 @@
 import { useEffect, useRef } from "react";
 import { MathUtils, Mesh, OrthographicCamera, Scene, WebGLRenderer } from "three";
 
-import { Dish, DISH_MODELS } from "../dishModels";
-import { drawOutline, PICTURE_SIZE } from "../pixelPaint";
+import { Dish, DISH_MODELS } from "./dishModels";
+import { drawOutline, PICTURE_SIZE } from "./pixelPaint";
 
 // The wished dish in 3D (three.js). It turns round and round.
 // The shapes are in dishModels.ts, and the pixel look is in pixelPaint.ts.

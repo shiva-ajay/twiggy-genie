@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState } from "react";
 
-import { getListKey, useLoad, useStore } from "../store";
+import { useLoad } from "../../hooks/useLoad";
+import { getListKey, useStore } from "../../store/store";
+import { Loading, RestaurantSkeletons } from "../shared/Skeleton";
 import { RestaurantCard } from "./RestaurantCard";
-import { Loading, RestaurantSkeletons } from "./Skeleton";
 
 const LOAD_EARLY = "400px"; // ask for more before the user reaches the end
 
