@@ -54,6 +54,11 @@ CurrentToken = Annotated[str, Depends(get_token)]
 
 
 def get_ip(request: Request) -> str:
+    """The visitor's address. On Render, every request comes through Cloudflare, which
+    writes the real address in this header. A visitor can fake X-Forwarded-For, but not this.
+    """
+    if get_settings().render and "CF-Connecting-IP" in request.headers:
+        return request.headers["CF-Connecting-IP"]
     return request.client.host if request.client else "unknown"
 
 

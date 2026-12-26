@@ -350,7 +350,7 @@ flowchart LR
 - The MCP and eval limits are deliberately generous so the hidden tests aren't blocked.
 - If Redis is down or not set, each server counts in its own memory. Ordering keeps working.
 - **Known limit:** someone can send 10 messages at the end of one minute and 10 more at the start of the next. The daily limit still holds.
-- **When hosting:** behind a proxy, every request seems to come from the proxy's address, so all users would share one login limit. Set `FORWARDED_ALLOW_IPS` for uvicorn to the proxy's address, so that it reads the real one. Trusting every address (`*`) is only safe if nobody can reach the server without the proxy.
+- **On Render:** every request comes through Cloudflare, so the login and test-token limits use the address in its `CF-Connecting-IP` header. `X-Forwarded-For` isn't used, because a visitor can write a fake address in it. Behind another proxy, change `get_ip` in `api/deps.py`.
 - Also set a spending cap in the model provider's dashboard.
 
 ### Cache

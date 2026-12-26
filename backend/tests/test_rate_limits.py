@@ -18,6 +18,7 @@ from tests.test_mcp import call, refused
 from tests.test_restaurants import login
 
 DEAD_REDIS = "redis://default:my-secret@127.0.0.1:1"  # nothing listens there
+WRONG_LOGIN = {"email": "nobody@example.com", "password": "wrong-password"}
 
 
 @pytest.fixture(params=["redis", "no redis", "redis is down"], autouse=True)
@@ -46,8 +47,7 @@ def set_limit(monkeypatch: pytest.MonkeyPatch, name: str, value: int) -> None:
 
 
 def try_login(api: TestClient) -> Any:
-    body = {"email": "nobody@example.com", "password": "wrong-password"}
-    return api.post("/api/auth/login", json=body)
+    return api.post("/api/auth/login", json=WRONG_LOGIN)
 
 
 def test_password_guessing_is_stopped(
@@ -66,6 +66,24 @@ def test_password_guessing_is_stopped(
 
     clock["time"] += 45  # a new minute
     assert try_login(api).status_code == 401
+
+
+def test_a_fake_address_does_not_help(
+    api: TestClient, monkeypatch: pytest.MonkeyPatch, clock: dict[str, float]
+) -> None:
+    set_limit(monkeypatch, "login_per_minute", 2)
+
+    def try_from(real: str, fake: str) -> int:
+        headers = {"CF-Connecting-IP": real, "X-Forwarded-For": fake}
+        return api.post("/api/auth/login", json=WRONG_LOGIN, headers=headers).status_code
+
+    monkeypatch.setattr(get_settings(), "render", True)
+    assert [try_from("1.1.1.1", f"9.9.9.{i}") for i in range(3)] == [401, 401, 429]
+    assert try_from("2.2.2.2", "9.9.9.9") == 401  # another visitor isn't affected
+
+    # Without Cloudflare in front, anyone could write that header, so we ignore it.
+    monkeypatch.setattr(get_settings(), "render", False)
+    assert [try_from(f"3.3.3.{i}", "") for i in range(3)] == [401, 401, 429]
 
 
 def test_test_tokens_are_limited(

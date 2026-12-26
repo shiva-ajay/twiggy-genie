@@ -32,6 +32,7 @@ class Settings(BaseSettings):
     login_per_minute: int = Field(default=10, gt=0)
     mcp_per_minute: int = Field(default=120, gt=0)
     eval_tokens_per_minute: int = Field(default=60, gt=0)
+    render: bool = False  # Render sets RENDER=true on its servers by itself
     frontend_origin: str = "http://localhost:5173"
 
     # The AI models. If the first one fails, the fallback is used.
