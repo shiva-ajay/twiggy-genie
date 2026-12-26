@@ -304,6 +304,7 @@ flowchart LR
 - **Memory:** the Postgres checkpointer stores each conversation. The conversation must belong to the user. LangGraph creates its own `checkpoint...` tables at startup, and Alembic ignores them. The model sees the last 10 user messages.
 - **MCP connection:** Genie runs in the same server, so its MCP requests don't cross the internet. The protocol, token check and tools are the same as for outside apps.
 - **Model access:** `agent/llm.py` is the only file that uses LiteLLM. If the main model fails for any reason, such as no credits left, the fallback gets the same conversation. The models and their settings come from environment variables.
+- **Prompt caching:** the tools and fixed instructions come first, followed by a mark, and only then the user's details. The provider remembers everything up to the mark for about 30 minutes. The log shows how much came from the cache.
 
 `POST /api/chat` streams these events: `conversation`, `token`, `tool_start`, `tool_end`, `cart_updated`, `cart_question`, `confirmation_required`, `order_placed`, `error`, `done`. The `done` event holds the complete reply, which replaces the text shown so far. AI models often send a whole reply within a fraction of a second, so the web app (`useTyping.ts`) shows it word by word. Cards and buttons appear when the text is complete.
 
@@ -352,7 +353,7 @@ flowchart LR
 | Carts, orders, confirmations, profiles | Never |
 | Replies involving food, allergies, location, price or time | Never |
 
-Reusing a food answer between users could expose someone to an allergen, so only the fixed list is cached. To cut cost further, keep the prompt short, limit search results, and use the provider's prompt caching where available.
+Reusing a food answer between users could expose someone to an allergen, so only the fixed list is cached. To cut cost further, keep the prompt short and limit search results. The provider also caches our fixed instructions (section 9), but never a reply.
 
 ## 12. Tracing and evals
 

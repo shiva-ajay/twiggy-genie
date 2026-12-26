@@ -86,9 +86,10 @@ def new_message(text: str, last_question: dict[str, str] | None = None) -> dict[
 async def think(state: State, runtime: Run) -> dict[str, Any]:
     """Ask the AI what to do next: use tools, or reply to the user."""
     may_use_tools = state["tool_calls_used"] < MAX_TOOL_CALLS
-    system = {"role": "system", "content": INSTRUCTIONS + "\n" + runtime.context.about_user}
     reply = await ask_model(
-        messages=[system, *recent_messages(state["messages"])],
+        instructions=INSTRUCTIONS,
+        about_user=runtime.context.about_user,
+        messages=recent_messages(state["messages"]),
         tools=await runtime.context.tools.list_for_model(),
         may_use_tools=may_use_tools,
         on_text=lambda text: runtime.stream_writer(("token", {"text": text})),

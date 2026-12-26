@@ -14,6 +14,7 @@ from app.agent.llm import ask_model
 from app.core.config import get_settings
 from app.core.errors import AppError
 
+SYSTEM = ("Fixed text", "Cart: empty")
 QUESTION = [{"role": "user", "content": "my-private-question"}]
 TOOLS = [
     {
@@ -100,7 +101,7 @@ def providers(monkeypatch: pytest.MonkeyPatch) -> Iterator[tuple[FakeProvider, F
 
 
 def ask() -> Any:
-    return asyncio.run(ask_model(QUESTION, TOOLS))
+    return asyncio.run(ask_model(*SYSTEM, QUESTION, TOOLS))
 
 
 def test_openrouter_is_used_first(providers: tuple[FakeProvider, FakeProvider]) -> None:
@@ -110,6 +111,21 @@ def test_openrouter_is_used_first(providers: tuple[FakeProvider, FakeProvider]) 
     assert openrouter.requests[0]["model"] == "openai/gpt-6-luna"
     assert openrouter.requests[0]["tools"] == TOOLS
     assert gateway.requests == []
+
+
+def test_the_fixed_text_is_marked_for_the_cache(
+    providers: tuple[FakeProvider, FakeProvider], caplog: pytest.LogCaptureFixture
+) -> None:
+    caplog.set_level("INFO")
+    ask()
+    system, question = providers[0].requests[0]["messages"]
+    mark = {"mode": "explicit"}
+    assert system["content"] == [
+        {"type": "text", "text": "Fixed text", "prompt_cache_breakpoint": mark},
+        {"type": "text", "text": "Cart: empty"},  # changes, so it comes after the mark
+    ]
+    assert question == QUESTION[0]
+    assert "input tokens from the cache" in caplog.text
 
 
 @pytest.mark.parametrize(
@@ -132,7 +148,8 @@ def test_llm_gateway_takes_over_when_openrouter_fails(
     assert len(openrouter.requests) == 1  # no waiting and retrying
     assert gateway.keys == ["Bearer gateway-secret"]  # never the other key
     assert gateway.requests[0]["model"] == "claude-haiku-5-5"
-    assert gateway.requests[0]["messages"] == QUESTION
+    system = {"role": "system", "content": "Fixed text\nCart: empty"}
+    assert gateway.requests[0]["messages"] == [system, *QUESTION]
     assert gateway.requests[0]["tools"] == TOOLS
 
 
@@ -186,7 +203,7 @@ def test_settings_reach_both_models(
 
 def test_the_reply_arrives_in_pieces(providers: tuple[FakeProvider, FakeProvider]) -> None:
     pieces: list[str] = []
-    reply = asyncio.run(ask_model(QUESTION, TOOLS, on_text=pieces.append))
+    reply = asyncio.run(ask_model(*SYSTEM, QUESTION, TOOLS, on_text=pieces.append))
     assert pieces == ["Let me ", "look."]
     assert reply.content == "Let me look."
     call = reply.tool_calls[0]
@@ -207,5 +224,5 @@ def test_fallback_takes_over_in_the_middle_of_a_reply(
 
 
 def test_tools_can_be_switched_off(providers: tuple[FakeProvider, FakeProvider]) -> None:
-    asyncio.run(ask_model(QUESTION, TOOLS, may_use_tools=False))
+    asyncio.run(ask_model(*SYSTEM, QUESTION, TOOLS, may_use_tools=False))
     assert providers[0].requests[0]["tool_choice"] == "none"

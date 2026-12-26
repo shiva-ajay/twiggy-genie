@@ -24,6 +24,8 @@ litellm.suppress_debug_info = True  # no extra text in our logs
 
 
 async def ask_model(
+    instructions: str,
+    about_user: str,
     messages: list[dict],
     tools: list[dict],
     may_use_tools: bool = True,
@@ -31,6 +33,8 @@ async def ask_model(
 ) -> Any:
     """Send the conversation to the main model and return its reply.
 
+    instructions must be the same text every time, so the AI provider can cache it.
+    Everything that changes, such as the cart and the time, belongs in about_user.
     on_text gets the reply piece by piece, so the user can read along.
     If the model fails for any reason, such as no credits left, a limit or an
     outage, the fallback model gets the same conversation.
@@ -43,14 +47,13 @@ async def ask_model(
         try:
             stream = await litellm.acompletion(
                 **connection,
-                messages=messages,
+                messages=[write_system_message(model, instructions, about_user), *messages],
                 tools=tools,
                 tool_choice="auto" if may_use_tools else "none",
                 temperature=settings.llm_temperature,
                 max_tokens=settings.llm_max_tokens,
                 timeout=settings.llm_timeout_seconds,
                 max_retries=0,  # don't wait: go straight to the fallback
-                drop_params=True,  # leave out settings that a model doesn't support
                 stream=True,
             )
             pieces = []
@@ -66,13 +69,39 @@ async def ask_model(
         if reply is None or not reply.choices:
             logger.warning("Model %s sent an empty reply", model)
             continue
-        logger.info("Model %s answered", model)
+        logger.info("Model %s answered%s", model, describe_cache(reply))
         return reply.choices[0].message
 
     raise AppError(503, "AI_UNAVAILABLE", "Genie can't answer right now. Try again soon.")
 
 
-def get_connection(model: str) -> dict[str, str] | None:
+def write_system_message(model: str, instructions: str, about_user: str) -> dict[str, Any]:
+    """Put the fixed text first, and mark for GPT-6 where it ends.
+
+    The provider then remembers our tools and instructions for about 30 minutes, instead of
+    reading them again for every message. What comes after the mark is always read again.
+    """
+    if "gpt-6" not in model:  # other models have their own way, or cache without a mark
+        return {"role": "system", "content": f"{instructions}\n{about_user}"}
+    mark = {"mode": "explicit"}
+    return {
+        "role": "system",
+        "content": [
+            {"type": "text", "text": instructions, "prompt_cache_breakpoint": mark},
+            {"type": "text", "text": about_user},
+        ],
+    }
+
+
+def describe_cache(reply: Any) -> str:
+    """For the log: how much of our text the provider already knew."""
+    usage = getattr(reply, "usage", None)
+    details = getattr(usage, "prompt_tokens_details", None)
+    cached = getattr(details, "cached_tokens", None) or 0
+    return f" ({cached} of {usage.prompt_tokens} input tokens from the cache)" if usage else ""
+
+
+def get_connection(model: str) -> dict[str, Any] | None:
     """Work out how to reach a model. None means that its provider has no key.
 
     Our model names start with the provider: "openrouter/..." or "llmgateway/...".
@@ -82,7 +111,9 @@ def get_connection(model: str) -> dict[str, str] | None:
 
     if provider == "openrouter":
         key = settings.openrouter_api_key.get_secret_value()
-        connection = {"model": model, "api_key": key}
+        # OpenRouter itself ignores settings that a model doesn't support. If LiteLLM did
+        # that (drop_params), it would also remove our mark for the cache.
+        connection = {"model": model, "api_key": key, "drop_params": False}
     elif provider == "llmgateway":
         key = settings.llm_gateway_api_key.get_secret_value()
         # LLM Gateway works like OpenAI, but at its own address.
@@ -90,6 +121,7 @@ def get_connection(model: str) -> dict[str, str] | None:
             "model": f"openai/{name}",
             "api_base": settings.llm_gateway_url,
             "api_key": key,
+            "drop_params": True,  # leave out settings that a model doesn't support
         }
     else:
         raise ValueError(f"Unknown AI provider in the model name: {model}")

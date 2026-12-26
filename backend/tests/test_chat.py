@@ -54,13 +54,20 @@ class FakeAI:
 
     async def __call__(
         self,
+        instructions: str,
+        about_user: str,
         messages: list[dict[str, Any]],
         tools: list[dict[str, Any]],
         may_use_tools: bool,
         on_text: Callable[[str], None],
     ) -> Any:
         self.requests.append(
-            {"messages": messages, "tools": tools, "may_use_tools": may_use_tools}
+            {
+                "about_user": about_user,
+                "messages": messages,
+                "tools": tools,
+                "may_use_tools": may_use_tools,
+            }
         )
         reply = self.script.pop(0)
         if isinstance(reply, Exception):
@@ -336,12 +343,12 @@ def test_the_ai_knows_the_user_but_not_the_secrets(
     ai.script = [say("It's on the way.")]
     talk(api, headers, "where is my order?")  # a new conversation
 
-    about_user = ai.requests[0]["messages"][0]["content"]
+    about_user = ai.requests[0]["about_user"]
     for expected in ["Name: Asha Rao", "Gender: female"]:
         assert expected in about_user
     for expected in ["City: Bengaluru", "Diet: veg", "Allergies: soy", "₹400", "Cart: empty"]:
         assert expected in about_user
-    about_user = ai.requests[-1]["messages"][0]["content"]
+    about_user = ai.requests[-1]["about_user"]
     assert "Bengaluru" in about_user and "order_id" in about_user
     assert f"1 x {DISHES['D2114']['name']} (D2114) from" in about_user  # what was ordered
     assert "minutes left" in about_user and "Time now:" in about_user
@@ -356,7 +363,7 @@ def test_genie_remembers_the_conversation(api: TestClient, ai: FakeAI) -> None:
     ai.script = [say("What do you like?"), say("Dosa it is.")]
     _, chat = talk(api, headers, "something nice")
     talk(api, headers, "a dosa", chat)
-    assert [m["content"] for m in ai.requests[-1]["messages"][1:]] == [
+    assert [m["content"] for m in ai.requests[-1]["messages"]] == [
         "something nice",
         "What do you like?",
         "a dosa",
@@ -364,7 +371,7 @@ def test_genie_remembers_the_conversation(api: TestClient, ai: FakeAI) -> None:
     # Another conversation starts fresh.
     ai.script = [say("Hello!")]
     talk(api, headers, "hi")
-    assert len(ai.requests[-1]["messages"]) == 2
+    assert len(ai.requests[-1]["messages"]) == 1
 
 
 def test_only_the_latest_messages_are_sent() -> None:
