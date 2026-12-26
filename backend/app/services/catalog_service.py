@@ -86,7 +86,11 @@ async def search_restaurants(
 
     message = None
     if not results:
-        message = explain_no_results(profile.city, too_slow)
+        closed = None
+        if filters.query:
+            closed_names = await catalog_cache.get_closed_names(session, profile.city)
+            closed = find_closed_restaurant(closed_names, filters.query)
+        message = explain_no_results(profile.city, too_slow, closed)
 
     logger.info("Search: user %s, %d restaurants found", profile.user_id, len(results))
     return SearchOutput(
@@ -124,7 +128,24 @@ def matches_filters(restaurant: Restaurant, dish: Dish, filters: SearchFilters) 
     return True
 
 
-def explain_no_results(city: str, too_slow: list[int]) -> str:
+def find_closed_restaurant(closed_names: list[str], query: str) -> str | None:
+    """Return the closed restaurant that the user named, if any.
+
+    "Urban Junction 52", "dosa urban junction 52" and "urban junction" all mean
+    Urban Junction 52. A single word such as "dosa" is a dish, not a restaurant.
+    """
+    for name in closed_names:
+        name_without_number = name.rsplit(" ", maxsplit=1)[0]
+        if has_every_word(query, name):
+            return name
+        if query.lower().strip() == name_without_number.lower():
+            return name
+    return None
+
+
+def explain_no_results(city: str, too_slow: list[int], closed: str | None) -> str:
+    if closed:
+        return f"{closed} is closed right now. Choose another restaurant."
     if too_slow:
         return (
             "Nothing can arrive in that time. "

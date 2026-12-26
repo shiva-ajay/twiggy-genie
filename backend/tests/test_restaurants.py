@@ -267,3 +267,35 @@ def test_bad_requests(api: TestClient) -> None:
 )
 def test_open_hours(hours: str, now: time, expected: bool) -> None:
     assert is_within_hours(hours, now) is expected
+
+
+@pytest.mark.parametrize(
+    "query", ["Urban Junction 52", "urban junction", "dosa from urban junction 52"]
+)
+def test_search_says_that_a_restaurant_is_closed(api: TestClient, query: str) -> None:
+    result = search(api, login(api, "Hyderabad"), query=query)
+    assert result["restaurants"] == []
+    assert result["message"] == (
+        "Urban Junction 52 is closed right now. Choose another restaurant."
+    )
+
+
+@pytest.mark.parametrize(
+    ("city", "query"),
+    [
+        ("Pune", "Urban Junction 52"),  # closed, but in another city
+        ("Hyderabad", "junction"),  # too vague
+        ("Hyderabad", "pizza"),
+    ],
+)
+def test_other_searches_never_mention_a_closed_restaurant(
+    api: TestClient, city: str, query: str
+) -> None:
+    result = search(api, login(api, city), query=query)
+    assert "is closed right now" not in (result["message"] or "")
+
+
+def test_an_open_restaurant_with_the_same_name_is_shown(api: TestClient) -> None:
+    result = search(api, login(api, "Delhi"), query="sweet kitchen")  # 39 is closed, 81 is open
+    assert [r["restaurant"]["name"] for r in result["restaurants"]] == ["Sweet Kitchen 81"]
+    assert result["message"] is None

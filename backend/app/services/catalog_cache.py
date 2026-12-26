@@ -41,6 +41,16 @@ async def get_city(session: AsyncSession, city: str) -> Catalog:
     return restaurants, dishes
 
 
+async def get_closed_names(session: AsyncSession, city: str) -> list[str]:
+    """Needed only when a search finds nothing, so it isn't saved in Redis."""
+    query = (
+        select(Restaurant.name)
+        .where(Restaurant.city == city, Restaurant.is_open.is_(False))
+        .order_by(Restaurant.id)
+    )
+    return list(await session.scalars(query))
+
+
 async def get_restaurant(session: AsyncSession, restaurant_id: str) -> Catalog:
     """One restaurant with its dishes. Both lists are empty if it doesn't exist."""
     saved = await read_cache(menu_key(restaurant_id))
