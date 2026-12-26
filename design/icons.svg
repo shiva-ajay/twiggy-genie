@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 112" width="640" height="112" role="img" aria-label="Tab icons: thin grey outlines, and filled with a bold name when selected" font-family="system-ui, Segoe UI, Roboto, sans-serif">
+<rect width="640" height="112" fill="white"/>
+<path transform="translate(50 24)" d="M4 22L18 8L32 22V42H22V31H14V42H4Z" fill="none" stroke="#5b6270" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/><text x="68" y="92" text-anchor="middle" font-size="15" font-weight="400" fill="#5b6270">Home</text>
+<path transform="translate(160 24)" d="M4 10H32V32H16L8 40V32H4Z" fill="#cc1f66" stroke="#cc1f66" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/><text x="178" y="92" text-anchor="middle" font-size="15" font-weight="600" fill="#cc1f66">Genie</text>
+<path transform="translate(270 24)" d="M8 20H28L30 42H6ZM12 20a6 7 0 0 1 12 0" fill="none" stroke="#5b6270" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/><text x="288" y="92" text-anchor="middle" font-size="15" font-weight="400" fill="#5b6270">Cart</text>
+<rect x="150" y="8" width="56" height="4" fill="#cc1f66"/>
+<text x="360" y="46" font-size="14" fill="#5b6270">Not selected: thin grey outline</text>
+<text x="360" y="70" font-size="14" fill="#cc1f66">Selected: filled, bold name, line on top</text>
+</svg>

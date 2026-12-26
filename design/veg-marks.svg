@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 344 164" width="344" height="164" role="img" aria-label="Veg mark: green circle in a green square. Non-veg mark: brown triangle in a brown square" font-family="system-ui, Segoe UI, Roboto, sans-serif">
+<rect width="344" height="164" fill="white"/>
+<rect x="50" y="30" width="64" height="64" rx="8.0" fill="white" stroke="#0f7a4f" stroke-width="7.111111111111111"/><circle cx="82.0" cy="62.0" r="16.0" fill="#0f7a4f"/>
+<text x="82" y="122" font-size="17" fill="#1f2430" font-weight="600" text-anchor="middle">Veg</text>
+<text x="82" y="144" font-size="14" fill="#5b6270" font-weight="400" text-anchor="middle">Green circle</text>
+<rect x="230" y="30" width="64" height="64" rx="8.0" fill="white" stroke="#8b4513" stroke-width="7.111111111111111"/><path d="M262.0 45.36L279.28 76.08H244.72Z" fill="#8b4513"/>
+<text x="262" y="122" font-size="17" fill="#1f2430" font-weight="600" text-anchor="middle">Non-veg</text>
+<text x="262" y="144" font-size="14" fill="#5b6270" font-weight="400" text-anchor="middle">Brown triangle</text>
+</svg>

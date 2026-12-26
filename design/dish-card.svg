@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 870 260" width="870" height="260" role="img" aria-label="Dish card: text on the left, picture on the right, Add button over the edge of the picture" font-family="system-ui, Segoe UI, Roboto, sans-serif">
+<rect width="870" height="260" fill="white"/>
+<rect x="230" y="30" width="440" height="200" rx="16" fill="white" stroke="#cfd3da" stroke-width="1"/>
+<rect x="250" y="52" width="16" height="16" rx="2.0" fill="white" stroke="#0f7a4f" stroke-width="1.7777777777777777"/><circle cx="258.0" cy="60.0" r="4.0" fill="#0f7a4f"/>
+<text x="274" y="65" font-size="14" fill="#5b6270" font-weight="400" text-anchor="start">Veg</text>
+<text x="250" y="96" font-size="19" fill="#1f2430" font-weight="600" text-anchor="start">Mysore Masala Dosa</text>
+<text x="250" y="122" font-size="17" fill="#1f2430" font-weight="400" text-anchor="start">₹272</text>
+<text x="250" y="148" font-size="15" fill="#5b6270" font-weight="400" text-anchor="start">Arrives in 19 minutes</text>
+<text x="250" y="172" font-size="15" fill="#5b6270" font-weight="400" text-anchor="start">Spice 3 of 5</text>
+<rect x="494" y="50" width="156" height="140" rx="12" fill="#fdf0d3" stroke="none" stroke-width="1"/>
+<g transform="translate(572 112) scale(1)"><circle r="46" fill="white" stroke="#e0c58a" stroke-width="3"/><path d="M-32 8Q0 -30 32 8Q0 22 -32 8Z" fill="#d9962f"/><path d="M-26 6Q0 -20 26 6" stroke="#a9681a" stroke-width="2.5" fill="none"/><circle cx="-13" cy="24" r="8" fill="#e8efe0"/><circle cx="11" cy="25" r="8" fill="#c8452c"/></g>
+<rect x="512" y="170" width="120" height="40" rx="8" fill="white" stroke="#cfd3da" stroke-width="1"/>
+<text x="572" y="196" font-size="17" fill="#0f7a4f" font-weight="600" text-anchor="middle">Add</text>
+<path d="M246 60L190 60" stroke="#a01550" stroke-width="1.5" fill="none"/><circle cx="246" cy="60" r="3" fill="#a01550"/>
+<text x="182" y="65" font-size="14" fill="#a01550" font-weight="400" text-anchor="end">Veg mark first</text>
+<path d="M246 90L190 96" stroke="#a01550" stroke-width="1.5" fill="none"/><circle cx="246" cy="90" r="3" fill="#a01550"/>
+<text x="182" y="101" font-size="14" fill="#a01550" font-weight="400" text-anchor="end">Name is largest</text>
+<path d="M246 117L190 132" stroke="#a01550" stroke-width="1.5" fill="none"/><circle cx="246" cy="117" r="3" fill="#a01550"/>
+<text x="182" y="137" font-size="14" fill="#a01550" font-weight="400" text-anchor="end">Price and time</text>
+<path d="M650 90L712 80" stroke="#a01550" stroke-width="1.5" fill="none"/><circle cx="650" cy="90" r="3" fill="#a01550"/>
+<text x="720" y="85" font-size="14" fill="#a01550" font-weight="400" text-anchor="start">Picture, corners 12</text>
+<path d="M632 192L712 196" stroke="#a01550" stroke-width="1.5" fill="none"/><circle cx="632" cy="192" r="3" fill="#a01550"/>
+<text x="720" y="192" font-size="14" fill="#a01550" font-weight="400" text-anchor="start">Button hangs over</text>
+<text x="720" y="210" font-size="14" fill="#a01550" font-weight="400" text-anchor="start">the picture edge</text>
+</svg>

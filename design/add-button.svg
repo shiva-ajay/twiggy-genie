@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 500 150" width="500" height="150" role="img" aria-label="The Add button becomes minus, one, plus, in the same place" font-family="system-ui, Segoe UI, Roboto, sans-serif">
+<rect width="500" height="150" fill="white"/>
+<rect x="40" y="50" width="140" height="44" rx="8" fill="white" stroke="#cfd3da" stroke-width="1"/>
+<text x="110" y="78" font-size="18" fill="#0f7a4f" font-weight="600" text-anchor="middle">Add</text>
+<text x="110" y="124" font-size="15" fill="#5b6270" font-weight="400" text-anchor="middle">Before</text>
+<path d="M210 72H262M254 64L262 72L254 80" stroke="#5b6270" stroke-width="2" fill="none"/>
+<text x="236" y="54" font-size="14" fill="#5b6270" font-weight="400" text-anchor="middle">tap</text>
+<rect x="292" y="50" width="140" height="44" rx="8" fill="white" stroke="#cfd3da" stroke-width="1"/>
+<text x="318" y="79" font-size="22" fill="#0f7a4f" font-weight="600" text-anchor="middle">−</text>
+<text x="362" y="78" font-size="18" fill="#0f7a4f" font-weight="600" text-anchor="middle">1</text>
+<text x="406" y="79" font-size="22" fill="#0f7a4f" font-weight="600" text-anchor="middle">+</text>
+<text x="362" y="124" font-size="15" fill="#5b6270" font-weight="400" text-anchor="middle">After: same place, same size</text>
+</svg>

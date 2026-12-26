@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 150" width="640" height="150" role="img" aria-label="Order tracking: placed, cooking, on the way, delivered, with the minutes left" font-family="system-ui, Segoe UI, Roboto, sans-serif">
+<rect width="640" height="150" fill="white"/>
+<text x="40" y="44" font-size="20" fill="#1f2430" font-weight="600" text-anchor="start">Arrives in about 12 minutes</text>
+<path d="M80 88H240" stroke="#0f7a4f" stroke-width="6"/>
+<path d="M240 88H400" stroke="#cfd3da" stroke-width="6"/>
+<path d="M400 88H560" stroke="#cfd3da" stroke-width="6"/>
+<circle cx="80" cy="88" r="12" fill="#0f7a4f" stroke="#0f7a4f" stroke-width="4"/>
+<text x="80" y="126" font-size="15" fill="#1f2430" font-weight="400" text-anchor="middle">Placed</text>
+<circle cx="240" cy="88" r="12" fill="#0f7a4f" stroke="#0f7a4f" stroke-width="4"/>
+<text x="240" y="126" font-size="15" fill="#1f2430" font-weight="600" text-anchor="middle">Cooking</text>
+<circle cx="400" cy="88" r="12" fill="white" stroke="#cfd3da" stroke-width="4"/>
+<text x="400" y="126" font-size="15" fill="#5b6270" font-weight="400" text-anchor="middle">On the way</text>
+<circle cx="560" cy="88" r="12" fill="white" stroke="#cfd3da" stroke-width="4"/>
+<text x="560" y="126" font-size="15" fill="#5b6270" font-weight="400" text-anchor="middle">Delivered</text>
+</svg>
