@@ -47,13 +47,46 @@ export type Dish = {
   veg_type: string;
   spice_level: number;
   eta_minutes: number;
+  // Only on a menu:
+  rating?: number;
+  allergens?: string[];
+  jain_friendly?: boolean;
 };
 
+export type Restaurant = {
+  id: string;
+  name: string;
+  city: string;
+  cuisine: string;
+  rating: number;
+  distance_km: number;
+  open_hours: string;
+  within_open_hours: boolean;
+};
+
+export type RestaurantResult = {
+  restaurant: Restaurant;
+  matching_dishes: number;
+  lowest_price: number;
+  fastest_eta_minutes: number;
+  top_dishes: Omit<Dish, "restaurant_name">[]; // up to 3
+};
+
+export type MenuDish = Omit<Dish, "restaurant_name"> & {
+  rating: number;
+  allergens: string[];
+  jain_friendly: boolean;
+  can_add: boolean;
+  blocked_reasons: string[]; // such as "Contains peanut"
+};
+
+// What this user can eat in their city.
+export type Choices = { dishes: string[]; cuisines: string[] };
+
+export type Menu = { restaurant: Restaurant; dishes: MenuDish[] };
+
 export type SearchResult = {
-  restaurants: {
-    restaurant: { id: string; name: string; rating: number };
-    top_dishes: Omit<Dish, "restaurant_name">[];
-  }[];
+  restaurants: RestaurantResult[]; // only this page of them
   total_restaurants: number;
   message: string | null; // says why, when nothing matched
 };

@@ -22,14 +22,20 @@ type Props = {
   busy: boolean;
   happy: boolean;
   still: boolean; // no animations
+  dishNames: string[] | null; // what this user can eat; null = not known yet
   onAsk: (message: string) => void;
 };
 
 // The top of the home page: the message box, Genie, and the dish he shows in its own frame.
-export function Hero({ busy, happy, still, onAsk }: Props) {
-  const { typed, shown } = useExamples(still);
+export function Hero({ busy, happy, still, dishNames, onAsk }: Props) {
+  // Never show a dish that the user is allergic to.
+  const good = EXAMPLES.filter(({ dish }) => dishNames?.includes(dish));
+  // If none of them fits, use the first dish that does. It has no 3D model, only a picture.
+  const other = dishNames?.[0] ?? "Masala Dosa";
+  const examples = good.length > 0 ? good : [{ text: `${other}, please`, dish: other }];
+  const { typed, shown } = useExamples(examples, still);
   const [no3d, setNo3d] = useState(false);
-  const { dish } = EXAMPLES[shown];
+  const { dish } = examples[shown];
   const flatDish = <img src={getPicture(dish)} alt="" />;
   return (
     <section className="hero">
@@ -44,8 +50,8 @@ export function Hero({ busy, happy, still, onAsk }: Props) {
         <div className="sun">
           <Genie happy={happy} />
         </div>
-        <figure className="wish">
-          {still || no3d ? (
+        <figure className={dishNames ? "wish" : "wish waiting"}>
+          {still || no3d || good.length === 0 ? (
             flatDish
           ) : (
             <Suspense fallback={flatDish}>
@@ -59,26 +65,27 @@ export function Hero({ busy, happy, still, onAsk }: Props) {
   );
 }
 
-function useExamples(still: boolean) {
-  const [index, setIndex] = useState(0);
-  const [length, setLength] = useState(EXAMPLES[0].text.length); // how many letters are typed
-  const { text } = EXAMPLES[index];
-  const isDone = length === text.length;
+function useExamples(examples: typeof EXAMPLES, still: boolean) {
+  const [count, setCount] = useState(0);
+  const index = count % examples.length; // the list can get shorter
+  const [length, setLength] = useState(examples[0].text.length); // how many letters are typed
+  const { text } = examples[index];
+  const isDone = length >= text.length;
 
   useEffect(() => {
     if (still) return setLength(text.length);
     const timer = setTimeout(
       () => {
         if (!isDone) return setLength(length + 1);
-        setIndex((index + 1) % EXAMPLES.length);
+        setCount(index + 1);
         setLength(0);
       },
       isDone ? WAIT_MS : TYPE_MS,
     );
     return () => clearTimeout(timer);
-  }, [index, length, still]);
+  }, [text, length, still]);
 
   // The old dish stays until the new wish is typed.
-  const shown = isDone ? index : (index + EXAMPLES.length - 1) % EXAMPLES.length;
+  const shown = isDone ? index : (index + examples.length - 1) % examples.length;
   return { typed: text.slice(0, length), shown };
 }

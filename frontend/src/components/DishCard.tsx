@@ -1,6 +1,8 @@
 import { getPicture } from "../pictures";
 import type { Cart, Dish } from "../types";
+import { ALLERGENS } from "./ProfileFields";
 import { Quantity } from "./Quantity";
+import { Rating } from "./RestaurantCard";
 
 // What every dish card needs to know about the cart.
 export type CartTools = {
@@ -26,12 +28,17 @@ export function DishCard({ dish, tools, excludeAllergens = [], showRestaurant = 
       <img src={getPicture(dish.name)} alt="" width={96} height={96} loading="lazy" />
       <h4>{dish.name}</h4>
       <div>
-        <p className="price">₹{dish.price}</p>
+        <p>
+          <span className="price">₹{dish.price}</span>{" "}
+          {dish.rating !== undefined && <Rating value={dish.rating} />}
+        </p>
         {showRestaurant && <p>{dish.restaurant_name}</p>}
         <p className="facts">
           <span className={`mark ${dish.veg_type}`} />
           {VEG_TYPES[dish.veg_type]}, {describeSpice(dish.spice_level)}
+          {dish.jain_friendly && ", Jain friendly"}
         </p>
+        {dish.allergens && <p className="facts">{describeAllergens(dish.allergens)}</p>}
         <p className="facts">Arrives in about {dish.eta_minutes} min</p>
       </div>
       <footer>
@@ -40,16 +47,22 @@ export function DishCard({ dish, tools, excludeAllergens = [], showRestaurant = 
         ) : (
           <button
             className="add"
-            aria-label={`Add ${dish.name}`}
+            aria-label={`Add to cart: ${dish.name}`}
             disabled={tools.busy}
             onClick={() => tools.onAdd(dish, excludeAllergens)}
           >
-            Add
+            Add to cart
           </button>
         )}
       </footer>
     </article>
   );
+}
+
+// "Listed", because we only know what the restaurant tells us.
+function describeAllergens(allergens: string[]): string {
+  if (allergens.length === 0) return "No allergens listed";
+  return `Contains ${allergens.map((name) => ALLERGENS[name].toLowerCase()).join(", ")}`;
 }
 
 function describeSpice(level: number): string {

@@ -1,136 +1,152 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 
-import { searchRestaurants } from "../api";
-import { type CartTools, DishCard } from "../components/DishCard";
+import { getChoices, searchRestaurants } from "../api";
 import { Hero } from "../components/Hero";
 import { HowItWorks } from "../components/HowItWorks";
-import { LocationForm } from "../components/LocationForm";
-import type { Profile, SearchResult } from "../types";
+import { ALLERGENS, DIETS } from "../components/ProfileFields";
+import { RestaurantCard } from "../components/RestaurantCard";
+import { CUISINES } from "../cuisines";
+import { getPicture } from "../pictures";
+import type { Choices, Profile, RestaurantResult } from "../types";
 
-// The 8 cuisines that the restaurants have.
-const CUISINES = [
-  { name: "Biryani", picture: "chicken-biryani", color: "#ffe08a", hot: true },
-  { name: "South Indian", picture: "dosa", color: "#8fe0a8", hot: false },
-  { name: "Chinese", picture: "noodles", color: "#ff9f8a", hot: true },
-  { name: "North Indian", picture: "butter-chicken", color: "#9fd8ff", hot: true },
-  { name: "Street Food", picture: "pani-puri", color: "#b9e769", hot: false },
-  { name: "Seafood", picture: "crab", color: "#8ee6e0", hot: false },
-  { name: "Healthy", picture: "paneer-salad", color: "#ffc27a", hot: false },
-  { name: "Desserts", picture: "gulab-jamun", color: "#d3b8ff", hot: false },
+// Each one finds the dishes with this word in their name.
+const DISHES = [
+  { word: "Dosa", picture: "Masala Dosa" },
+  { word: "Biryani", picture: "Hyderabadi Chicken Biryani" },
+  { word: "Noodles", picture: "Veg Hakka Noodles" },
+  { word: "Paneer", picture: "Paneer Butter Masala" },
+  { word: "Idli", picture: "Idli Sambar" },
+  { word: "Chicken", picture: "Butter Chicken" },
+  { word: "Thali", picture: "Veg Thali" },
+  { word: "Fried Rice", picture: "Schezwan Fried Rice" },
+  { word: "Pani Puri", picture: "Pani Puri" },
+  { word: "Pav Bhaji", picture: "Pav Bhaji" },
+  { word: "Salad", picture: "Quinoa Salad" },
+  { word: "Gulab Jamun", picture: "Gulab Jamun" },
+  { word: "Vada", picture: "Medu Vada" },
+  { word: "Manchurian", picture: "Veg Manchurian" },
+  { word: "Kathi Roll", picture: "Chicken Kathi Roll" },
+  { word: "Paratha", picture: "Aloo Paratha" },
+  { word: "Chole Bhature", picture: "Chole Bhature" },
+  { word: "Rasmalai", picture: "Rasmalai" },
+  { word: "Fish", picture: "Fish Fry" },
+  { word: "Khichdi", picture: "Millet Khichdi" },
 ];
-// What each button adds to the search.
-const FILTERS: Record<string, Record<string, string>> = {
-  "Under 30 min": { max_eta_minutes: "30" },
-  "Under ₹300": { max_price: "300" },
-  Spicy: { min_spice: "3" },
-  "Veg only": { veg_only: "true" },
-};
+const DISHES_SHOWN = 12; // two full rows
+const COLORS = ["#c5f0d1", "#ffedb8", "#ffd0c5", "#cfebff", "#e7dafe", "#ffe0bc", "#c8f2ef"];
+const SUGGESTIONS = 6;
+const OR_LIST = new Intl.ListFormat("en-GB", { type: "disjunction" }); // "dairy, egg or soy"
 
 type Props = {
   profile: Profile;
-  tools: CartTools;
+  busy: boolean;
   happy: boolean;
   still: boolean;
   onAsk: (message: string) => void;
-  onProfileSaved: (profile: Profile) => void;
-  onError: (message: string) => void;
 };
 
-export function FoodPage({ profile, tools, happy, still, onAsk, onProfileSaved, onError }: Props) {
-  const [cuisine, setCuisine] = useState<string | null>(null);
-  const [filters, setFilters] = useState<string[]>([]);
-  const [result, setResult] = useState<SearchResult | null>(null); // null = searching
-  const results = useRef<HTMLElement>(null);
+// The start page. Its links open RestaurantsPage and MenuPage (see place.ts).
+export function FoodPage({ profile, busy, happy, still, onAsk }: Props) {
+  const [choices, setChoices] = useState<Choices | null>(null); // null = loading
+  const [suggested, setSuggested] = useState<RestaurantResult[]>([]);
+  const [error, setError] = useState("");
+  const [tries, setTries] = useState(0);
 
-  // Search again when the cuisine, a filter or the profile changes.
+  // Both follow the diet and allergies, so load them again after a profile change.
   useEffect(() => {
-    if (cuisine === null || !profile.address) return;
-    let isOld = false; // a newer search has started, so ignore this answer
-    setResult(null);
-    const chosen = filters.map((name) => FILTERS[name]);
-    searchRestaurants(Object.assign({ cuisine }, ...chosen)).then(
-      (found) => !isOld && setResult(found),
-      (problem: Error) => !isOld && onError(problem.message),
+    let isOld = false;
+    setError("");
+    Promise.all([getChoices(), searchRestaurants({ limit: String(SUGGESTIONS) })]).then(
+      ([newChoices, found]) => {
+        if (isOld) return;
+        setChoices(newChoices);
+        setSuggested(found.restaurants);
+      },
+      (problem: Error) => !isOld && setError(problem.message),
     );
     return () => {
       isOld = true;
     };
-  }, [cuisine, filters, profile]);
+  }, [profile, tries]);
 
-  useEffect(() => {
-    if (cuisine !== null) results.current?.scrollIntoView();
-  }, [cuisine]);
-
-  function toggleFilter(name: string) {
-    const others = filters.filter((other) => other !== name);
-    setFilters(others.length < filters.length ? others : [...others, name]);
-  }
-
+  const dishes = DISHES.filter(({ word }) => findDish(choices, word)).slice(
+    0,
+    DISHES_SHOWN,
+  );
+  const cuisines = CUISINES.filter(({ name }) => choices?.cuisines.includes(name));
   return (
     <div className="food-page">
-      <Hero busy={tools.busy} happy={happy} still={still} onAsk={onAsk} />
+      <Hero
+        busy={busy}
+        happy={happy}
+        still={still}
+        dishNames={choices?.dishes ?? null}
+        onAsk={onAsk}
+      />
 
       <section className="page">
-        <h2>Or pick what you feel like eating</h2>
-        <ul className="cuisines">
-          {CUISINES.map(({ name, picture, color, hot }) => (
-            <li key={name}>
-              <button
-                style={{ background: color }}
-                aria-pressed={name === cuisine}
-                onClick={() => setCuisine(name)}
-              >
-                {name}
-                <span className={hot ? "plate hot" : "plate"}>
-                  <img src={`/art/${picture}.png`} alt="" width={96} height={96} />
+        <h2>Pick a dish</h2>
+        <p>{describeProfile(profile)}</p>
+        {error && (
+          <div className="error box" role="alert">
+            {error}
+            <button onClick={() => setTries(tries + 1)}>Try again</button>
+          </div>
+        )}
+        <ul className="dish-links">
+          {dishes.map(({ word, picture }, index) => (
+            <li key={word}>
+              <a href={`#dish=${encodeURIComponent(word)}`}>
+                <span style={{ background: COLORS[index % COLORS.length] }}>
+                  <img
+                    // Chicken biryani for some people, veg biryani for others.
+                    src={getPicture(
+                      choices?.dishes.includes(picture) ? picture : findDish(choices, word)!,
+                    )}
+                    alt=""
+                    width={96}
+                    height={96}
+                  />
                 </span>
-              </button>
+                {word}
+              </a>
             </li>
           ))}
         </ul>
       </section>
 
-      {cuisine !== null && !profile.address && (
-        <section className="page" ref={results}>
-          <h2>Where should we deliver?</h2>
-          <p>Then you see restaurants near you, and when the food arrives.</p>
-          <LocationForm profile={profile} onSaved={onProfileSaved} />
-        </section>
-      )}
-
-      {cuisine !== null && profile.address && (
-        <section className="page" ref={results}>
-          <h2>
-            {cuisine} in {profile.city}
-          </h2>
-          <div className="filters">
-            {Object.keys(FILTERS).map((name) => (
-              <button
-                key={name}
-                aria-pressed={filters.includes(name)}
-                onClick={() => toggleFilter(name)}
-              >
+      <section className="page">
+        <h2>Pick a kind of food</h2>
+        <ul className="cuisines">
+          {cuisines.map(({ name, picture, color, hot }) => (
+            <li key={name}>
+              <a style={{ background: color }} href={`#cuisine=${encodeURIComponent(name)}`}>
                 {name}
-              </button>
-            ))}
-          </div>
-          <p role="status">{describe(result)}</p>
-          {result?.restaurants.map(({ restaurant, top_dishes }) => (
-            <section key={restaurant.id} className="restaurant">
-              <h3>
-                {restaurant.name} <span className="facts">rated {restaurant.rating} of 5</span>
-              </h3>
-              <div className="dishes">
-                {top_dishes.map((dish) => (
-                  <DishCard
-                    key={dish.id}
-                    dish={{ ...dish, restaurant_name: restaurant.name }}
-                    tools={tools}
-                  />
-                ))}
-              </div>
-            </section>
+                <span className={hot ? "plate hot" : "plate"}>
+                  <img src={`/art/${picture}.png`} alt="" width={96} height={96} />
+                </span>
+              </a>
+            </li>
           ))}
+        </ul>
+      </section>
+
+      {suggested.length > 0 && (
+        <section className="suggested">
+          <div className="page">
+            <h2>Suggested for you in {profile.city}</h2>
+            <p>The best rated restaurants that are open now and have food you can eat.</p>
+            <ul className="shops">
+              {suggested.map((result) => (
+                <li key={result.restaurant.id}>
+                  <RestaurantCard result={result} />
+                </li>
+              ))}
+            </ul>
+            <a className="button primary" href="#list=all">
+              See all restaurants
+            </a>
+          </div>
         </section>
       )}
 
@@ -139,9 +155,14 @@ export function FoodPage({ profile, tools, happy, still, onAsk, onProfileSaved, 
   );
 }
 
-function describe(result: SearchResult | null): string {
-  if (result === null) return "Looking for food near you";
-  if (result.message) return result.message;
-  const count = result.total_restaurants;
-  return count === 1 ? "1 restaurant" : `${count} restaurants, best rated first`;
+function findDish(choices: Choices | null, word: string): string | undefined {
+  return choices?.dishes.find((name) => name.includes(word));
+}
+
+// Says "listed", because we only know the allergens that the restaurant lists.
+function describeProfile({ diet, allergens }: Profile): string {
+  const names = allergens.map((name) => ALLERGENS[name].toLowerCase());
+  const food = diet === "nonveg" ? "All kinds of food" : `${DIETS[diet]} food`;
+  if (names.length === 0) return `${food}, as in your profile.`;
+  return `${food} with no ${OR_LIST.format(names)} listed, as in your profile.`;
 }

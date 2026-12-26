@@ -15,7 +15,7 @@ are our own sketches, not Swiggy screenshots.
 2. Say in one short reason why a dish is suggested: "under ₹300, veg, 19 minutes".
 3. Show the full total before asking for a yes.
 4. Never order without a clear yes to the dishes, total and address.
-5. Warn before emptying the cart, and say what will be lost.
+5. If a new dish empties the cart, say what was removed and offer Undo.
 6. Say only what really happened. Never "placed" before it is placed.
 7. Jokes only when nothing is at stake. Plain words for money, allergies and errors.
 8. Animations are short: 0.1 to 0.3 seconds.
@@ -46,7 +46,7 @@ This is the most useful part, because Swiggy has written rules for assistants li
 | Show the cart as item, quantity, price and total (same source) | The cart and order slip do this |
 | Show the cart, total and address, ask, and wait for a clear yes ([source](https://mcp.swiggy.com/builders/docs/reference/food/place_food_order.md)) | Our code enforces it |
 | Read the cart again before changing or confirming it ([source](https://mcp.swiggy.com/builders/docs/build/agent-patterns/multi-turn-state.md)) | A changed cart needs a new preview |
-| Say what will be lost before emptying a cart (same source) | To build, in the card's Add button |
+| Say what will be lost before emptying a cart (same source) | We add the dish at once, then say what was removed and offer Undo |
 | Never blindly repeat an order after a timeout ([source](https://mcp.swiggy.com/builders/docs/build/ship-to-production.md)) | Each confirmation ID works only once |
 | Never show IDs or codes ([source](https://mcp.swiggy.com/builders/docs/build/agent-patterns/voice-vs-chat.md)) | Genie is told not to |
 | After a search, wait for the user before adding to the cart ([source](https://mcp.swiggy.com/builders/docs/reference/food/search_menu.md)) | **Different:** Genie adds its best match when the request is clear. Decide later whether to change this |
@@ -180,7 +180,7 @@ What research and official advice say, beyond Swiggy.
 | Block double orders | One unique key for each try ([Stripe](https://docs.stripe.com/api/idempotent_requests)) | Each confirmation ID works once |
 | Start with 2 or 3 choices | Two did best in a large shopping test in China ([UCLA](https://anderson-review.ucla.edu/as-few-as-three-options-can-be-too-many-for-online-shoppers)), not a food test | Genie names its best one or two; the cards show up to 6 |
 | Show allergens in words, before ordering | UK official advice ([Food Standards Agency](https://www.gov.uk/government/publications/allergen-information-for-non-prepacked-foods-best-practice/allergen-information-for-non-prepacked-foods-best-practice)) | Say "no peanut listed", never "safe" |
-| When something will be lost, say what, and name the buttons by result | Expert advice ([Nielsen Norman Group](https://www.nngroup.com/articles/confirmation-dialog/)) | "Keep my cart" and "Start new cart" |
+| When something will be lost, say what, and name the buttons by result | Expert advice ([Nielsen Norman Group](https://www.nngroup.com/articles/confirmation-dialog/)) | No question: the note says what was removed, and its button is "Undo" |
 | Add nothing by default and invent no hurry | India's dark pattern guidelines ([law firm summary](https://www.barandbench.com/law-firms/view-point/ccpa-steps-in-to-curb-dark-patterns)) | No tips, no "only 2 left" |
 | Make buttons 48 pixels high, 8 apart | Google's advice ([web.dev](https://web.dev/articles/accessible-tap-targets)); the minimum is 24 ([W3C](https://www.w3.org/WAI/WCAG22/Understanding/target-size-minimum.html)) | Check every button on a phone |
 | Keep past orders and diet filters close | Missing in several of the 8 food services reviewed ([Baymard, 2026](https://baymard.com/blog/food-delivery-and-takeout-ux-benchmark-2026)) | Orders sit next to the chat; the diet always applies |

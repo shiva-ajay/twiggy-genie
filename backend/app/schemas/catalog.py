@@ -56,6 +56,20 @@ class SearchFilters(BaseModel):
     limit: int = Field(default=10, ge=1, le=20, description="Most restaurants to return")
 
 
+Sort = Literal["rating", "time", "price"]
+
+
+class ListFilters(SearchFilters):
+    """The website's list has three more inputs. The AI tool doesn't need them."""
+
+    dish: str | None = Field(
+        default=None, max_length=100, description="Words in the dish name only"
+    )
+    sort: Sort = Field(default="rating", description="What comes first")
+    offset: int = Field(
+        default=0, ge=0, le=1000, description="How many restaurants to skip"
+    )
+
 
 class DishOutput(BaseModel):
     id: str
@@ -88,6 +102,8 @@ class RestaurantOutput(BaseModel):
 class RestaurantResult(BaseModel):
     restaurant: RestaurantOutput
     matching_dishes: int
+    lowest_price: int  # of the matching dishes
+    fastest_eta_minutes: int
     top_dishes: list[DishOutput]
 
 
@@ -97,6 +113,13 @@ class SearchOutput(BaseModel):
     total_restaurants: int
     restaurants: list[RestaurantResult]
     message: str | None  # says why, when nothing matched
+
+
+class ChoicesOutput(BaseModel):
+    """What this user can eat in their city, for the picks on the start page."""
+
+    dishes: list[str]
+    cuisines: list[str]
 
 
 class MenuOutput(BaseModel):

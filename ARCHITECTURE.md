@@ -89,9 +89,10 @@ twiggy-genie/
 │       ├── dishModels.ts     # The shapes of the 3D dishes on the home page
 │       ├── pixelPaint.ts     # Makes 3D shapes look like the pixel pictures
 │       ├── location.ts       # The browser's current location, and which city it is in
+│       ├── place.ts          # The open page, kept in the address (#dish=Dosa), so Back works
 │       ├── useChat.ts        # The conversation with Genie: messages, live reply, waiting for a yes
 │       ├── pictures.ts       # Which picture belongs to which dish
-│       ├── pages/            # LoginPage (also signup), HomePage, and its tabs: FoodPage, GeniePage, ProfilePage
+│       ├── pages/            # LoginPage (also signup), HomePage, and its tabs: FoodPage (then RestaurantsPage and MenuPage), GeniePage, ProfilePage
 │       ├── components/       # Hero, MagicDish (3D, three.js), GenieButton (his show, bottom right), DishCard, CartDrawer, OrderList, MessageBubble...
 │       ├── flyToCart.ts      # The dish that flies to the cart
 │       └── styles.css
@@ -244,7 +245,8 @@ Status is calculated from `placed_at` and the current time, so it stays correct 
 | `GET /api/profile`, `PUT /api/profile` | Read and update the profile |
 | `POST /api/auth/mcp-token` | Token for the user's own MCP client |
 | `POST /api/eval/token` | Fresh test user and token; exact contract in the problem statement |
-| `GET /api/restaurants`, `GET /api/restaurants/{id}/menu` | Search and menus |
+| `GET /api/restaurants`, `GET /api/restaurants/{id}/menu` | Search and menus. `dish` looks only at dish names, and `offset` with `limit` gives the next restaurants for the endless list. `sort` is `rating`, `time` or `price` |
+| `GET /api/restaurants/choices` | The dishes and cuisines that fit the user, for the start page |
 | `GET /api/cart`, `POST /api/cart/items` | Read and edit the cart |
 | `POST /api/orders/preview`, `POST /api/orders` | Preview, then place |
 | `GET /api/orders` | The latest 20 orders |

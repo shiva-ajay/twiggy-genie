@@ -9,12 +9,14 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.errors import AppError
 from app.db.models import Dish, Profile, Restaurant
 from app.schemas.catalog import (
+    ChoicesOutput,
     DishOutput,
     MenuOutput,
     RestaurantOutput,
     RestaurantResult,
     SearchFilters,
     SearchOutput,
+    Sort,
 )
 from app.services import eta_service, safety_service
 
@@ -27,8 +29,17 @@ TOP_DISHES = 3
 
 
 async def search_restaurants(
-    session: AsyncSession, profile: Profile, filters: SearchFilters
+    session: AsyncSession,
+    profile: Profile,
+    filters: SearchFilters,
+    dish_name: str | None = None,
+    sort: Sort = "rating",
+    offset: int = 0,
 ) -> SearchOutput:
+    """dish_name looks only at dishes, because "Dosa Cafe" also sells idli.
+
+    offset skips the restaurants that the website already shows.
+    """
     restaurants = await get_open_restaurants(session, profile.city)
     all_dishes = await get_dishes(session, restaurants)
 
@@ -45,6 +56,8 @@ async def search_restaurants(
                 continue
             if not matches_filters(restaurant, dish, filters):
                 continue
+            if dish_name and not has_every_word(dish.name, dish_name):
+                continue
             eta = eta_service.get_eta_minutes(dish.prep_minutes, road_km)
             if filters.max_eta_minutes is not None and eta > filters.max_eta_minutes:
                 too_slow.append(eta)
@@ -56,11 +69,18 @@ async def search_restaurants(
             result = RestaurantResult(
                 restaurant=restaurant_output(restaurant, road_km),
                 matching_dishes=len(good_dishes),
+                lowest_price=min(dish.price for dish in good_dishes),
+                fastest_eta_minutes=min(dish.eta_minutes for dish in good_dishes),
                 top_dishes=good_dishes[:TOP_DISHES],
             )
             results.append(result)
 
     results.sort(key=lambda result: result.restaurant.rating, reverse=True)
+    # A second sort keeps the best rated first among equal times or prices.
+    if sort == "time":
+        results.sort(key=lambda result: result.fastest_eta_minutes)
+    if sort == "price":
+        results.sort(key=lambda result: result.lowest_price)
 
     message = None
     if not results:
@@ -71,7 +91,7 @@ async def search_restaurants(
         city=profile.city,
         eta_is_approximate=not eta_service.has_exact_location(profile),
         total_restaurants=len(results),
-        restaurants=results[: filters.limit],
+        restaurants=results[offset : offset + filters.limit],
         message=message,
     )
 
@@ -92,12 +112,16 @@ async def get_dishes(session: AsyncSession, restaurants: list[Restaurant]) -> li
     return list(await session.scalars(query))
 
 
+def has_every_word(text: str, words: str) -> bool:
+    """So "chicken biryani" finds "Hyderabadi Chicken Biryani"."""
+    return all(word in text.lower() for word in words.lower().split())
+
+
 def matches_filters(restaurant: Restaurant, dish: Dish, filters: SearchFilters) -> bool:
     """Check every filter except delivery time."""
     if filters.query:
-        # Every word must appear, so "chicken biryani" finds "Hyderabadi Chicken Biryani".
-        text = f"{dish.name} {restaurant.name} {restaurant.cuisine}".lower()
-        if not all(word in text for word in filters.query.lower().split()):
+        text = f"{dish.name} {restaurant.name} {restaurant.cuisine}"
+        if not has_every_word(text, filters.query):
             return False
     if filters.cuisine and restaurant.cuisine != filters.cuisine:
         return False
@@ -124,6 +148,24 @@ def explain_no_results(city: str, too_slow: list[int]) -> str:
         f"No open restaurant in {city} has a dish that fits these filters "
         "and the saved diet and allergies."
     )
+
+
+# ---------- Start page ----------
+
+
+async def get_choices(session: AsyncSession, profile: Profile) -> ChoicesOutput:
+    """List the dishes and cuisines that fit the user's diet and allergies."""
+    restaurants = await get_open_restaurants(session, profile.city)
+    cuisines = {restaurant.id: restaurant.cuisine for restaurant in restaurants}
+
+    dish_names = set()
+    good_cuisines = set()
+    for dish in await get_dishes(session, restaurants):
+        if safety_service.get_blocked_reasons(dish, profile, extra_allergens=[]):
+            continue
+        dish_names.add(dish.name.split(" (")[0])  # "Masala Dosa (Large)" -> "Masala Dosa"
+        good_cuisines.add(cuisines[dish.restaurant_id])
+    return ChoicesOutput(dishes=sorted(dish_names), cuisines=sorted(good_cuisines))
 
 
 # ---------- Menu ----------

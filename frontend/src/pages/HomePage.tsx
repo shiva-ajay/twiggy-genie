@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import { addDish, cancelOrder, getCart, getOrders, getProfile, setQuantity } from "../api";
 import { CartDrawer } from "../components/CartDrawer";
@@ -8,23 +8,25 @@ import { GenieButton } from "../components/GenieButton";
 import { LocationBar } from "../components/LocationBar";
 import { LocationForm } from "../components/LocationForm";
 import { OrderList } from "../components/OrderList";
-import { SwitchCartDialog } from "../components/SwitchCartDialog";
 import { type Tab, Tabs } from "../components/Tabs";
 import { flyToCart } from "../flyToCart";
+import { readPlace, usePlace } from "../place";
 import type { Cart, Dish, OrderSummary, Profile } from "../types";
 import { useChat } from "../useChat";
 import { FoodPage } from "./FoodPage";
 import { GeniePage } from "./GeniePage";
+import { MenuPage } from "./MenuPage";
 import { ProfilePage } from "./ProfilePage";
+import { RestaurantsPage } from "./RestaurantsPage";
 
 const FINISHED = ["DELIVERED", "CANCELLED"];
 const ORDER_REFRESH_MS = 5000;
 const HAPPY_MS = 1500;
 
-type NewDish = { dish: Dish; excludeAllergens: string[] };
-
 export function HomePage({ onLogOut }: { onLogOut: () => void }) {
   const [tab, setTab] = useState<Tab>("food");
+  const place = usePlace();
+  const { search, restaurantId } = readPlace(place);
   const [cartOpen, setCartOpen] = useState(false);
   const [profile, setProfile] = useState<Profile | null>(null);
   const [cart, setCart] = useState<Cart | null>(null);
@@ -34,8 +36,9 @@ export function HomePage({ onLogOut }: { onLogOut: () => void }) {
   const [still, setStill] = useState(localStorage.getItem("twiggy-still") === "yes");
   // The user's message, kept while Genie asks where to deliver.
   const [waitingMessage, setWaitingMessage] = useState<string | null>(null);
-  // A dish from another restaurant, kept while we ask about the old cart.
-  const [otherDish, setOtherDish] = useState<NewDish | null>(null);
+  // The cart that a dish from another restaurant replaced, kept for the Undo button.
+  const [oldCart, setOldCart] = useState<Cart | null>(null);
+  const isSaving = useRef(false); // the cart is being changed
   const chat = useChat({ onCart: setCart, onOrderPlaced: cheer, onError: setError });
 
   // ---------- Loading ----------
@@ -56,12 +59,14 @@ export function HomePage({ onLogOut }: { onLogOut: () => void }) {
     setOrders(newOrders);
   }
 
-  useEffect(() => {
+  function load() {
     attempt(async () => {
       setProfile(await getProfile());
       await Promise.all([refresh(), chat.loadConversations()]);
     });
-  }, []);
+  }
+
+  useEffect(load, []);
 
   // Follow the order's status until it is delivered.
   const currentOrder = orders.find((order) => !FINISHED.includes(order.status));
@@ -78,6 +83,9 @@ export function HomePage({ onLogOut }: { onLogOut: () => void }) {
     document.documentElement.classList.toggle("still", still);
     localStorage.setItem("twiggy-still", still ? "yes" : "no");
   }, [still]);
+
+  // Back and Forward always show a food page.
+  useEffect(() => setTab("food"), [place]);
 
   const noMotion = still || matchMedia("(prefers-reduced-motion: reduce)").matches;
 
@@ -98,6 +106,7 @@ export function HomePage({ onLogOut }: { onLogOut: () => void }) {
 
   async function sendMessage(message: string) {
     setError("");
+    setOldCart(null);
     await chat.send(message);
     // Not with attempt(): that would hide an error from the chat.
     await refresh().catch((problem: Error) => setError(problem.message));
@@ -108,23 +117,50 @@ export function HomePage({ onLogOut }: { onLogOut: () => void }) {
     attempt(() => chat.open(id));
   }
 
+  function openTab(name: Tab) {
+    if (name === "cart") return setCartOpen(true);
+    if (name === "food" && tab === "food") location.hash = ""; // back to the start page
+    setTab(name);
+  }
+
   // ---------- Cart, orders and profile ----------
 
-  function add(dish: Dish, excludeAllergens: string[], replaceCart = false) {
+  // One change at a time, so tapping twice quickly doesn't add a dish twice.
+  async function changeCart(action: () => Promise<void>) {
+    if (isSaving.current) return;
+    isSaving.current = true;
+    chat.forgetOrder();
+    await attempt(action);
+    isSaving.current = false;
+  }
+
+  // A cart holds food from one restaurant, so a dish from another one starts a new cart.
+  function add(dish: Dish, excludeAllergens: string[]) {
     const isOtherRestaurant =
       cart !== null && cart.items.length > 0 && cart.restaurant_name !== dish.restaurant_name;
-    if (isOtherRestaurant && !replaceCart) return setOtherDish({ dish, excludeAllergens });
-    attempt(async () => {
-      chat.forgetOrder();
-      setCart(await addDish(dish.id, excludeAllergens, replaceCart));
+    changeCart(async () => {
+      setCart(await addDish(dish.id, excludeAllergens, isOtherRestaurant));
+      setOldCart(isOtherRestaurant ? cart : null);
       cheer();
       if (!noMotion) flyToCart(dish.id);
     });
   }
 
+  function bringBack(old: Cart) {
+    changeCart(async () => {
+      setOldCart(null);
+      try {
+        await addDish(old.items[0].dish_id, [], true); // this empties the new cart
+        for (const item of old.items) await setQuantity(item.dish_id, item.quantity);
+      } finally {
+        setCart(await getCart()); // show what is really in it, even after an error
+      }
+    });
+  }
+
   function changeQuantity(dishId: string, quantity: number) {
-    attempt(async () => {
-      chat.forgetOrder();
+    changeCart(async () => {
+      setOldCart(null);
       setCart(await setQuantity(dishId, quantity));
     });
   }
@@ -150,10 +186,10 @@ export function HomePage({ onLogOut }: { onLogOut: () => void }) {
   // ---------- The page ----------
 
   const dishCount = cart?.items.reduce((sum, item) => sum + item.quantity, 0) ?? 0;
-  const errorBox = error && (
+  const errorBox = profile && error && (
     <p className="error box" role="alert">
       {error}
-      <button onClick={() => setError("")}>Close</button>
+      <button onClick={() => setError("")}>Hide</button>
     </p>
   );
   const cartAndOrders = (
@@ -178,27 +214,51 @@ export function HomePage({ onLogOut }: { onLogOut: () => void }) {
         </p>
         {profile && <LocationBar profile={profile} onSaved={handleProfileSaved} />}
       </header>
-      <Tabs
-        open={tab}
-        dishCount={dishCount}
-        onOpen={(name) => (name === "cart" ? setCartOpen(true) : setTab(name))}
-      />
+      <Tabs open={tab} dishCount={dishCount} onOpen={openTab} />
 
       <main>
+        {!profile && error && (
+          <div className="page">
+            <h2>The page didn’t load</h2>
+            <p role="alert">{error}</p>
+            <button className="retry" onClick={load}>
+              Try again
+            </button>
+          </div>
+        )}
         {profile && (
           <>
-            {/* Hidden, not removed, so the search is still there when you come back. */}
-            <div className="tab-page" hidden={tab !== "food"}>
+            {/* Hidden, not removed, so you come back to the same place in the list. */}
+            <div className="tab-page" hidden={tab !== "food" || place !== ""}>
               <FoodPage
                 profile={profile}
-                tools={tools}
+                busy={chat.busy}
                 happy={happy}
                 still={noMotion}
                 onAsk={ask}
-                onProfileSaved={handleProfileSaved}
-                onError={setError}
               />
             </div>
+            {search && (
+              <div className="tab-page" hidden={tab !== "food" || restaurantId !== null}>
+                <RestaurantsPage
+                  key={search}
+                  profile={profile}
+                  search={search}
+                  onProfileSaved={handleProfileSaved}
+                />
+              </div>
+            )}
+            {restaurantId && (
+              <div className="tab-page" hidden={tab !== "food"}>
+                <MenuPage
+                  key={restaurantId}
+                  restaurantId={restaurantId}
+                  search={search}
+                  profile={profile}
+                  tools={tools}
+                />
+              </div>
+            )}
             {tab === "genie" && (
               <GeniePage
                 chat={chat}
@@ -235,7 +295,7 @@ export function HomePage({ onLogOut }: { onLogOut: () => void }) {
         </button>
       )}
 
-      {tab === "food" && profile && (
+      {tab === "food" && place === "" && profile && (
         <GenieButton eatsMeat={profile.diet === "nonveg"} onOpen={() => setTab("genie")} />
       )}
 
@@ -246,16 +306,15 @@ export function HomePage({ onLogOut }: { onLogOut: () => void }) {
         </CartDrawer>
       )}
       {!cartOpen && errorBox}
-      {otherDish && cart && (
-        <SwitchCartDialog
-          cart={cart}
-          dish={otherDish.dish}
-          onKeep={() => setOtherDish(null)}
-          onSwitch={() => {
-            setOtherDish(null);
-            add(otherDish.dish, otherDish.excludeAllergens, true);
-          }}
-        />
+      {oldCart && (
+        <p className="notice box" role="status">
+          New cart for {cart?.restaurant_name}. Your dishes from {oldCart.restaurant_name} were
+          removed.
+          <button disabled={chat.busy} onClick={() => bringBack(oldCart)}>
+            Undo
+          </button>
+          <button onClick={() => setOldCart(null)}>Hide</button>
+        </p>
       )}
     </div>
   );

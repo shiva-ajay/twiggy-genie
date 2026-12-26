@@ -11,15 +11,16 @@ export function CartDrawer({ children, onClose }: Props) {
     <dialog
       ref={dialog}
       className="drawer"
-      aria-label="Cart and orders"
+      aria-labelledby="drawer-title"
       onClose={onClose}
       // The content fills the dialog, so a click on the dialog itself is outside.
       onClick={(event) => event.target === dialog.current && onClose()}
     >
       <div>
-        <button className="close" onClick={onClose}>
-          Close
-        </button>
+        <header>
+          <h1 id="drawer-title">Cart and orders</h1>
+          <button onClick={onClose}>Close</button>
+        </header>
         {children}
       </div>
     </dialog>

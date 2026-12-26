@@ -125,6 +125,80 @@ def test_each_filter(api: TestClient) -> None:
     assert all(not avoid & set(d["allergens"]) for d in both)
 
 
+def test_pages_together_are_the_whole_list(api: TestClient) -> None:
+    headers = login(api)
+    everything = search(api, headers, limit=20)
+    pages = []
+    for offset in range(0, everything["total_restaurants"], 6):
+        page = search(api, headers, limit=6, offset=offset)
+        assert page["total_restaurants"] == everything["total_restaurants"]
+        assert len(page["restaurants"]) <= 6
+        pages += page["restaurants"]
+    assert pages == everything["restaurants"]  # nothing missing, nothing twice
+
+    after_the_end = search(api, headers, offset=1000)
+    assert after_the_end["restaurants"] == []
+    assert after_the_end["message"] is None
+
+
+@pytest.mark.parametrize("city", ["Bengaluru", "Chennai", "Delhi"])
+def test_a_dish_shows_exactly_the_restaurants_that_serve_it(
+    api: TestClient, city: str
+) -> None:
+    found = search(api, login(api, city), dish="DOSA", limit=20)
+    expected: dict[str, list[int]] = {}
+    for dish in DISHES.values():
+        restaurant = RESTAURANTS[dish["restaurant_id"]]
+        if "Dosa" in dish["name"] and restaurant["is_open"] and restaurant["city"] == city:
+            expected.setdefault(restaurant["id"], []).append(dish["price"])
+
+    assert {row["restaurant"]["id"] for row in found["restaurants"]} == set(expected)
+    for row in found["restaurants"]:
+        prices = expected[row["restaurant"]["id"]]
+        assert row["matching_dishes"] == len(prices)
+        assert row["lowest_price"] == min(prices)
+        assert all("Dosa" in dish["name"] for dish in row["top_dishes"])
+
+
+def test_sorting(api: TestClient) -> None:
+    headers = login(api)
+    by_time = search(api, headers, sort="time", limit=20)["restaurants"]
+    times = [row["fastest_eta_minutes"] for row in by_time]
+    assert times == sorted(times)
+    by_price = search(api, headers, sort="price", limit=20)["restaurants"]
+    prices = [row["lowest_price"] for row in by_price]
+    assert prices == sorted(prices)
+
+
+@pytest.mark.parametrize(
+    ("diet", "allergens"),
+    [("nonveg", []), ("nonveg", ["dairy", "peanut"]), ("veg", ["gluten"]), ("jain", ["soy"])],
+)
+def test_choices_are_exactly_what_the_user_can_eat(
+    api: TestClient, diet: str, allergens: list[str]
+) -> None:
+    dishes, cuisines = set(), set()
+    for dish in DISHES.values():
+        restaurant = RESTAURANTS[dish["restaurant_id"]]
+        if restaurant["city"] != "Bengaluru" or not restaurant["is_open"]:
+            continue
+        if set(dish["allergens"]) & set(allergens):
+            continue
+        if diet in ("veg", "jain") and dish["veg_type"] != "veg":
+            continue
+        if diet == "jain" and not dish["jain_friendly"]:
+            continue
+        dishes.add(dish["name"].split(" (")[0])
+        cuisines.add(restaurant["cuisine"])
+
+    headers = login(api, "Bengaluru", diet, *allergens)
+    choices = api.get("/api/restaurants/choices", headers=headers).json()
+    assert set(choices["dishes"]) == dishes
+    assert set(choices["cuisines"]) == cuisines
+    if "dairy" in allergens:
+        assert not any("Paneer" in name for name in choices["dishes"])
+
+
 def test_empty_results_say_why(api: TestClient) -> None:
     headers = login(api, "Hyderabad", "veg", "soy")
     nothing = search(api, headers, cuisine="Chinese")
@@ -160,12 +234,15 @@ def test_bad_requests(api: TestClient) -> None:
     headers = login(api)
     assert api.get("/api/restaurants").status_code == 401
     assert api.get("/api/restaurants/R001/menu").status_code == 401
+    assert api.get("/api/restaurants/choices").status_code == 401
     for bad in (
         {"max_prise": 300},  # misspelt filter
         {"cuisine": "Martian"},
         {"exclude_allergens": "kiwi"},
         {"max_price": 0},
         {"limit": 1000},
+        {"offset": -1},
+        {"sort": "newest"},
         {"min_rating": "nan"},
     ):
         response = api.get("/api/restaurants", params=bad, headers=headers)

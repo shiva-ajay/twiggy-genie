@@ -177,6 +177,20 @@ textarea {
   font-weight: 600;
 }
 
+/* The message on the left, its button on the right. */
+.error.box {
+  --edge: var(--error);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1rem;
+  padding: 0.75rem 1rem;
+}
+
+.error.box button {
+  flex: none;
+}
+
 .warning {
   padding-left: 0.625rem;
   border-left: 6px solid var(--sun);
@@ -246,6 +260,7 @@ textarea {
 }
 
 .tab-page {
+  position: relative; /* keeps the hidden texts inside, so only this part scrolls */
   height: 100%;
   overflow-y: auto;
   scroll-timeline: --page;
@@ -260,7 +275,7 @@ textarea {
   padding: 1.5rem 1.25rem;
 }
 
-.home > .error {
+.home > :is(.error, .notice) {
   position: fixed;
   inset: auto 1rem 5.5rem;
   z-index: 2;
@@ -272,6 +287,11 @@ textarea {
   margin-inline: auto;
   padding: 0.75rem 1rem;
   --edge: var(--error);
+}
+
+.home > .notice {
+  --edge: var(--ink);
+  max-width: 44rem;
 }
 
 /* ---------- Tabs ---------- */
@@ -599,6 +619,10 @@ textarea {
   aspect-ratio: 1;
 }
 
+.wish.waiting {
+  visibility: hidden; /* it keeps its place until we know what the user can eat */
+}
+
 .wish figcaption {
   padding: 0.5rem;
   background: var(--ink);
@@ -644,6 +668,7 @@ textarea {
 
 .page {
   display: grid;
+  grid-template-columns: minmax(0, 1fr); /* never wider than the screen */
   gap: 1rem;
   max-width: 76rem;
   margin-inline: auto;
@@ -660,7 +685,7 @@ textarea {
   gap: 1rem;
 }
 
-.cuisines button {
+.cuisines a {
   position: relative;
   display: grid;
   align-content: start;
@@ -678,9 +703,10 @@ textarea {
   color: var(--ink);
   font: 600 1.5rem / 1.1 "Baloo 2", sans-serif;
   text-align: left;
+  text-decoration: none;
 }
 
-.cuisines button:focus-visible {
+.cuisines a:focus-visible {
   outline-offset: -8px; /* the cut corners would hide a line outside */
 }
 
@@ -698,18 +724,223 @@ textarea {
   height: 100%;
 }
 
-.cuisines [aria-pressed="true"] {
-  box-shadow: inset 0 0 0 6px var(--ink);
-}
-
-.restaurant {
+.dish-links {
   display: grid;
-  gap: 1rem;
-  padding-block: 0.75rem;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 1.25rem 0.75rem;
 }
 
-.restaurant h3 span {
-  font: 400 1rem Mukta, sans-serif;
+.dish-links a {
+  display: grid;
+  justify-items: center;
+  gap: 0.25rem;
+  color: inherit;
+  font-weight: 600;
+  font-size: 1.125rem;
+  text-align: center;
+  text-decoration: none;
+}
+
+.dish-links span {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 8rem;
+}
+
+.dish-links a:hover,
+.shop:hover h3 {
+  color: var(--pink);
+  text-decoration: underline;
+}
+
+/* The suggestions stand on their own colour, from edge to edge. */
+.suggested {
+  margin-top: 2rem;
+  background: #ffe9a8;
+}
+
+.suggested .page {
+  padding-bottom: 3rem;
+}
+
+a.button {
+  justify-self: center;
+  margin-top: 1rem;
+  padding: 0.625rem 1.5rem;
+  background: var(--pink);
+  color: white;
+  text-decoration: none;
+}
+
+a.button:hover {
+  background: var(--pink-dark);
+}
+
+/* ---------- Food: the list of restaurants ---------- */
+
+.page > a {
+  justify-self: start;
+  padding-block: 0.5rem;
+  color: var(--pink);
+  font-weight: 600;
+}
+
+.search {
+  display: flex;
+  gap: 0.875rem;
+  max-width: 36rem;
+}
+
+.search input {
+  flex: 1;
+  min-width: 0;
+}
+
+.shops {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(21rem, 100%), 1fr));
+  gap: 1.25rem;
+}
+
+.shop {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto auto auto 1fr auto;
+  gap: 0.5rem;
+  height: 100%;
+  padding: 0 1rem 1rem;
+  background: white;
+  box-shadow:
+    0 -3px var(--line),
+    0 3px var(--line),
+    -3px 0 var(--line),
+    3px 0 var(--line);
+  color: inherit;
+  text-decoration: none;
+}
+
+.shop:hover {
+  box-shadow:
+    0 -3px var(--ink),
+    0 3px var(--ink),
+    -3px 0 var(--ink),
+    3px 0 var(--ink);
+}
+
+.shop h3 {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+/* The food on a counter, like a shop window. */
+.window {
+  position: relative;
+  display: flex;
+  justify-content: center;
+  align-items: end;
+  height: 9.5rem;
+  margin: 0 -1rem 0.25rem;
+  border-bottom: 9px solid var(--ink);
+}
+
+.window img:first-child {
+  order: 1; /* the best dish stands in the middle, and is bigger */
+  width: 8.5rem;
+  height: 8.5rem;
+  margin-inline: -0.5rem;
+}
+
+.window img:nth-of-type(3) {
+  order: 2;
+}
+
+.time {
+  position: absolute;
+  top: 0;
+  right: 0;
+  padding: 0.125rem 0.625rem;
+  background: var(--ink);
+  color: white;
+  font-weight: 600;
+}
+
+.rating {
+  flex: none;
+  padding: 0.0625rem 0.5rem;
+  background: #0a7a33;
+  color: white;
+  font: 600 1rem / 1.45 Mukta, sans-serif;
+}
+
+.rating.lower {
+  background: #8a5300;
+}
+
+.filters label {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.prices li {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.from {
+  padding-top: 0.5rem;
+  border-top: 3px solid var(--line);
+  font-weight: 600;
+}
+
+.more {
+  justify-self: center;
+  text-align: center;
+}
+
+/* ---------- Food: a menu ---------- */
+
+.shop-front {
+  display: flex;
+  align-items: end;
+  min-height: 11rem;
+  padding-inline: 1.5rem;
+  border-bottom: 9px solid var(--ink);
+}
+
+.shop-front div {
+  display: grid;
+  flex: 1;
+  gap: 0.375rem;
+  align-self: center;
+  padding-block: 1.25rem;
+}
+
+.shop-front h2 {
+  font-size: clamp(1.75rem, 1.2rem + 2vw, 2.75rem);
+}
+
+.shop-front img {
+  width: 8.5rem;
+  height: 8.5rem;
+}
+
+summary {
+  min-height: 2.75rem;
+  cursor: pointer;
+  font-weight: 600;
+}
+
+.blocked li {
+  padding-block: 0.375rem;
+}
+
+.blocked span {
+  display: block;
 }
 
 /* ---------- Food: how it works ---------- */
@@ -811,6 +1042,15 @@ textarea {
   grid-row: 2 / 4;
 }
 
+.dish .rating {
+  margin-left: 0.375rem;
+  font-size: 0.9375rem;
+}
+
+.retry {
+  justify-self: start;
+}
+
 .dish .price {
   font-size: 1.1875rem;
 }
@@ -819,11 +1059,11 @@ textarea {
   grid-area: 3 / 2;
   display: grid;
   margin-top: -1.25rem; /* hangs over the picture */
-  padding-inline: 0.5rem;
 }
 
 .add {
   --edge: var(--pink);
+  padding-inline: 0.75rem;
   color: var(--pink);
   font-weight: 600;
 }
@@ -1198,8 +1438,17 @@ dialog.drawer {
   padding: 1.25rem;
 }
 
-.drawer .close {
-  justify-self: end;
+/* It stays at the top while you scroll. */
+.drawer header {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin: -1.25rem -1.25rem 0;
+  padding: 0.875rem 1.25rem;
+  background: var(--sun);
 }
 
 /* ---------- Login and profile ---------- */
@@ -1372,7 +1621,9 @@ input[type="checkbox"] {
       animation: play 0.4s steps(4, jump-none) infinite;
     }
 
-    .cuisines button:is(:hover, :focus-visible) .plate {
+    .cuisines a:is(:hover, :focus-visible) .plate,
+    .dish-links a:is(:hover, :focus-visible) img,
+    .shop:is(:hover, :focus-visible) img {
       animation: hop 0.25s steps(2);
     }
 
@@ -1531,12 +1782,29 @@ input[type="checkbox"] {
     padding: 1.75rem 1rem 1.25rem;
   }
 
+  .dish-links {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .dish-links span {
+    height: 6.5rem;
+  }
+
+  .shop-front img + img {
+    display: none; /* one picture is enough here */
+  }
+
+  .home > .notice {
+    bottom: 9rem; /* above the cart button */
+    flex-wrap: wrap;
+  }
+
   .cuisines {
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 0.75rem;
   }
 
-  .cuisines button {
+  .cuisines a {
     height: 10rem;
     padding: 0.75rem;
     font-size: 1.25rem;

@@ -3,8 +3,10 @@
 import type {
   Account,
   Cart,
+  Choices,
   Conversation,
   ConversationSummary,
+  Menu,
   OrderSummary,
   Profile,
   SearchResult,
@@ -37,7 +39,7 @@ async function send(method: string, path: string, body?: unknown): Promise<Respo
   try {
     response = await fetch(API_URL + path, { method, headers, body: JSON.stringify(body) });
   } catch {
-    throw new Error("Can't reach the server. Check that the backend is running.");
+    throw new Error("Can't reach the server. Try again in a moment.");
   }
   if (response.ok) return response;
 
@@ -83,6 +85,11 @@ export const saveProfile = (profile: Profile) => getJson<Profile>("PUT", "/api/p
 
 export const searchRestaurants = (filters: Record<string, string>) =>
   getJson<SearchResult>("GET", `/api/restaurants?${new URLSearchParams(filters)}`);
+
+export const getChoices = () => getJson<Choices>("GET", "/api/restaurants/choices");
+
+export const getMenu = (restaurantId: string) =>
+  getJson<Menu>("GET", `/api/restaurants/${encodeURIComponent(restaurantId)}/menu`);
 
 export const getCart = () => getJson<Cart>("GET", "/api/cart");
 
