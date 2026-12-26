@@ -130,8 +130,9 @@ async def check_cart(session: AsyncSession, cart: Cart, profile: Profile) -> Non
     """Check the whole cart again, just before a preview or an order."""
     restaurant = await session.get_one(Restaurant, cart.restaurant_id)
     check_restaurant(restaurant)
-    if restaurant.city != profile.city:
-        raise AppError(409, "TOO_FAR_TO_DELIVER", too_far_message(restaurant, profile))
+    too_far = eta_service.get_too_far_reason(restaurant, profile)
+    if too_far:
+        raise AppError(409, "TOO_FAR_TO_DELIVER", too_far)
     for _, dish in await get_items(session, cart):
         check_dish_is_safe(dish, profile, cart.extra_allergens)
 
@@ -139,13 +140,6 @@ async def check_cart(session: AsyncSession, cart: Cart, profile: Profile) -> Non
 def check_restaurant(restaurant: Restaurant) -> None:
     if not restaurant.is_open:
         raise AppError(409, "RESTAURANT_CLOSED", f"{restaurant.name} is closed.")
-
-
-def too_far_message(restaurant: Restaurant, profile: Profile) -> str:
-    return (
-        f"{restaurant.name} is in {restaurant.city} and doesn't deliver to "
-        f"{profile.city}. Choose a restaurant in {profile.city} instead."
-    )
 
 
 def check_dish_is_safe(dish: Dish, profile: Profile, extra_allergens: list[str]) -> None:
@@ -180,8 +174,9 @@ async def view_cart(session: AsyncSession, profile: Profile) -> CartOutput:
 
     restaurant = await session.get_one(Restaurant, cart.restaurant_id)
     problems = catalog_service.get_restaurant_problems(restaurant)
-    if restaurant.city != profile.city:
-        problems.append(too_far_message(restaurant, profile))
+    too_far = eta_service.get_too_far_reason(restaurant, profile)
+    if too_far:
+        problems.append(too_far)
 
     items = []
     total = 0

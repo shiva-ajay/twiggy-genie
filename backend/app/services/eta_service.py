@@ -6,6 +6,8 @@ from app.core.config import get_settings
 from app.db.models import Profile, Restaurant
 
 EARTH_RADIUS_KM = 6371
+# Our cities are at most 27 km across by road, so this never blocks a normal order.
+MAX_DELIVERY_KM = 40
 
 # Used when a profile has no exact location, as with test users.
 # Each one is the average position of that city's restaurants.
@@ -45,6 +47,24 @@ def get_road_km(restaurant: Restaurant, profile: Profile) -> float:
     lat, lng = get_location(profile)
     distance = straight_line_km(restaurant.lat, restaurant.lng, lat, lng)
     return distance * get_settings().road_factor
+
+
+def get_too_far_reason(restaurant: Restaurant, profile: Profile) -> str | None:
+    """Say why the restaurant can't deliver to this user, or None if it can.
+
+    The city alone isn't enough: the saved map location can be somewhere else.
+    """
+    if restaurant.city != profile.city:
+        return (
+            f"{restaurant.name} is in {restaurant.city} and doesn't deliver to "
+            f"{profile.city}. Choose a restaurant in {profile.city} instead."
+        )
+    if get_road_km(restaurant, profile) > MAX_DELIVERY_KM:
+        return (
+            f"{restaurant.name} is too far from your saved location to deliver. "
+            "Check the location in your profile."
+        )
+    return None
 
 
 def get_eta_minutes(prep_minutes: int, road_km: float) -> int:

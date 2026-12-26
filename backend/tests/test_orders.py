@@ -12,7 +12,7 @@ from app.db.models import Order
 from app.services.order_service import get_minutes_left, get_status
 from tests.test_accounts import error_code
 from tests.test_cart import change, find_dish, view
-from tests.test_restaurants import DISHES, login
+from tests.test_restaurants import DISHES, RESTAURANTS, login
 
 PRICE = DISHES["D2114"]["price"]  # 272
 
@@ -144,6 +144,36 @@ def test_another_city_is_too_far_to_deliver(api: TestClient, database: Engine) -
     run_sql(database, "UPDATE profiles SET city = 'Pune'")
     assert error_code(place(api, headers, confirmation_id)) == "TOO_FAR_TO_DELIVER"
     assert count_orders(database) == 0
+
+
+@pytest.mark.parametrize(
+    ("lat", "lng"),
+    [(17.3892, 78.4804), (0, 0), (13.9, 77.59)],  # Hyderabad, the sea, 100 km north
+)
+def test_a_wrong_map_location_is_too_far(
+    api: TestClient, database: Engine, lat: float, lng: float
+) -> None:
+    headers, confirmation_id = ready(api)  # in Bengaluru
+    run_sql(database, f"UPDATE profiles SET lat = {lat}, lng = {lng}")
+    # Without a new preview, the order is refused too.
+    assert error_code(place(api, headers, confirmation_id)) == "TOO_FAR_TO_DELIVER"
+    assert error_code(preview(api, headers)) == "TOO_FAR_TO_DELIVER"
+    assert count_orders(database) == 0
+
+    cart = api.get("/api/cart", headers=headers).json()
+    assert "too far from your saved location" in cart["problems"][0]
+    found = api.get("/api/restaurants", headers=headers).json()
+    assert found["restaurants"] == []
+    assert "Check the location in your profile" in found["message"]
+
+
+def test_the_edge_of_the_city_can_still_order(api: TestClient, database: Engine) -> None:
+    for place_in_city in RESTAURANTS.values():  # as if the user lived at each restaurant
+        if place_in_city["city"] == "Bengaluru":
+            headers, confirmation_id = ready(api)
+            location = f"lat = {place_in_city['lat']}, lng = {place_in_city['lng']}"
+            run_sql(database, f"UPDATE profiles SET {location}")
+            assert place(api, headers, confirmation_id).status_code == 201
 
 
 def test_restaurant_that_closes_after_the_preview(api: TestClient, database: Engine) -> None:

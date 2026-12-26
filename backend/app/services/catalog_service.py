@@ -41,7 +41,8 @@ async def search_restaurants(
     offset skips the restaurants that the website already shows.
     first_restaurant_id comes first if it has a match: Genie uses it for the cart's restaurant.
     """
-    restaurants, all_dishes = await catalog_cache.get_city(session, profile.city)
+    in_city, all_dishes = await catalog_cache.get_city(session, profile.city)
+    restaurants = [r for r in in_city if not eta_service.get_too_far_reason(r, profile)]
 
     results = []
     too_slow = []  # delivery times that were over the limit
@@ -91,6 +92,11 @@ async def search_restaurants(
             closed_names = await catalog_cache.get_closed_names(session, profile.city)
             closed = find_closed_restaurant(closed_names, filters.query)
         message = explain_no_results(profile.city, too_slow, closed)
+        if not restaurants:
+            message = (
+                f"Your saved location is too far from our restaurants in {profile.city}. "
+                "Check the location in your profile."
+            )
 
     logger.info("Search: user %s, %d restaurants found", profile.user_id, len(results))
     return SearchOutput(
