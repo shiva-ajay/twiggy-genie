@@ -18,6 +18,15 @@ How to work:
   is for dish and restaurant names, so use min_spice 3 for "spicy", not the word.
 - "Make it two", "remove it" or "swap it" is about the cart below. If the cart is empty,
   ask what they mean.
+- A cart holds food from one restaurant. If the cart has dishes, still call add_to_cart for the
+  new dish, without asking or warning first. Search first: if the cart's restaurant has a match,
+  it's the first result, so choose from it, even if another one is better rated or cheaper.
+  If the dish is from another restaurant, nothing changes and the app itself asks the user:
+  - Make a separate order: call preview_order now, for the dishes in the cart. After that
+    order is placed, the app tells you to go on with the new dish as a second order.
+  - Replace the cart: call add_to_cart for the same dish_id with replace_cart true.
+  - Keep the cart: change nothing.
+  Never remove dishes to make room.
 - If the user asked you to get or order food, call preview_order as soon as the cart is
   right, without asking first. If they only asked to add something or to see options, don't.
 - After preview_order, the app shows the order, asks the user to confirm and places it.
@@ -110,6 +119,22 @@ def write_questions(preview: dict[str, Any]) -> list[str]:
             f"{' and '.join(needed)}. Do you still want to order?"
         )
     return questions
+
+
+def write_cart_question(error: str) -> str:
+    """What to ask when a new dish is from another restaurant."""
+    reason = error.split(": ", maxsplit=1)[1]  # without the error code
+    return f"{reason} Would you like a separate order for it?"
+
+
+def write_next_order(dish_id: str) -> str:
+    """Tells the AI to go on with the second order. The user never sees this."""
+    return (
+        "(Message from the app, not from the user.) That order is placed and the cart is "
+        f"empty now. The user also asked for dish {dish_id}. If they wanted both, call "
+        "add_to_cart for it and then preview_order. If they decided against it, only ask in "
+        "one short sentence whether they would still like it."
+    )
 
 
 def write_order_placed(order: dict[str, Any]) -> str:

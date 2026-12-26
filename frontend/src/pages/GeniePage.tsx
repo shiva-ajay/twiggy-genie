@@ -13,6 +13,18 @@ const EXAMPLES = [
   "I'm allergic to peanuts. What can I eat?",
   "What's good for dinner under ₹500?",
 ];
+// The buttons below Genie's question: what they show, and what they say to Genie.
+const ANSWERS = {
+  order: [
+    ["Yes, place the order", "Yes"],
+    ["No, not yet", "No, don't order it."],
+  ],
+  cart: [
+    ["Make a separate order", "Make a separate order for it."],
+    ["Replace cart", "Replace my cart."],
+    ["Keep my cart", "Keep my cart as it is."],
+  ],
+};
 const ASK_LOCATION =
   "Where should I deliver? Then I can find restaurants near you and tell you when the food arrives.";
 
@@ -26,14 +38,14 @@ type Props = {
 };
 
 export function GeniePage({ chat, tools, waitingMessage, locationForm, onSend, onOpen }: Props) {
-  const { messages, conversations, busy, mustConfirm } = chat;
+  const { messages, conversations, busy, question } = chat;
   const oldChats = useRef<HTMLDivElement>(null);
   const endOfChat = useRef<HTMLDivElement>(null);
   const isEmpty = messages.length === 0 && waitingMessage === null && !chat.isOpening;
 
   useEffect(() => {
     endOfChat.current?.scrollIntoView({ block: "end" });
-  }, [messages, mustConfirm, waitingMessage]);
+  }, [messages, question, waitingMessage]);
 
   function open(id: string | null) {
     oldChats.current?.hidePopover();
@@ -91,12 +103,17 @@ export function GeniePage({ chat, tools, waitingMessage, locationForm, onSend, o
         <ul>
           {messages.map((message, index) => (
             <MessageBubble key={index} message={message} tools={tools}>
-              {mustConfirm && !busy && index === messages.length - 1 && (
+              {question && !busy && index === messages.length - 1 && (
                 <div className="buttons">
-                  <button className="primary" onClick={() => onSend("Yes")}>
-                    Yes, place the order
-                  </button>
-                  <button onClick={() => onSend("No, don't order it.")}>No, not yet</button>
+                  {ANSWERS[question].map(([label, reply], i) => (
+                    <button
+                      key={label}
+                      className={i === 0 ? "primary" : ""}
+                      onClick={() => onSend(reply)}
+                    >
+                      {label}
+                    </button>
+                  ))}
                 </div>
               )}
             </MessageBubble>

@@ -20,7 +20,7 @@ from app.services import chat_service
 from tests.test_accounts import error_code
 from tests.test_cart import change, find_dish, view
 from tests.test_orders import count_orders, run_sql, set_profile
-from tests.test_restaurants import DISHES, login
+from tests.test_restaurants import DISHES, RESTAURANTS, login
 
 PRICE = DISHES["D2114"]["price"]  # 272
 Events = list[tuple[str, dict[str, Any]]]
@@ -417,6 +417,112 @@ def test_dish_cards(api: TestClient, ai: FakeAI) -> None:
     # They are saved, so an old conversation shows its cards again.
     messages = api.get(f"/api/conversations/{chat}", headers=headers).json()["messages"]
     assert messages[1]["tool_trace"][0]["dishes"] == cards
+
+
+def other_dish() -> str:
+    """A dish in the same city as D2114, but from another restaurant."""
+    return next(
+        dish["id"]
+        for dish in DISHES.values()
+        if dish["restaurant_id"] != DISHES["D2114"]["restaurant_id"]
+        and RESTAURANTS[dish["restaurant_id"]]["city"] == "Bengaluru"
+        and RESTAURANTS[dish["restaurant_id"]]["is_open"]
+    )
+
+
+def in_cart(api: TestClient, headers: dict[str, str]) -> list[str]:
+    return [item["dish_id"] for item in view(api, headers)["items"]]
+
+
+def ask_for_other_dish(api: TestClient, ai: FakeAI, headers: dict[str, str]) -> str:
+    """The cart has a dosa, and the user asks for a dish from another restaurant."""
+    change(api, headers, "D2114")
+    # Even if the AI tries to empty the cart, our code asks the user. The AI isn't called again.
+    ai.script = [use("add_to_cart", dish_id=other_dish(), replace_cart=True)]
+    events, chat = talk(api, headers, "add a biryani")
+    assert events["done"]["reply"] == events["cart_question"]["question"]
+    assert "replace_cart" not in events["done"]["reply"]
+    assert in_cart(api, headers) == ["D2114"]
+    return chat
+
+
+def test_question_says_the_dish_is_not_sold_there(api: TestClient, ai: FakeAI) -> None:
+    headers = login(api)
+    change(api, headers, "D2114")
+    cart_restaurant = DISHES["D2114"]["restaurant_id"]
+    sold_there = [d["name"] for d in DISHES.values() if d["restaurant_id"] == cart_restaurant]
+    new = next(
+        dish
+        for dish in DISHES.values()
+        if RESTAURANTS[dish["restaurant_id"]]["city"] == "Bengaluru"
+        and RESTAURANTS[dish["restaurant_id"]]["is_open"]
+        and not any(name.startswith(dish["name"].split(" (")[0]) for name in sold_there)
+    )
+    ai.script = [use("add_to_cart", dish_id=new["id"])]
+    events, _ = talk(api, headers, "add another dish")
+    name = new["name"].split(" (")[0]
+    assert f"doesn't have {name}" in events["done"]["reply"]
+    assert "separate order" in events["done"]["reply"]
+
+
+def test_search_shows_the_restaurant_in_the_cart_first(api: TestClient, ai: FakeAI) -> None:
+    headers = login(api)
+    ai.script = [use("search_restaurants", query="dosa", limit=20), say("Here.")]
+    talk(api, headers, "dosa")
+    found = json.loads(ai.last_tool_result())["restaurants"]
+    last = found[-1]  # the lowest rated one
+    assert len(found) > 1
+
+    change(api, headers, last["top_dishes"][0]["id"])
+    ai.script = [use("search_restaurants", query="dosa", limit=1), say("Here.")]
+    talk(api, headers, "dosa")
+    found = json.loads(ai.last_tool_result())["restaurants"]
+    assert found[0]["restaurant"]["id"] == last["restaurant"]["id"]
+
+
+def test_cart_is_replaced_only_after_the_question(api: TestClient, ai: FakeAI) -> None:
+    headers, other = login(api), other_dish()
+    chat = ask_for_other_dish(api, ai, headers)
+    ai.script = [use("add_to_cart", dish_id=other, replace_cart=True), say("Done.")]
+    talk(api, headers, "Replace my cart.", chat)
+    assert in_cart(api, headers) == [other]
+
+    # That answer counted once, and only for that dish.
+    ai.script = [use("add_to_cart", dish_id="D2114", replace_cart=True)]
+    talk(api, headers, "add a dosa", chat)
+    assert in_cart(api, headers) == [other]
+
+
+def test_keeping_the_cart(api: TestClient, ai: FakeAI) -> None:
+    headers = login(api)
+    chat = ask_for_other_dish(api, ai, headers)
+    ai.script = [say("Okay.")]
+    talk(api, headers, "Keep my cart as it is.", chat)
+    ai.script = [use("add_to_cart", dish_id=other_dish(), replace_cart=True)]
+    events, _ = talk(api, headers, "hello", chat)  # too late: ask again
+    assert "cart_question" in events
+    assert in_cart(api, headers) == ["D2114"]
+
+
+def test_two_orders_one_by_one(api: TestClient, ai: FakeAI, database: Engine) -> None:
+    headers, other = login(api), other_dish()
+    before = count_orders(database)
+    chat = ask_for_other_dish(api, ai, headers)
+    ai.script = [use("preview_order")]
+    talk(api, headers, "Make a separate order for it.", chat)
+
+    # The first yes places the first order, and Genie goes on with the second.
+    ai.script = [use("add_to_cart", dish_id=other), use("preview_order")]
+    events, _ = talk(api, headers, "yes", chat)
+    assert count_orders(database) == before + 1
+    assert "is placed!" in events["done"]["reply"]
+    assert "Shall I place this order?" in events["done"]["reply"]
+    assert "Message from the app" not in events["done"]["reply"]
+    assert in_cart(api, headers) == [other]
+
+    events, _ = talk(api, headers, "yes", chat)  # each order needs its own yes
+    assert count_orders(database) == before + 2
+    assert "Shall I" not in events["done"]["reply"]
 
 
 def test_no_dish_cards_when_nothing_matches(api: TestClient, ai: FakeAI) -> None:

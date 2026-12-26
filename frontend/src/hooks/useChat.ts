@@ -9,6 +9,9 @@ type Options = {
   onError: (message: string) => void;
 };
 
+// What Genie wants a yes for: placing the order, or replacing the cart.
+type Question = "order" | "cart" | null;
+
 export function newMessage(role: Message["role"], content: string): Message {
   return { role, content, tool_trace: null };
 }
@@ -20,7 +23,7 @@ export function useChat({ onCart, onOrderPlaced, onError }: Options) {
   const [messages, setMessages] = useState<Message[]>([]);
   const [busy, setBusy] = useState(false); // Genie is answering
   const [isOpening, setIsOpening] = useState(false); // an old chat is loading
-  const [mustConfirm, setMustConfirm] = useState(false); // Genie waits for a yes
+  const [question, setQuestion] = useState<Question>(null);
 
   // Changes the last message, which is the reply that Genie is writing.
   function changeReply(change: (reply: Message) => Message) {
@@ -46,7 +49,9 @@ export function useChat({ onCart, onOrderPlaced, onError }: Options) {
       case "cart_updated":
         return onCart(data);
       case "confirmation_required":
-        return setMustConfirm(true);
+        return setQuestion("order");
+      case "cart_question":
+        return setQuestion("cart");
       case "order_placed":
         return onOrderPlaced();
       case "done": // the complete reply replaces the pieces
@@ -62,7 +67,7 @@ export function useChat({ onCart, onOrderPlaced, onError }: Options) {
 
   async function send(text: string) {
     setBusy(true);
-    setMustConfirm(false);
+    setQuestion(null);
     setMessages((all) => [...all, newMessage("user", text), newMessage("assistant", "")]);
     try {
       await chat(text, conversationId, handleEvent);
@@ -77,7 +82,7 @@ export function useChat({ onCart, onOrderPlaced, onError }: Options) {
 
   // null starts a new conversation.
   async function open(id: string | null) {
-    setMustConfirm(false);
+    setQuestion(null);
     setConversationId(id);
     setMessages([]);
     if (id === null) return;
@@ -95,12 +100,12 @@ export function useChat({ onCart, onOrderPlaced, onError }: Options) {
     messages,
     busy: busy || isOpening,
     isOpening,
-    mustConfirm,
+    question,
     loadConversations,
     send,
     open,
-    // The order that Genie showed is out of date, because the cart or profile changed.
-    forgetOrder: () => setMustConfirm(false),
+    // Genie's question is out of date, because the cart or profile changed.
+    forgetQuestion: () => setQuestion(null),
   };
 }
 

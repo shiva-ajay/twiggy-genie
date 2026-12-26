@@ -21,6 +21,7 @@ logger = logging.getLogger(__name__)
 
 # Only our own code may call this tool, after the user has said yes.
 PLACE_ORDER = "place_order"
+ADD_TO_CART = "add_to_cart"
 
 
 @dataclass
@@ -64,8 +65,14 @@ class Tools:
             return ToolResult(ok=False, data={}, error=error)
         return ToolResult(ok=True, data=result.structured_content or {})
 
-    async def call_for_model(self, name: str, inputs_json: str) -> ToolResult:
-        """Run a tool that the AI asked for. The AI can't use place_order."""
+    async def call_for_model(
+        self, name: str, inputs_json: str, may_replace_with: str | None
+    ) -> ToolResult:
+        """Run a tool that the AI asked for. The AI can't use place_order.
+
+        may_replace_with is the dish that the user was just asked about. The AI may empty
+        the cart only for that dish.
+        """
         if name == PLACE_ORDER:
             message = "NOT_ALLOWED: Call preview_order. The app asks the user to confirm."
             return ToolResult(ok=False, data={}, error=message)
@@ -76,6 +83,10 @@ class Tools:
         if not isinstance(inputs, dict):
             message = "INVALID_INPUT: The inputs must be a JSON object."
             return ToolResult(ok=False, data={}, error=message)
+        if name == ADD_TO_CART:
+            dish_id = str(inputs.get("dish_id")).upper()
+            if dish_id != may_replace_with:
+                inputs["replace_cart"] = False
         return await self.call(name, inputs)
 
 

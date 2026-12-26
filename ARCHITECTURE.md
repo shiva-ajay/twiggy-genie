@@ -233,7 +233,7 @@ Status is calculated from `placed_at` and the current time, so it stays correct 
 | `cancel_order` | `order_id` | New status, or why it can't be cancelled |
 
 - **Editing without extra tools:** "make it two" is `mode: "set", quantity: 2`. Removing a dish is `mode: "set", quantity: 0`.
-- **One restaurant per cart:** adding from another returns `CART_RESTAURANT_CONFLICT` unless `replace_cart` is true.
+- **One restaurant per cart,** as in other food apps: adding from another returns `CART_RESTAURANT_CONFLICT` unless `replace_cart` is true. The AI can't choose this in Genie. Our code asks the user (`ask_about_cart` in `graph.py`): make a separate order, replace the cart, or keep it. The question also says when the cart's restaurant doesn't have the dish. Genie's searches list the cart's restaurant first, if it has a match. It allows the replacement only for that dish and only in the next message. With a separate order, Genie goes on with the second order as soon as the first is placed. Each order has its own confirmation. Outside AI apps are told to ask first.
 - **Other cities:** search shows only the user's city. A dish from another city can be added to the cart by id, but the cart lists it as a problem, and preview and place refuse the order with `TOO_FAR_TO_DELIVER`.
 - **Allergies from the chat** are saved before anything else, so they are kept even if the dish is refused or removed. They also carry over to the next cart after an order.
 - **No address input:** no tool accepts a delivery address, so injected text cannot redirect an order.
@@ -303,7 +303,7 @@ flowchart LR
 - **MCP connection:** Genie runs in the same server, so its MCP requests don't cross the internet. The protocol, token check and tools are the same as for outside apps.
 - **Model access:** `agent/llm.py` is the only file that uses LiteLLM. If the main model fails for any reason, such as no credits left, the fallback gets the same conversation. The models and their settings come from environment variables.
 
-`POST /api/chat` streams these events: `conversation`, `token`, `tool_start`, `tool_end`, `cart_updated`, `confirmation_required`, `order_placed`, `error`, `done`. The `done` event holds the complete reply, which replaces the text shown so far. AI models often send a whole reply within a fraction of a second, so the web app (`useTyping.ts`) shows it word by word. Cards and buttons appear when the text is complete.
+`POST /api/chat` streams these events: `conversation`, `token`, `tool_start`, `tool_end`, `cart_updated`, `cart_question`, `confirmation_required`, `order_placed`, `error`, `done`. The `done` event holds the complete reply, which replaces the text shown so far. AI models often send a whole reply within a fraction of a second, so the web app (`useTyping.ts`) shows it word by word. Cards and buttons appear when the text is complete.
 
 ## 10. Guardrails
 

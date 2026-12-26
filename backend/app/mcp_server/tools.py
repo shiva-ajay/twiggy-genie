@@ -87,6 +87,8 @@ async def search_restaurants(
     The user's saved diet and allergies always apply. If the user mentions
     another allergy, put it in exclude_allergens. If nothing matches, `message`
     says why: tell the user, and don't loosen a filter without asking.
+    If the cart has dishes and their restaurant has a match, it comes first:
+    choose from it, because a cart holds food from one restaurant.
     """
     filters = SearchFilters(
         query=query,
@@ -101,7 +103,13 @@ async def search_restaurants(
         limit=limit,
     )
     async with start_tool("search_restaurants") as (session, profile):
-        return await catalog_service.search_restaurants(session, profile, filters)
+        cart = await cart_service.get_active_cart(session, profile.user_id)
+        return await catalog_service.search_restaurants(
+            session,
+            profile,
+            filters,
+            first_restaurant_id=cart.restaurant_id if cart else None,
+        )
 
 
 async def get_menu(

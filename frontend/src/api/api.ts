@@ -93,7 +93,7 @@ export const getMenu = (restaurantId: string) =>
 
 export const getCart = () => getJson<Cart>("GET", "/api/cart");
 
-// replaceCart empties the cart first, if it is from another restaurant.
+// replaceCart empties the cart first, if it is from another restaurant. Ask the user before that.
 export const addDish = (dishId: string, excludeAllergens: string[], replaceCart: boolean) =>
   getJson<Cart>("POST", "/api/cart/items", {
     dish_id: dishId,
@@ -122,6 +122,7 @@ export type ChatEvent =
   | { name: "tool_end"; data: ToolCall }
   | { name: "cart_updated"; data: Cart }
   | { name: "confirmation_required"; data: { question: string } }
+  | { name: "cart_question"; data: { question: string } }
   | { name: "order_placed"; data: { id: string } }
   | { name: "done"; data: { reply: string } }
   | { name: "error"; data: { code: string; message: string } };

@@ -35,10 +35,12 @@ async def search_restaurants(
     dish_name: str | None = None,
     sort: Sort = "rating",
     offset: int = 0,
+    first_restaurant_id: str | None = None,
 ) -> SearchOutput:
     """dish_name looks only at dishes, because "Dosa Cafe" also sells idli.
 
     offset skips the restaurants that the website already shows.
+    first_restaurant_id comes first if it has a match: Genie uses it for the cart's restaurant.
     """
     restaurants = await get_open_restaurants(session, profile.city)
     all_dishes = await get_dishes(session, restaurants)
@@ -81,6 +83,8 @@ async def search_restaurants(
         results.sort(key=lambda result: result.fastest_eta_minutes)
     if sort == "price":
         results.sort(key=lambda result: result.lowest_price)
+    if first_restaurant_id:  # False comes before True
+        results.sort(key=lambda result: result.restaurant.id != first_restaurant_id)
 
     message = None
     if not results:

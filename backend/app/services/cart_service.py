@@ -73,10 +73,8 @@ async def put_dish(
 
     if cart.restaurant_id is not None and cart.restaurant_id != restaurant.id:
         if not data.replace_cart:
-            message = (
-                "The cart has dishes from another restaurant. "
-                "Send replace_cart: true to empty it and add this dish."
-            )
+            current = await session.get_one(Restaurant, cart.restaurant_id)
+            message = await other_restaurant_message(session, dish, restaurant, current)
             raise AppError(409, "CART_RESTAURANT_CONFLICT", message)
         await session.execute(delete(CartItem).where(CartItem.cart_id == cart.id))
 
@@ -92,6 +90,25 @@ async def put_dish(
         item.quantity += data.quantity
 
     cart.restaurant_id = restaurant.id
+
+
+async def other_restaurant_message(
+    session: AsyncSession, dish: Dish, restaurant: Restaurant, current: Restaurant
+) -> str:
+    """Say why the dish can't join the cart. `current` is the cart's restaurant."""
+    name = dish.name.split(" (")[0]  # any size: "Masala Dosa (Large)" -> "Masala Dosa"
+    query = select(Dish.id).where(
+        Dish.restaurant_id == current.id, Dish.name.startswith(name, autoescape=True)
+    )
+    if await session.scalar(query.limit(1)) is None:
+        return (
+            f"{current.name}, the restaurant in your cart, doesn't have {name}. "
+            f"{restaurant.name} does, but one cart holds food from one restaurant."
+        )
+    return (
+        f"{dish.name} is from {restaurant.name}, but your cart has dishes from "
+        f"{current.name}. One cart holds food from one restaurant."
+    )
 
 
 async def remove_dish(session: AsyncSession, cart: Cart, dish: Dish) -> None:

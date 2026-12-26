@@ -16,7 +16,7 @@ from sqlalchemy.exc import TimeoutError as NoFreeConnection
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.agent.graph import Context, Genie, new_message
-from app.agent.prompts import describe_user
+from app.agent.prompts import describe_user, write_order_placed
 from app.agent.tools import connect_tools
 from app.core.errors import AppError
 from app.db.models import Conversation, Message, Profile
@@ -164,8 +164,12 @@ async def run_genie(
     config = {"configurable": {"thread_id": str(conversation_id)}}
     saved = await genie.aget_state(config)
     # If Genie is waiting for a yes, this message is the answer to its question.
-    start = Command(resume=text) if saved.interrupts else new_message(text)
+    if saved.interrupts:
+        start = Command(resume=text)
+    else:
+        start = new_message(text, saved.values.get("cart_question"))
 
+    order_placed = ""
     async with connect_tools(token) as tools:
         context = Context(tools=tools, about_user=about_user)
         async for event in genie.astream(
@@ -175,10 +179,16 @@ async def run_genie(
             stream_mode="custom",  # the events that our steps send
             durability="exit",  # save once at the end, not after every step
         ):
+            name, data = event
+            if name == "order_placed":
+                order_placed = write_order_placed(data)
             yield event
 
     saved = await genie.aget_state(config)
     if saved.interrupts:  # Genie is waiting for a yes
-        yield "done", {"reply": saved.values["questions"][0]}
+        reply = saved.values["questions"][0]
     else:
-        yield "done", {"reply": saved.values["messages"][-1]["content"]}
+        reply = saved.values["messages"][-1]["content"]
+    if order_placed and reply != order_placed:  # Genie went on with a second order
+        reply = f"{order_placed}\n\n{reply}"
+    yield "done", {"reply": reply}

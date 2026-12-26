@@ -13,7 +13,7 @@ import { type Tab, Tabs } from "../components/shared/Tabs";
 import { useChat } from "../hooks/useChat";
 import { readPlace, usePlace } from "../hooks/usePlace";
 import { useStore } from "../store/store";
-import type { Cart, Dish, Profile } from "../types/types";
+import type { Dish, Profile } from "../types/types";
 import { flyToCart } from "../utils/flyToCart";
 import { FoodPage } from "./FoodPage";
 import { GeniePage } from "./GeniePage";
@@ -37,8 +37,8 @@ export function HomePage({ onLogOut }: { onLogOut: () => void }) {
   const [still, setStill] = useState(localStorage.getItem("twiggy-still") === "yes");
   // The user's message, kept while Genie asks where to deliver.
   const [waitingMessage, setWaitingMessage] = useState<string | null>(null);
-  // The cart that a dish from another restaurant replaced, kept for the Undo button.
-  const [oldCart, setOldCart] = useState<Cart | null>(null);
+  // A dish from another restaurant, while we ask whether to replace the cart.
+  const [otherDish, setOtherDish] = useState<{ dish: Dish; avoid: string[] } | null>(null);
   const isSaving = useRef(false); // the cart is being changed
   const [savingDish, setSavingDish] = useState<string | null>(null);
   const chat = useChat({ onCart: setCart, onOrderPlaced: cheer, onError: setError });
@@ -106,7 +106,7 @@ export function HomePage({ onLogOut }: { onLogOut: () => void }) {
 
   async function sendMessage(message: string) {
     setError("");
-    setOldCart(null);
+    setOtherDish(null);
     await chat.send(message);
     // Not with attempt(): that would hide an error from the chat.
     await refresh().catch((problem: Error) => setError(problem.message));
@@ -130,39 +130,31 @@ export function HomePage({ onLogOut }: { onLogOut: () => void }) {
     if (isSaving.current) return;
     isSaving.current = true;
     setSavingDish(dishId);
-    chat.forgetOrder();
+    chat.forgetQuestion();
     await attempt(action);
     isSaving.current = false;
     setSavingDish(null);
   }
 
-  // A cart holds food from one restaurant, so a dish from another one starts a new cart.
-  function add(dish: Dish, excludeAllergens: string[]) {
+  // A cart holds food from one restaurant, so ask before a dish from another one empties it.
+  function add(dish: Dish, avoid: string[]) {
     const isOtherRestaurant =
       cart !== null && cart.items.length > 0 && cart.restaurant_name !== dish.restaurant_name;
+    if (isOtherRestaurant) setOtherDish({ dish, avoid });
+    else saveDish(dish, avoid, false);
+  }
+
+  function saveDish(dish: Dish, avoid: string[], replaceCart: boolean) {
+    setOtherDish(null);
     changeCart(dish.id, async () => {
-      setCart(await addDish(dish.id, excludeAllergens, isOtherRestaurant));
-      setOldCart(isOtherRestaurant ? cart : null);
+      setCart(await addDish(dish.id, avoid, replaceCart));
       cheer();
       if (!noMotion) flyToCart(dish.id);
     });
   }
 
-  function bringBack(old: Cart) {
-    changeCart(null, async () => {
-      setOldCart(null);
-      try {
-        await addDish(old.items[0].dish_id, [], true); // this empties the new cart
-        for (const item of old.items) await setQuantity(item.dish_id, item.quantity);
-      } finally {
-        await loadCart(); // show what is really in it, even after an error
-      }
-    });
-  }
-
   function changeQuantity(dishId: string, quantity: number) {
     changeCart(dishId, async () => {
-      setOldCart(null);
       setCart(await setQuantity(dishId, quantity));
     });
   }
@@ -176,7 +168,7 @@ export function HomePage({ onLogOut }: { onLogOut: () => void }) {
 
   function handleProfileSaved(changed: Profile) {
     setProfile(changed);
-    chat.forgetOrder();
+    chat.forgetQuestion();
     if (waitingMessage !== null && changed.address) {
       setWaitingMessage(null);
       sendMessage(waitingMessage);
@@ -316,15 +308,23 @@ export function HomePage({ onLogOut }: { onLogOut: () => void }) {
         </CartDrawer>
       )}
       {!cartOpen && errorBox}
-      {oldCart && (
-        <p className="notice box" role="status">
-          New cart for {cart?.restaurant_name}. Your dishes from {oldCart.restaurant_name} were
-          removed.
-          <button disabled={chat.busy} onClick={() => bringBack(oldCart)}>
-            Undo
+      {otherDish && (
+        <div className="notice box" role="alertdialog" aria-labelledby="replace-cart">
+          <p id="replace-cart">
+            Your cart has dishes from {cart?.restaurant_name}. Replace them with{" "}
+            {otherDish.dish.name} from {otherDish.dish.restaurant_name}?
+          </p>
+          <button
+            className="primary"
+            disabled={chat.busy}
+            onClick={() => saveDish(otherDish.dish, otherDish.avoid, true)}
+          >
+            Replace cart
           </button>
-          <button onClick={() => setOldCart(null)}>Hide</button>
-        </p>
+          <button autoFocus onClick={() => setOtherDish(null)}>
+            Keep my cart
+          </button>
+        </div>
       )}
     </div>
   );

@@ -27,8 +27,14 @@ from langgraph.types import interrupt
 
 from app.agent.consent import is_yes
 from app.agent.llm import ask_model
-from app.agent.prompts import INSTRUCTIONS, write_order_placed, write_questions
-from app.agent.tools import PLACE_ORDER, Tools
+from app.agent.prompts import (
+    INSTRUCTIONS,
+    write_cart_question,
+    write_next_order,
+    write_order_placed,
+    write_questions,
+)
+from app.agent.tools import ADD_TO_CART, PLACE_ORDER, Tools
 
 MAX_TOOL_CALLS = 8  # for each message from the user
 MAX_USER_MESSAGES = 10  # how far back the AI can look
@@ -41,6 +47,10 @@ class State(TypedDict):
     tool_calls_used: int
     preview: dict[str, Any] | None  # the order that waits for a yes
     questions: list[str]  # what the user still has to say yes to
+    cart_question: dict[str, str] | None  # the dish that would empty the cart, and the question
+    next_dish: str | None  # a dish from another restaurant, for a second order
+    goes_on: bool  # the order is placed, and the second one comes next
+    may_replace_with: str | None  # the dish that the last message asked about
 
 
 @dataclass
@@ -55,13 +65,18 @@ Genie = CompiledStateGraph[State, Context]
 Run = Runtime[Context]
 
 
-def new_message(text: str) -> dict[str, Any]:
-    """The changes to make when the user sends a message."""
+def new_message(text: str, last_question: dict[str, str] | None = None) -> dict[str, Any]:
+    """The changes to make when the user sends a message.
+
+    last_question is what we just asked about the cart. This message is the answer to it.
+    """
     return {
         "messages": [{"role": "user", "content": text}],
         "tool_calls_used": 0,
         "preview": None,
         "questions": [],
+        "cart_question": None,
+        "may_replace_with": last_question["dish_id"] if last_question else None,
     }
 
 
@@ -102,16 +117,22 @@ async def use_tools(state: State, runtime: Run) -> dict[str, Any]:
     """Run the tools that the AI asked for, one after the other."""
     results = []
     preview = None
+    cart_question = None
+    next_dish = state.get("next_dish")
     used = state["tool_calls_used"]
 
     for call in state["messages"][-1]["tool_calls"]:
         name, inputs = call["function"]["name"], call["function"]["arguments"]
         if used >= MAX_TOOL_CALLS:
             answer = "TOO_MANY_CALLS: Reply to the user with what you have."
+        elif cart_question:
+            answer = "SKIPPED: The user must answer the question about the cart first."
         else:
             used += 1
             runtime.stream_writer(("tool_start", {"tool": name, "inputs": inputs}))
-            result = await runtime.context.tools.call_for_model(name, inputs)
+            result = await runtime.context.tools.call_for_model(
+                name, inputs, state.get("may_replace_with")
+            )
             event = {"tool": name, "ok": result.ok, "error": result.error}
             if result.ok and name == "search_restaurants":
                 event["dishes"] = list_dish_cards(result.data)
@@ -121,7 +142,16 @@ async def use_tools(state: State, runtime: Run) -> dict[str, Any]:
             for_ai = {key: value for key, value in result.data.items() if key != "address"}
             answer = result.error or json.dumps(for_ai, ensure_ascii=False)
 
-            if result.ok and name == "add_to_cart":
+            if result.error.startswith("CART_RESTAURANT_CONFLICT"):
+                preview = None
+                cart_question = {
+                    "dish_id": json.loads(inputs)["dish_id"].upper(),
+                    "text": write_cart_question(result.error),
+                }
+                next_dish = cart_question["dish_id"]
+            if result.ok and name == ADD_TO_CART:
+                if json.loads(inputs)["dish_id"].upper() == next_dish:
+                    next_dish = None  # it's in the cart now
                 preview = None  # an earlier preview no longer matches the cart
                 runtime.stream_writer(("cart_updated", result.data))
             if result.ok and name == "preview_order":
@@ -135,7 +165,17 @@ async def use_tools(state: State, runtime: Run) -> dict[str, Any]:
         "tool_calls_used": used,
         "preview": preview,
         "questions": write_questions(preview) if preview else [],
+        "cart_question": cart_question,
+        "next_dish": next_dish,
     }
+
+
+async def ask_about_cart(state: State, runtime: Run) -> dict[str, Any]:
+    """Ask before emptying the cart. The page shows this with three buttons."""
+    text = state["cart_question"]["text"]
+    runtime.stream_writer(("token", {"text": text}))
+    runtime.stream_writer(("cart_question", {"question": text}))
+    return {"messages": [{"role": "assistant", "content": text}]}
 
 
 async def ask_user(state: State, runtime: Run) -> dict[str, Any]:
@@ -185,7 +225,19 @@ async def place_order(state: State, runtime: Run) -> dict[str, Any]:
         reason = result.error.split(": ", maxsplit=1)[-1]  # without the error code
         text = f"There was a problem with this order. {reason}"
     runtime.stream_writer(("token", {"text": text}))
-    return {"messages": [{"role": "assistant", "content": text}], "preview": None}
+    messages = [{"role": "assistant", "content": text}]
+
+    next_dish = state.get("next_dish") if result.ok else None
+    if next_dish:  # tell the AI to go on with the second order
+        runtime.stream_writer(("token", {"text": "\n\n"}))
+        messages.append({"role": "user", "content": write_next_order(next_dish)})
+    return {
+        "messages": messages,
+        "preview": None,
+        "tool_calls_used": 0,
+        "next_dish": None,
+        "goes_on": next_dish is not None,
+    }
 
 
 def list_dish_cards(search: dict[str, Any]) -> list[dict[str, Any]]:
@@ -214,7 +266,9 @@ def after_think(state: State) -> Literal["use_tools", "__end__"]:
     return "use_tools" if state["messages"][-1].get("tool_calls") else END
 
 
-def after_tools(state: State) -> Literal["ask_user", "think"]:
+def after_tools(state: State) -> Literal["ask_about_cart", "ask_user", "think"]:
+    if state["cart_question"]:
+        return "ask_about_cart"
     return "ask_user" if state["preview"] else "think"
 
 
@@ -224,16 +278,21 @@ def after_answer(state: State) -> Literal["think", "ask_user", "place_order"]:
     return "ask_user" if state["questions"] else "place_order"
 
 
+def after_order(state: State) -> Literal["think", "__end__"]:
+    return "think" if state["goes_on"] else END
+
+
 def build_genie(memory: BaseCheckpointSaver | None) -> Genie:
     graph = StateGraph(State, context_schema=Context)
-    for step in (think, use_tools, ask_user, wait_for_answer, place_order):
+    for step in (think, use_tools, ask_about_cart, ask_user, wait_for_answer, place_order):
         graph.add_node(step.__name__, step)
     graph.add_edge(START, "think")
     graph.add_conditional_edges("think", after_think)
     graph.add_conditional_edges("use_tools", after_tools)
+    graph.add_edge("ask_about_cart", END)  # the next message is the answer
     graph.add_edge("ask_user", "wait_for_answer")
     graph.add_conditional_edges("wait_for_answer", after_answer)
-    graph.add_edge("place_order", END)
+    graph.add_conditional_edges("place_order", after_order)
     return graph.compile(checkpointer=memory)
 
 
