@@ -5,6 +5,9 @@ import { Genie } from "../components/genie/Genie";
 import { AvatarPicker } from "../components/profile/AvatarPicker";
 import { EMPTY_PROFILE, ProfileFields } from "../components/profile/ProfileFields";
 
+// Only hides the link. The backend refuses signups by itself.
+const SIGNUP_OPEN = import.meta.env.VITE_SIGNUP_OPEN !== "false";
+
 export function LoginPage({ onLogin }: { onLogin: (token: string) => void }) {
   const [isNew, setIsNew] = useState(false); // new = signing up
   const [email, setEmail] = useState("");
@@ -91,15 +94,17 @@ export function LoginPage({ onLogin }: { onLogin: (token: string) => void }) {
         </button>
       </form>
 
-      <button
-        className="link"
-        onClick={() => {
-          setIsNew(!isNew);
-          setError("");
-        }}
-      >
-        {isNew ? "I already have an account" : "I'm new here. Create an account"}
-      </button>
+      {SIGNUP_OPEN && (
+        <button
+          className="link"
+          onClick={() => {
+            setIsNew(!isNew);
+            setError("");
+          }}
+        >
+          {isNew ? "I already have an account" : "I'm new here. Create an account"}
+        </button>
+      )}
     </main>
   );
 }

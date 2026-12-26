@@ -19,6 +19,7 @@ class Settings(BaseSettings):
     redis_url: SecretStr = SecretStr("")  # empty = no cache, and count in memory
     access_token_days: int = 7
     mcp_token_days: int = 30
+    signup_open: bool = True  # false = nobody can create an account
     # Our assumptions for delivery time; the dataset has no speed.
     travel_speed_kmph: float = Field(default=25, gt=0)
     road_factor: float = Field(default=1.3, ge=1)

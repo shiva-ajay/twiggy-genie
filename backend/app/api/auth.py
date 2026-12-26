@@ -4,6 +4,7 @@ from fastapi import APIRouter, Depends
 
 from app.api.deps import CurrentUser, Session, limit_login
 from app.core.config import get_settings
+from app.core.errors import AppError
 from app.db.models import User
 from app.schemas.user import (
     AccountOutput,
@@ -32,7 +33,18 @@ async def account_reply(session: Session, user: User) -> AccountOutput:
     )
 
 
-@router.post("/signup", status_code=201, dependencies=[Depends(limit_login)])
+def check_signup_open() -> None:
+    """The live site has only the accounts we made, so signup is closed there."""
+    if not get_settings().signup_open:
+        logger.warning("Signup refused: signup is closed")
+        raise AppError(403, "SIGNUP_CLOSED", "New accounts can't be created on this site.")
+
+
+@router.post(
+    "/signup",
+    status_code=201,
+    dependencies=[Depends(limit_login), Depends(check_signup_open)],
+)
 async def sign_up(data: SignupInput, session: Session) -> AccountOutput:
     user = await user_service.sign_up(session, data)
     return await account_reply(session, user)

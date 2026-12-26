@@ -277,6 +277,7 @@ Status is calculated from `placed_at` and the current time, so it stays correct 
 | In transit | TLS is required for the database. The host must provide HTTPS |
 | Login errors | A wrong password and an unknown email get the same reply, in about the same time |
 | Signup | Diet and allergens must be sent, even if the allergen list is empty. Unknown values are refused |
+| Signup on the live site | Closed with `SIGNUP_OPEN=false`: 403 `SIGNUP_CLOSED`. Only our two accounts can log in. `POST /api/eval/token` still works |
 | `PUT /api/profile` | Replaces the whole profile, so send every field |
 | Eval endpoint | Public, so it only creates new users and never opens an existing account |
 | Errors | `{"error": {"code", "message"}}`. Input is never repeated, because it could hold a password |

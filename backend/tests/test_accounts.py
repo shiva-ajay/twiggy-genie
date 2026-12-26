@@ -94,6 +94,22 @@ def test_wrong_password_and_unknown_email_look_the_same(client: TestClient) -> N
     assert wrong.json() == unknown.json()
 
 
+def test_closed_signup_keeps_existing_accounts(
+    client: TestClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    signup(client, "demo@example.com")
+    monkeypatch.setattr(get_settings(), "signup_open", False)
+
+    refused = signup(client, "stranger@example.com")
+    assert refused.status_code == 403
+    assert error_code(refused) == "SIGNUP_CLOSED"
+
+    login = {"email": "demo@example.com", "password": PASSWORD}
+    assert client.post("/api/auth/login", json=login).status_code == 200
+    # The contest's tests need this endpoint, so it stays open.
+    assert client.post("/api/eval/token", json=EVAL_REQUEST).status_code == 200
+
+
 @pytest.mark.parametrize(
     "changes",
     [
