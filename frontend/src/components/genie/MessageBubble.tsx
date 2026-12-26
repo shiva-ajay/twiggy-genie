@@ -16,6 +16,16 @@ const TOOL_NAMES: Record<string, [string, string]> = {
   track_order: ["Checking the order", "Checked the order"],
   cancel_order: ["Cancelling the order", "Cancelled the order"],
 };
+// Other errors are written for the AI, with instructions that the user must not see.
+const ERRORS_FOR_USERS = [
+  "ALLERGEN_BLOCKED",
+  "DIET_BLOCKED",
+  "RESTAURANT_CLOSED",
+  "TOO_FAR_TO_DELIVER",
+  "QUANTITY_TOO_HIGH",
+  "CANNOT_CANCEL",
+  "CART_EMPTY",
+];
 const CARDS_SHOWN = 2; // fewer choices are easier; the others are behind a button
 const MAX_CARDS = 6;
 
@@ -39,7 +49,10 @@ export function MessageBubble({ message, tools, children }: Props) {
     return <li className="message user">{message.content}</li>;
   }
 
-  const calls = message.tool_trace ?? [];
+  // When a dish is from another restaurant, Genie's question already says so.
+  const calls = (message.tool_trace ?? []).filter(
+    (call) => !call.error?.startsWith("CART_RESTAURANT_CONFLICT"),
+  );
   const isThinking = message.content === "" && calls.every((call) => call.ok !== undefined);
   const search = calls.findLast((call) => call.dishes?.length);
   // Once Genie shows an order, more dishes would only distract.
@@ -117,6 +130,9 @@ function describe(call: ToolCall): string {
   const [running, done] = TOOL_NAMES[call.tool] ?? [call.tool, call.tool];
   if (call.ok === undefined) return running;
   if (call.ok) return done;
-  // "ALLERGEN_BLOCKED: Lemon Rice can't..." -> without the code
-  return `Refused: ${call.error?.replace(/^[A-Z_]+: /, "")}`;
+  // An error looks like "ALLERGEN_BLOCKED: Lemon Rice can't be ordered".
+  const error = call.error ?? "";
+  const code = error.split(":")[0];
+  if (!ERRORS_FOR_USERS.includes(code)) return `${running}: that didn’t work`;
+  return `Refused: ${error.slice(code.length + 2)}`;
 }
