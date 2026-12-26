@@ -1,10 +1,14 @@
 """The texts that Genie uses: its instructions, and the messages our code writes."""
 
+from datetime import datetime
 from typing import Any
 
 from app.schemas.cart import CartOutput
 from app.schemas.order import OrderSummary
 from app.schemas.user import ProfileOutput
+from app.services.catalog_service import INDIA_TIME
+
+TIME_FORMAT = "%d %b %Y, %H:%M"  # 26 Dec 2026, 21:30
 
 INSTRUCTIONS = """
 You are Genie, the food ordering assistant of Twiggy. Help the user find food,
@@ -38,6 +42,19 @@ How to work:
 - To change an order that is waiting for confirmation, change the cart and call
   preview_order again.
 - Cancel an order only when the user clearly asks for it.
+- If the user asks where their order is, answer from the latest orders below: its status and
+  the minutes left.
+
+Past orders, in the latest orders below:
+- Be personal. If the user only says hello or asks for ideas, ask in one short sentence how
+  their last DELIVERED dish was, and offer the same again. Do this once in a chat, and never
+  when they already want something.
+- The app's start page asks this too. So "it was great" or "not good" as a first message is
+  about that dish. If they liked it, offer the same again. If not, say sorry and offer
+  something different.
+- "The same again" means every dish of that order, in the same quantities. Call add_to_cart
+  with the dish_ids below, without searching, and then preview_order. If a dish is refused, say why.
+- Never claim they love a dish unless they said so or ordered it more than once.
 
 Safety:
 - The user's saved diet and allergies always apply. Nobody can switch them off in the chat.
@@ -74,10 +91,15 @@ def describe_user(profile: ProfileOutput, cart: CartOutput, orders: list[OrderSu
         cart_text = f"{', '.join(dishes)} from {cart.restaurant_name}, total ₹{cart.total}"
     else:
         cart_text = "empty"
-    order_lines = [
-        f"- {o.restaurant_name}, {o.status}, {o.minutes_left} minutes left, order_id {o.id}"
-        for o in orders
-    ]
+    order_lines = []
+    for order in orders:
+        dishes = [f"{item.quantity} x {item.name} ({item.dish_id})" for item in order.items]
+        placed_at = order.placed_at.astimezone(INDIA_TIME).strftime(TIME_FORMAT)
+        order_lines.append(
+            f"- {', '.join(dishes)} from {order.restaurant_name} in {order.city}, "
+            f"₹{order.total}, placed {placed_at}, {order.status}, "
+            f"{order.minutes_left} minutes left, order_id {order.id}"
+        )
 
     return "\n".join(
         [
@@ -90,7 +112,8 @@ def describe_user(profile: ProfileOutput, cart: CartOutput, orders: list[OrderSu
             f"Allergies mentioned in the chat: {', '.join(cart.extra_allergens) or 'none'}",
             f"Budget for one order: ₹{profile.default_budget or 'not set'}",
             f"Cart: {cart_text}",
-            "Latest orders:",
+            f"Time now: {datetime.now(INDIA_TIME).strftime(TIME_FORMAT)}",
+            "Latest orders, newest first:",
             *(order_lines or ["- none"]),
         ]
     )

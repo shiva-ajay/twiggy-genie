@@ -6,6 +6,8 @@ import { Genie } from "../components/genie/Genie";
 import { MessageBubble } from "../components/genie/MessageBubble";
 import { ChatSkeleton, Loading } from "../components/shared/Skeleton";
 import { type Chat, newMessage } from "../hooks/useChat";
+import { useStore } from "../store/store";
+import type { OrderSummary } from "../types/types";
 
 const EXAMPLES = [
   "Something spicy under ₹300, in 30 minutes",
@@ -41,6 +43,11 @@ export function GeniePage({ chat, tools, waitingMessage, locationForm, onSend, o
   const { messages, conversations, busy, question } = chat;
   const oldChats = useRef<HTMLDivElement>(null);
   const endOfChat = useRef<HTMLDivElement>(null);
+  const profile = useStore((store) => store.profile);
+  // Not one from another city: it can't be ordered again.
+  const lastOrder = useStore((store) => store.orders).find(
+    (order) => order.status === "DELIVERED" && order.city === profile?.city,
+  );
   const isEmpty = messages.length === 0 && waitingMessage === null && !chat.isOpening;
 
   useEffect(() => {
@@ -88,7 +95,11 @@ export function GeniePage({ chat, tools, waitingMessage, locationForm, onSend, o
         {isEmpty && (
           <div className="welcome">
             <Genie />
-            <h1>What shall I find for you?</h1>
+            {lastOrder ? (
+              <LastOrder order={lastOrder} busy={busy} onSend={onSend} />
+            ) : (
+              <h1>What shall I find for you?</h1>
+            )}
             <ul>
               {EXAMPLES.map((example) => (
                 <li key={example}>
@@ -131,5 +142,36 @@ export function GeniePage({ chat, tools, waitingMessage, locationForm, onSend, o
       </div>
       <Composer busy={busy || waitingMessage !== null} onSend={onSend} />
     </section>
+  );
+}
+
+type LastOrderProps = { order: OrderSummary; busy: boolean; onSend: (message: string) => void };
+
+// Genie remembers what you ate last, and asks about it.
+function LastOrder({ order, busy, onSend }: LastOrderProps) {
+  const name = useStore((store) => store.profile?.name?.split(" ")[0]);
+  const dish = order.items[0].name.split(" (")[0]; // "Masala Dosa (Large)" -> "Masala Dosa"
+  return (
+    <>
+      <h1>
+        {name ? `Hi ${name}, how` : "How"} was your {dish}?
+      </h1>
+      <p>You had it from {order.restaurant_name}. Shall I get you the same again?</p>
+      <div className="buttons">
+        <button
+          className="primary"
+          disabled={busy}
+          onClick={() => onSend(`Order the same again as last time from ${order.restaurant_name}.`)}
+        >
+          Order the same again
+        </button>
+        <button
+          disabled={busy}
+          onClick={() => onSend("Suggest something different from my last order.")}
+        >
+          Something different
+        </button>
+      </div>
+    </>
   );
 }

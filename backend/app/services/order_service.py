@@ -22,7 +22,7 @@ from app.services import cart_service, eta_service
 
 logger = logging.getLogger(__name__)
 
-MAX_ORDERS_LISTED = 20
+MAX_ORDERS_LISTED = 50
 
 # ---------- Preview ----------
 
@@ -176,20 +176,49 @@ async def list_orders(session: AsyncSession, profile: Profile) -> list[OrderSumm
         .order_by(Order.placed_at.desc())
         .limit(MAX_ORDERS_LISTED)
     )
+    rows = list(await session.execute(query))
+    items = await get_order_items(session, [order.id for order, restaurant in rows])
     now = datetime.now(UTC)
     summaries = []
-    for order, restaurant in await session.execute(query):
+    for order, restaurant in rows:
         summaries.append(
             OrderSummary(
                 id=order.id,
                 status=get_status(order, now),
                 restaurant_name=restaurant.name,
+                city=restaurant.city,
+                items=[item_output(item) for item in items if item.order_id == order.id],
                 total=order.total,
+                address=order.address,
                 placed_at=order.placed_at,
                 minutes_left=get_minutes_left(order, now),
+                seconds_left=get_seconds_left(order, now),
+                clock_speed=get_settings().sim_speed,
             )
         )
     return summaries
+
+
+async def get_order_items(
+    session: AsyncSession, order_ids: list[uuid.UUID]
+) -> list[OrderItem]:
+    """Get the dishes of all these orders with one query."""
+    query = (
+        select(OrderItem)
+        .where(OrderItem.order_id.in_(order_ids))
+        .order_by(OrderItem.dish_id)
+    )
+    return list(await session.scalars(query))
+
+
+def item_output(item: OrderItem) -> CartItemOutput:
+    return CartItemOutput(
+        dish_id=item.dish_id,
+        name=item.name,
+        quantity=item.quantity,
+        unit_price=item.unit_price,
+        line_total=item.unit_price * item.quantity,
+    )
 
 
 async def track_order(
@@ -256,12 +285,16 @@ def can_cancel(status: str) -> bool:
     return status in ("PLACED", "ACCEPTED", "PREPARING")
 
 
-def get_minutes_left(order: Order, now: datetime) -> int:
+def get_seconds_left(order: Order, now: datetime) -> int:
     if order.cancelled_at is not None:
         return 0
     eta_minutes = order.prep_minutes + order.travel_minutes
     minutes_left = eta_minutes - get_minutes_passed(order, now)
-    return max(0, math.ceil(minutes_left))
+    return max(0, math.ceil(minutes_left * 60))
+
+
+def get_minutes_left(order: Order, now: datetime) -> int:
+    return math.ceil(get_seconds_left(order, now) / 60)
 
 
 async def order_output(session: AsyncSession, order: Order) -> OrderOutput:
@@ -269,29 +302,14 @@ async def order_output(session: AsyncSession, order: Order) -> OrderOutput:
     status = get_status(order, now)
     restaurant = await session.get_one(Restaurant, order.restaurant_id)
 
-    query = (
-        select(OrderItem)
-        .where(OrderItem.order_id == order.id)
-        .order_by(OrderItem.dish_id)
-    )
-    items = []
-    for item in await session.scalars(query):
-        items.append(
-            CartItemOutput(
-                dish_id=item.dish_id,
-                name=item.name,
-                quantity=item.quantity,
-                unit_price=item.unit_price,
-                line_total=item.unit_price * item.quantity,
-            )
-        )
+    items = await get_order_items(session, [order.id])
 
     return OrderOutput(
         id=order.id,
         status=status,
         restaurant_id=restaurant.id,
         restaurant_name=restaurant.name,
-        items=items,
+        items=[item_output(item) for item in items],
         total=order.total,
         address=order.address,
         placed_at=order.placed_at,

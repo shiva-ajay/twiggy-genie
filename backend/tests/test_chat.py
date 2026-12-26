@@ -343,6 +343,8 @@ def test_the_ai_knows_the_user_but_not_the_secrets(
         assert expected in about_user
     about_user = ai.requests[-1]["messages"][0]["content"]
     assert "Bengaluru" in about_user and "order_id" in about_user
+    assert f"1 x {DISHES['D2114']['name']} (D2114) from" in about_user  # what was ordered
+    assert "minutes left" in about_user and "Time now:" in about_user
     everything = json.dumps(ai.requests, ensure_ascii=False)
     token = headers["Authorization"].removeprefix("Bearer ")
     for secret in [confirmation_id, token, "9876543210", "Secret Lane", "Floor 3"]:

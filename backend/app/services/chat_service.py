@@ -28,7 +28,7 @@ from app.services import cart_service, order_service
 logger = logging.getLogger(__name__)
 
 MAX_CONVERSATIONS_LISTED = 20
-ORDERS_SHOWN_TO_GENIE = 3
+ORDERS_SHOWN_TO_GENIE = 5
 TITLE_LENGTH = 60
 
 Event = tuple[str, dict[str, Any]]  # its name and its data

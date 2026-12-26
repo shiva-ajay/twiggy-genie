@@ -38,8 +38,14 @@ export type OrderSummary = {
   id: string;
   status: string;
   restaurant_name: string;
+  city: string;
+  items: CartItem[];
   total: number;
-  minutes_left: number;
+  address: string | null;
+  placed_at: string;
+  minutes_left: number; // 0 once delivered or cancelled
+  seconds_left: number;
+  clock_speed: number; // simulated seconds for each real one
 };
 
 // A dish on a card, from a search.

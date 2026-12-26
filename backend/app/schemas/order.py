@@ -34,14 +34,19 @@ class PlaceOrderInput(BaseModel):
 
 
 class OrderSummary(BaseModel):
-    """One line in the list of past orders."""
+    """One order in the user's list of orders."""
 
     id: uuid.UUID
     status: OrderStatus
     restaurant_name: str
+    city: str
+    items: list[CartItemOutput]
     total: int  # whole rupees
+    address: str | None
     placed_at: datetime
     minutes_left: int  # 0 once delivered or cancelled
+    seconds_left: int  # the same, for the countdown
+    clock_speed: float  # how many seconds pass in the simulation for each real one
 
 
 class OrderOutput(BaseModel):

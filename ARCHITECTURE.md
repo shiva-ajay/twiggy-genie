@@ -89,7 +89,8 @@ twiggy-genie/
 │       ├── components/       # The parts of a page
 │       │   ├── home/         # Hero, HowItWorks, and MagicDish (3D) with its dishModels and pixelPaint
 │       │   ├── food/         # DishCard, RestaurantCard, RestaurantList
-│       │   ├── cart/         # CartDrawer, CartPanel, OrderList, Quantity
+│       │   ├── cart/         # CartDrawer, CartPanel, Quantity
+│       │   ├── orders/       # OrderList, OrderStatus (the street and the countdown), TrackOrder
 │       │   ├── genie/        # Genie, GenieButton (his show, bottom right), Composer, MessageBubble
 │       │   ├── profile/      # LocationBar, LocationForm, ProfileFields, AvatarPicker
 │       │   └── shared/       # Icon, Skeleton, Tabs
@@ -255,7 +256,7 @@ Status is calculated from `placed_at` and the current time, so it stays correct 
 | `GET /api/restaurants/choices` | The dishes and cuisines that fit the user, for the start page |
 | `GET /api/cart`, `POST /api/cart/items` | Read and edit the cart |
 | `POST /api/orders/preview`, `POST /api/orders` | Preview, then place |
-| `GET /api/orders` | The latest 20 orders |
+| `GET /api/orders` | The latest 50 orders, with their dishes, address, minutes and seconds left |
 | `GET /api/orders/{id}`, `POST /api/orders/{id}/cancel` | Track and cancel |
 | `GET /api/orders/{id}/events` | Live status over SSE |
 | `POST /api/chat` | Send a message; the reply streams over SSE |
@@ -297,7 +298,7 @@ flowchart LR
 - **The model never receives `place_order` as a tool.** Only the `Place` step calls it, after the user agrees.
 - **Pausing** uses LangGraph's `interrupt`. The paused step runs again from its start on resume, so it must not change anything before the interrupt.
 - **What counts as yes:** `consent.py` decides, with plain code. Only a short clear reply counts, such as "yes, order it", also in Hindi and Telugu. The Confirm button sends "yes". Anything else goes back to the model as a normal message, and the preview is forgotten.
-- **What the model knows:** the name, gender, city, diet, allergies, budget, cart and latest 3 orders. AI models remember nothing between calls, so our code sends this again with every call, read fresh from the database for each message. It never gets the phone number, the address, the token or the confirmation id. Tool results and saved messages have the address taken out too.
+- **What the model knows:** the name, gender, city, diet, allergies, budget, cart and latest 5 orders with their dishes, so it can ask how the last meal was, order the same again and say when food arrives. AI models remember nothing between calls, so our code sends this again with every call, read fresh from the database for each message. It never gets the phone number, the address, the token or the confirmation id. Tool results and saved messages have the address taken out too.
 - **Ask or act:** ask one question if the request has no usable food, cuisine or preference ("something nice"), or refers to something missing ("make it two" with an empty cart). Otherwise act, and state any assumption.
 - **Limits:** at most 8 tool calls per message, plus a time limit per model call.
 - **Memory:** the Postgres checkpointer stores each conversation. The conversation must belong to the user. LangGraph creates its own `checkpoint...` tables at startup, and Alembic ignores them. The model sees the last 10 user messages.

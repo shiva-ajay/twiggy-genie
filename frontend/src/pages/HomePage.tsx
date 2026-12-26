@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import { addDish, cancelOrder, setQuantity } from "../api/api";
 import { CartDrawer } from "../components/cart/CartDrawer";
 import { CartPanel } from "../components/cart/CartPanel";
-import { OrderList } from "../components/cart/OrderList";
+import { OrderList } from "../components/orders/OrderList";
 import type { CartTools } from "../components/food/DishCard";
 import { GenieButton } from "../components/genie/GenieButton";
 import { LocationBar } from "../components/profile/LocationBar";
@@ -13,13 +13,22 @@ import { type Tab, Tabs } from "../components/shared/Tabs";
 import { useChat } from "../hooks/useChat";
 import { readPlace, usePlace } from "../hooks/usePlace";
 import { useStore } from "../store/store";
-import type { Dish, Profile } from "../types/types";
+import type { Dish, OrderSummary, Profile } from "../types/types";
 import { flyToCart } from "../utils/flyToCart";
 import { FoodPage } from "./FoodPage";
 import { GeniePage } from "./GeniePage";
 import { MenuPage } from "./MenuPage";
+import { OrdersPage } from "./OrdersPage";
 import { ProfilePage } from "./ProfilePage";
 import { RestaurantsPage } from "./RestaurantsPage";
+
+// Food to put in the cart: a dish, or all dishes of an old order.
+type NewFood = {
+  name: string;
+  restaurant: string;
+  dishId: string | null;
+  save: (replaceCart: boolean) => Promise<void>;
+};
 
 const FINISHED = ["DELIVERED", "CANCELLED"];
 const ORDER_REFRESH_MS = 5000;
@@ -37,8 +46,9 @@ export function HomePage({ onLogOut }: { onLogOut: () => void }) {
   const [still, setStill] = useState(localStorage.getItem("twiggy-still") === "yes");
   // The user's message, kept while Genie asks where to deliver.
   const [waitingMessage, setWaitingMessage] = useState<string | null>(null);
-  // A dish from another restaurant, while we ask whether to replace the cart.
-  const [otherDish, setOtherDish] = useState<{ dish: Dish; avoid: string[] } | null>(null);
+  // Food from another restaurant, while we ask whether to replace the cart.
+  const [otherFood, setOtherFood] = useState<NewFood | null>(null);
+  const [openOrder, setOpenOrder] = useState<string | null>(null); // on the Orders page
   const isSaving = useRef(false); // the cart is being changed
   const [savingDish, setSavingDish] = useState<string | null>(null);
   const chat = useChat({ onCart: setCart, onOrderPlaced: cheer, onError: setError });
@@ -106,7 +116,7 @@ export function HomePage({ onLogOut }: { onLogOut: () => void }) {
 
   async function sendMessage(message: string) {
     setError("");
-    setOtherDish(null);
+    setOtherFood(null);
     await chat.send(message);
     // Not with attempt(): that would hide an error from the chat.
     await refresh().catch((problem: Error) => setError(problem.message));
@@ -119,6 +129,7 @@ export function HomePage({ onLogOut }: { onLogOut: () => void }) {
 
   function openTab(name: Tab) {
     if (name === "cart") return setCartOpen(true);
+    if (name === "orders") setOpenOrder(null); // the whole list
     if (name === "food" && tab === "food") location.hash = ""; // back to the start page
     setTab(name);
   }
@@ -136,21 +147,44 @@ export function HomePage({ onLogOut }: { onLogOut: () => void }) {
     setSavingDish(null);
   }
 
-  // A cart holds food from one restaurant, so ask before a dish from another one empties it.
-  function add(dish: Dish, avoid: string[]) {
+  // A cart holds food from one restaurant, so ask before food from another one empties it.
+  function add(food: NewFood) {
     const isOtherRestaurant =
-      cart !== null && cart.items.length > 0 && cart.restaurant_name !== dish.restaurant_name;
-    if (isOtherRestaurant) setOtherDish({ dish, avoid });
-    else saveDish(dish, avoid, false);
+      cart !== null && cart.items.length > 0 && cart.restaurant_name !== food.restaurant;
+    if (isOtherRestaurant) setOtherFood(food);
+    else saveFood(food, false);
   }
 
-  function saveDish(dish: Dish, avoid: string[], replaceCart: boolean) {
-    setOtherDish(null);
-    changeCart(dish.id, async () => {
+  function saveFood(food: NewFood, replaceCart: boolean) {
+    setOtherFood(null);
+    changeCart(food.dishId, () => food.save(replaceCart));
+  }
+
+  function addOneDish(dish: Dish, avoid: string[]) {
+    async function save(replaceCart: boolean) {
       setCart(await addDish(dish.id, avoid, replaceCart));
       cheer();
       if (!noMotion) flyToCart(dish.id);
-    });
+    }
+    add({ name: dish.name, restaurant: dish.restaurant_name, dishId: dish.id, save });
+  }
+
+  // Puts the same dishes in the cart. The backend checks each one again, at today's price.
+  function orderAgain(order: OrderSummary) {
+    async function save(replaceCart: boolean) {
+      for (const [index, item] of order.items.entries()) {
+        const isFirst = index === 0; // only the first dish may empty the old cart
+        setCart(await addDish(item.dish_id, [], replaceCart && isFirst, item.quantity));
+      }
+      setCartOpen(true);
+    }
+    add({ name: "your old order", restaurant: order.restaurant_name, dishId: null, save });
+  }
+
+  function showOrder(id: string | null) {
+    setCartOpen(false);
+    setOpenOrder(id);
+    setTab("orders");
   }
 
   function changeQuantity(dishId: string, quantity: number) {
@@ -168,7 +202,7 @@ export function HomePage({ onLogOut }: { onLogOut: () => void }) {
 
   function handleProfileSaved(changed: Profile) {
     setProfile(changed);
-    setOtherDish(null);
+    setOtherFood(null);
     chat.forgetQuestion();
     attempt(refresh); // the cart may be empty now, or have other problems and warnings
     if (waitingMessage !== null && changed.address) {
@@ -193,13 +227,13 @@ export function HomePage({ onLogOut }: { onLogOut: () => void }) {
         onSetQuantity={changeQuantity}
         onOrder={() => ask("I'd like to order what's in my cart")}
       />
-      <OrderList orders={orders} onCancel={cancel} />
+      <OrderList orders={orders} onCancel={cancel} onOpen={showOrder} />
     </>
   );
   const tools: CartTools = {
     busy: chat.busy,
     savingDish,
-    onAdd: add,
+    onAdd: addOneDish,
     onSetQuantity: changeQuantity,
   };
   const hasFailed = !profile && error !== ""; // the first load
@@ -270,6 +304,17 @@ export function HomePage({ onLogOut }: { onLogOut: () => void }) {
                 onOpen={openChat}
               />
             )}
+            {tab === "orders" && (
+              <div className="tab-page">
+                <OrdersPage
+                  busy={chat.busy}
+                  openId={openOrder}
+                  onOpen={setOpenOrder}
+                  onCancel={cancel}
+                  onOrderAgain={orderAgain}
+                />
+              </div>
+            )}
             {tab === "profile" && (
               <div className="tab-page">
                 <ProfilePage
@@ -307,20 +352,20 @@ export function HomePage({ onLogOut }: { onLogOut: () => void }) {
         </CartDrawer>
       )}
       {!cartOpen && errorBox}
-      {otherDish && (
+      {otherFood && (
         <div className="notice box" role="alertdialog" aria-labelledby="replace-cart">
           <p id="replace-cart">
             Your cart has dishes from {cart?.restaurant_name}. Replace them with{" "}
-            {otherDish.dish.name} from {otherDish.dish.restaurant_name}?
+            {otherFood.name} from {otherFood.restaurant}?
           </p>
           <button
             className="primary"
             disabled={chat.busy}
-            onClick={() => saveDish(otherDish.dish, otherDish.avoid, true)}
+            onClick={() => saveFood(otherFood, true)}
           >
             Replace cart
           </button>
-          <button autoFocus onClick={() => setOtherDish(null)}>
+          <button autoFocus onClick={() => setOtherFood(null)}>
             Keep my cart
           </button>
         </div>

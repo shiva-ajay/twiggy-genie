@@ -1,3 +1,4 @@
+import math
 import uuid
 from concurrent.futures import ThreadPoolExecutor
 from datetime import UTC, datetime, timedelta
@@ -270,6 +271,14 @@ def test_list_of_orders(api: TestClient) -> None:
     assert [order["id"] for order in orders] == [placed[1]["id"], placed[0]["id"]]
     assert [order["total"] for order in orders] == [PRICE * 2, PRICE]
     assert orders[0]["status"] == "PLACED"
+    assert orders[0]["city"] == "Bengaluru"
+    assert [[(i["dish_id"], i["quantity"]) for i in order["items"]] for order in orders] == [
+        [("D2114", 2)],
+        [("D2114", 1)],
+    ]
+    # The countdown and the minutes always agree.
+    assert math.ceil(orders[0]["seconds_left"] / 60) == orders[0]["minutes_left"] > 0
+    assert orders[0]["clock_speed"] > 0
     assert api.get("/api/orders", headers=login(api)).json() == []  # another user
 
 
