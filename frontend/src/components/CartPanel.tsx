@@ -1,17 +1,17 @@
 import { getPicture } from "../pictures";
-import type { Cart } from "../types";
+import { useStore } from "../store";
 import { ALLERGENS } from "./ProfileFields";
 import { Quantity } from "./Quantity";
 import { CartSkeleton } from "./Skeleton";
 
 type Props = {
-  cart: Cart | null;
   busy: boolean;
   onSetQuantity: (dishId: string, quantity: number) => void;
   onOrder: () => void;
 };
 
-export function CartPanel({ cart, busy, onSetQuantity, onOrder }: Props) {
+export function CartPanel({ busy, onSetQuantity, onOrder }: Props) {
+  const cart = useStore((store) => store.cart);
   if (cart === null) return <CartSkeleton />;
   if (cart.items.length === 0) {
     return (

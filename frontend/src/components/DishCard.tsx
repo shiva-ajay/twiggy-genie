@@ -1,12 +1,12 @@
 import { getPicture } from "../pictures";
-import type { Cart, Dish } from "../types";
+import { useStore } from "../store";
+import type { Dish } from "../types";
 import { ALLERGENS } from "./ProfileFields";
 import { Quantity } from "./Quantity";
 import { Rating } from "./RestaurantCard";
 
-// What every dish card needs to know about the cart.
+// What every dish card needs to change the cart.
 export type CartTools = {
-  cart: Cart | null;
   busy: boolean;
   savingDish: string | null; // the dish that is being added or changed right now
   onAdd: (dish: Dish, excludeAllergens: string[]) => void;
@@ -23,7 +23,7 @@ type Props = {
 };
 
 export function DishCard({ dish, tools, excludeAllergens = [], showRestaurant = false }: Props) {
-  const inCart = tools.cart?.items.find((item) => item.dish_id === dish.id);
+  const inCart = useStore((store) => store.cart?.items.find((item) => item.dish_id === dish.id));
   return (
     <article className="dish" data-dish={dish.id}>
       <img src={getPicture(dish.name)} alt="" width={96} height={96} loading="lazy" />

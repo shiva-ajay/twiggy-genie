@@ -1,6 +1,3 @@
-import { useEffect, useState } from "react";
-
-import { getChoices, searchRestaurants } from "../api";
 import { Hero } from "../components/Hero";
 import { HowItWorks } from "../components/HowItWorks";
 import { ALLERGENS, DIETS } from "../components/ProfileFields";
@@ -8,7 +5,8 @@ import { RestaurantCard } from "../components/RestaurantCard";
 import { Loading, RestaurantSkeletons, TileSkeletons } from "../components/Skeleton";
 import { CUISINES } from "../cuisines";
 import { getPicture } from "../pictures";
-import type { Choices, Profile, RestaurantResult } from "../types";
+import { useLoad, useStore } from "../store";
+import type { Choices, Profile } from "../types";
 
 // Each one finds the dishes with this word in their name.
 const DISHES = [
@@ -39,7 +37,6 @@ const SUGGESTIONS = 6;
 const OR_LIST = new Intl.ListFormat("en-GB", { type: "disjunction" }); // "dairy, egg or soy"
 
 type Props = {
-  profile: Profile | null; // null = loading
   busy: boolean;
   happy: boolean;
   still: boolean;
@@ -47,31 +44,14 @@ type Props = {
 };
 
 // The start page. Its links open RestaurantsPage and MenuPage (see place.ts).
-export function FoodPage({ profile, busy, happy, still, onAsk }: Props) {
-  const [choices, setChoices] = useState<Choices | null>(null); // null = loading
-  const [suggested, setSuggested] = useState<RestaurantResult[]>([]);
-  const [error, setError] = useState("");
-  const [tries, setTries] = useState(0);
+export function FoodPage({ busy, happy, still, onAsk }: Props) {
+  const profile = useStore((store) => store.profile); // null = loading
+  const home = useStore((store) => store.home);
+  const loadHome = useStore((store) => store.loadHome);
+  const { error, retry } = useLoad(loadHome, [profile]);
 
-  // Both follow the diet and allergies, so load them again after a profile change.
-  useEffect(() => {
-    if (profile === null) return;
-    let isOld = false;
-    setChoices(null); // the old picks may not be safe any more
-    setError("");
-    Promise.all([getChoices(), searchRestaurants({ limit: String(SUGGESTIONS) })]).then(
-      ([newChoices, found]) => {
-        if (isOld) return;
-        setChoices(newChoices);
-        setSuggested(found.restaurants);
-      },
-      (problem: Error) => !isOld && setError(problem.message),
-    );
-    return () => {
-      isOld = true;
-    };
-  }, [profile, tries]);
-
+  const choices = home?.choices ?? null;
+  const suggested = home?.suggested ?? [];
   const isLoading = choices === null && !error;
   const dishes = DISHES.filter(({ word }) => findDish(choices, word)).slice(
     0,
@@ -94,7 +74,7 @@ export function FoodPage({ profile, busy, happy, still, onAsk }: Props) {
         {error && (
           <div className="error box" role="alert">
             {error}
-            <button onClick={() => setTries(tries + 1)}>Try again</button>
+            <button onClick={retry}>Try again</button>
           </div>
         )}
         {isLoading && <TileSkeletons count={DISHES_SHOWN} kind="dish-links" />}

@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 
-import { addDish, cancelOrder, getCart, getOrders, getProfile, setQuantity } from "../api";
+import { addDish, cancelOrder, setQuantity } from "../api";
 import { CartDrawer } from "../components/CartDrawer";
 import { CartPanel } from "../components/CartPanel";
 import type { CartTools } from "../components/DishCard";
@@ -12,7 +12,8 @@ import { Loading, MenuSkeleton, RestaurantSkeletons } from "../components/Skelet
 import { type Tab, Tabs } from "../components/Tabs";
 import { flyToCart } from "../flyToCart";
 import { readPlace, usePlace } from "../place";
-import type { Cart, Dish, OrderSummary, Profile } from "../types";
+import { useStore } from "../store";
+import type { Cart, Dish, Profile } from "../types";
 import { useChat } from "../useChat";
 import { FoodPage } from "./FoodPage";
 import { GeniePage } from "./GeniePage";
@@ -29,9 +30,8 @@ export function HomePage({ onLogOut }: { onLogOut: () => void }) {
   const place = usePlace();
   const { search, restaurantId } = readPlace(place);
   const [cartOpen, setCartOpen] = useState(false);
-  const [profile, setProfile] = useState<Profile | null>(null);
-  const [cart, setCart] = useState<Cart | null>(null);
-  const [orders, setOrders] = useState<OrderSummary[]>([]);
+  const { profile, cart, orders } = useStore();
+  const { setProfile, setCart, loadProfile, loadCart, loadOrders } = useStore();
   const [error, setError] = useState("");
   const [happy, setHappy] = useState(false); // Genie cheers for a moment
   const [still, setStill] = useState(localStorage.getItem("twiggy-still") === "yes");
@@ -56,14 +56,12 @@ export function HomePage({ onLogOut }: { onLogOut: () => void }) {
   }
 
   async function refresh() {
-    const [newCart, newOrders] = await Promise.all([getCart(), getOrders()]);
-    setCart(newCart);
-    setOrders(newOrders);
+    await Promise.all([loadCart(), loadOrders()]);
   }
 
   function load() {
     attempt(async () => {
-      setProfile(await getProfile());
+      await loadProfile();
       await Promise.all([refresh(), chat.loadConversations()]);
     });
   }
@@ -76,7 +74,7 @@ export function HomePage({ onLogOut }: { onLogOut: () => void }) {
   useEffect(() => {
     if (!isDelivering) return;
     const timer = setInterval(() => {
-      getOrders().then(setOrders, () => {}); // if it fails, the next one may work
+      loadOrders().catch(() => {}); // if it fails, the next one may work
     }, ORDER_REFRESH_MS);
     return () => clearInterval(timer);
   }, [isDelivering]);
@@ -157,7 +155,7 @@ export function HomePage({ onLogOut }: { onLogOut: () => void }) {
         await addDish(old.items[0].dish_id, [], true); // this empties the new cart
         for (const item of old.items) await setQuantity(item.dish_id, item.quantity);
       } finally {
-        setCart(await getCart()); // show what is really in it, even after an error
+        await loadCart(); // show what is really in it, even after an error
       }
     });
   }
@@ -172,7 +170,7 @@ export function HomePage({ onLogOut }: { onLogOut: () => void }) {
   function cancel(id: string) {
     attempt(async () => {
       await cancelOrder(id);
-      setOrders(await getOrders());
+      await loadOrders();
     });
   }
 
@@ -199,7 +197,6 @@ export function HomePage({ onLogOut }: { onLogOut: () => void }) {
   const cartAndOrders = (
     <>
       <CartPanel
-        cart={cart}
         busy={chat.busy}
         onSetQuantity={changeQuantity}
         onOrder={() => ask("I'd like to order what's in my cart")}
@@ -208,7 +205,6 @@ export function HomePage({ onLogOut }: { onLogOut: () => void }) {
     </>
   );
   const tools: CartTools = {
-    cart,
     busy: chat.busy,
     savingDish,
     onAdd: add,
@@ -240,7 +236,6 @@ export function HomePage({ onLogOut }: { onLogOut: () => void }) {
         {/* Hidden, not removed, so you come back to the same place in the list. */}
         <div className="tab-page" hidden={tab !== "food" || place !== "" || hasFailed}>
           <FoodPage
-            profile={profile}
             busy={chat.busy || !profile}
             happy={happy}
             still={noMotion}
@@ -259,7 +254,6 @@ export function HomePage({ onLogOut }: { onLogOut: () => void }) {
               <div className="tab-page" hidden={tab !== "food" || restaurantId !== null}>
                 <RestaurantsPage
                   key={search}
-                  profile={profile}
                   search={search}
                   onProfileSaved={handleProfileSaved}
                 />
@@ -271,7 +265,6 @@ export function HomePage({ onLogOut }: { onLogOut: () => void }) {
                   key={restaurantId}
                   restaurantId={restaurantId}
                   search={search}
-                  profile={profile}
                   tools={tools}
                 />
               </div>

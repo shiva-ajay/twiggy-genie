@@ -994,7 +994,9 @@ summary {
   text-align: center;
 }
 
-.home:has(.cart-bar) .also {
+/* Room at the end of a page, so the cart button never covers the last thing on it. */
+.home:has(.cart-bar) .also,
+.home:has(.cart-bar) .tab-page > .page {
   padding-bottom: 6rem;
 }
 

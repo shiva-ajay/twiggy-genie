@@ -10,7 +10,7 @@ Twiggy Genie lets people order food by chatting, either in our own web app or fr
 
 | Part | Choice | Used for |
 |---|---|---|
-| Frontend | React, TypeScript, Vite | Chat, cart panel, login, profile |
+| Frontend | React, TypeScript, Vite, Zustand | Chat, cart panel, login, profile |
 | Backend | Python, FastAPI | REST API, and host for the MCP server and agent |
 | Database | Postgres on Supabase | All permanent data, including chat memory |
 | Database access | SQLAlchemy (async, psycopg 3), Alembic | Queries and migrations |
@@ -85,6 +85,7 @@ twiggy-genie/
 │   └── src/
 │       ├── App.tsx           # Shows the login page or the home page
 │       ├── api.ts            # Every request to the backend, and the chat stream
+│       ├── store.ts          # Zustand: the profile, cart, orders, menus and lists we already have. A profile change forgets the food, logging out forgets everything
 │       ├── types.ts          # Shapes of the backend's replies
 │       ├── dishModels.ts     # The shapes of the 3D dishes on the home page
 │       ├── pixelPaint.ts     # Makes 3D shapes look like the pixel pictures

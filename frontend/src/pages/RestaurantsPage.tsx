@@ -2,6 +2,7 @@ import { type FormEvent, useState } from "react";
 
 import { LocationForm } from "../components/LocationForm";
 import { RestaurantList } from "../components/RestaurantList";
+import { useStore } from "../store";
 import type { Profile } from "../types";
 
 // What each button adds to the search.
@@ -16,12 +17,12 @@ const FILTERS: Record<string, Record<string, string>> = {
 const SORTS = { rating: "Best rated", time: "Fastest", price: "Lowest price" };
 
 type Props = {
-  profile: Profile;
   search: string; // "dish=Dosa", "cuisine=Chinese", "query=paneer" or "list=all"
   onProfileSaved: (profile: Profile) => void;
 };
 
-export function RestaurantsPage({ profile, search, onProfileSaved }: Props) {
+export function RestaurantsPage({ search, onProfileSaved }: Props) {
+  const profile = useStore((store) => store.profile)!; // HomePage waits for it
   const [chosen, setChosen] = useState<string[]>([]);
   const [sort, setSort] = useState("rating");
 
