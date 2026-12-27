@@ -783,7 +783,8 @@ a.button:hover {
 
 /* ---------- Food: the list of restaurants ---------- */
 
-.page > a {
+/* Not buttons: their text would be pink on pink. */
+.page > a:not(.button) {
   justify-self: start;
   padding-block: 0.5rem;
   color: var(--pink);
