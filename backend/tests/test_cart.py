@@ -110,6 +110,30 @@ def test_allergen_from_chat_is_kept_when_the_dish_is_not(api: TestClient) -> Non
     assert error_code(change(api, headers, peanut)) == "ALLERGEN_BLOCKED"
 
 
+def test_user_can_remove_a_friends_allergy(api: TestClient) -> None:
+    headers = login(api, "Bengaluru", "nonveg", "tree_nut")
+    other_user = login(api)
+    for user in (headers, other_user):
+        change(api, user, "D2114", exclude_allergens=["peanut", "tree_nut"])
+    preview = api.post("/api/orders/preview", headers=headers).json()
+
+    for allergen in ("peanut", "tree_nut"):
+        cart = api.delete(f"/api/cart/allergens/{allergen}", headers=headers).json()
+    assert cart["extra_allergens"] == []
+    assert len(cart["items"]) == 1  # the dishes stay
+    order = {"confirmation_id": preview["confirmation_id"]}
+    assert api.post("/api/orders", json=order, headers=headers).status_code == 409
+
+    peanut = find_dish("Bengaluru", restaurant_id="R085", allergens=["peanut"])["id"]
+    assert change(api, headers, peanut).status_code == 200
+    # Tree nut is in the profile too, so a dish with it is still refused.
+    assert error_code(change(api, headers, "D2107")) == "ALLERGEN_BLOCKED"
+    assert view(api, other_user)["extra_allergens"] == ["peanut", "tree_nut"]
+
+    assert api.delete("/api/cart/allergens/fish", headers=headers).status_code == 422
+    assert api.delete("/api/cart/allergens/peanut").status_code == 401
+
+
 def test_simultaneous_allergies_are_all_kept(api: TestClient) -> None:
     headers = login(api)
     allergens = ["dairy", "egg", "peanut", "shellfish", "soy", "tree_nut"]

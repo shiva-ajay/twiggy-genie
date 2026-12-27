@@ -186,7 +186,7 @@ The dataset defines ETA as prep plus travel, but gives no speed. The 1.3 road fa
 | `eggetarian` | `veg_type` is `veg` or `egg` |
 | `nonveg` | All |
 
-- Blocked allergens are the profile's allergens plus any mentioned in chat. Chat can add an allergen, never remove one. Removing one requires editing the profile.
+- Blocked allergens are the profile's allergens plus any mentioned in chat. Chat can add an allergen, never remove one. Only the user can: on the Profile page, or with "Stop avoiding" in the cart for one from the chat.
 - If users tell Genie that they have an allergy themselves, it is saved in their profile. A friend's allergy, or "no peanuts today", is only stored on the cart. Genie's memory of the chat keeps it too, and our code adds it to every later search and cart change, in case the AI forgets it.
 - If data is missing or an allergen name isn't recognised, refuse and explain. Never guess that a dish is safe.
 
@@ -261,6 +261,7 @@ Status is calculated from `placed_at` and the current time, so it stays correct 
 | `GET /api/restaurants`, `GET /api/restaurants/{id}/menu` | Search and menus. `dish` looks only at dish names, and `offset` with `limit` gives the next restaurants for the endless list. `sort` is `rating`, `time`, `price` or `distance` |
 | `GET /api/restaurants/choices` | The dishes and cuisines that fit the user, for the start page |
 | `GET /api/cart`, `POST /api/cart/items` | Read and edit the cart |
+| `DELETE /api/cart/allergens/{allergen}` | Stop avoiding an allergen from the chat. Not an MCP tool, so an AI can't do it |
 | `POST /api/orders/preview`, `POST /api/orders` | Preview, then place |
 | `GET /api/orders` | The latest 50 orders, with their dishes, address, minutes and seconds left |
 | `GET /api/orders/{id}`, `POST /api/orders/{id}/cancel` | Track and cancel |

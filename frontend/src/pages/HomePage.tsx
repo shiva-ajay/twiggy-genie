@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 
-import { addDish, cancelOrder, setQuantity } from "../api/api";
+import { addDish, cancelOrder, forgetAllergen, setQuantity } from "../api/api";
 import { CartDrawer } from "../components/cart/CartDrawer";
 import { CartPanel } from "../components/cart/CartPanel";
 import { OrderList } from "../components/orders/OrderList";
@@ -205,6 +205,10 @@ export function HomePage({ onLogOut }: { onLogOut: () => void }) {
     });
   }
 
+  function stopAvoiding(allergen: string) {
+    changeCart(null, async () => setCart(await forgetAllergen(allergen)));
+  }
+
   function cancel(id: string) {
     attempt(async () => {
       await cancelOrder(id);
@@ -237,6 +241,7 @@ export function HomePage({ onLogOut }: { onLogOut: () => void }) {
       <CartPanel
         busy={chat.busy}
         onSetQuantity={changeQuantity}
+        onForgetAllergen={stopAvoiding}
         onOrder={() => ask("I'd like to order what's in my cart")}
       />
       <OrderList orders={orders} onCancel={cancel} onOpen={showOrder} />

@@ -112,6 +112,10 @@ export const addDish = (
 export const setQuantity = (dishId: string, quantity: number) =>
   getJson<Cart>("POST", "/api/cart/items", { dish_id: dishId, quantity, mode: "set" });
 
+// Stops avoiding an allergen from the chat. The profile's allergies stay.
+export const forgetAllergen = (allergen: string) =>
+  getJson<Cart>("DELETE", `/api/cart/allergens/${allergen}`);
+
 export const getOrders = () => getJson<OrderSummary[]>("GET", "/api/orders");
 export const cancelOrder = (id: string) => getJson("POST", `/api/orders/${id}/cancel`);
 

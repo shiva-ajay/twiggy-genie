@@ -7,17 +7,28 @@ import { Quantity } from "./Quantity";
 type Props = {
   busy: boolean;
   onSetQuantity: (dishId: string, quantity: number) => void;
+  onForgetAllergen: (allergen: string) => void;
   onOrder: () => void;
 };
 
-export function CartPanel({ busy, onSetQuantity, onOrder }: Props) {
+export function CartPanel({ busy, onSetQuantity, onForgetAllergen, onOrder }: Props) {
   const cart = useStore((store) => store.cart);
   if (cart === null) return <CartSkeleton />;
+  // Allergies from the chat, such as a friend's. They stay for later orders until removed.
+  const avoiding = cart.extra_allergens.map((name) => (
+    <p key={name}>
+      Also avoiding {ALLERGENS[name]}.{" "}
+      <button className="link" disabled={busy} onClick={() => onForgetAllergen(name)}>
+        Stop avoiding {ALLERGENS[name]}
+      </button>
+    </p>
+  ));
   if (cart.items.length === 0) {
     return (
       <section className="cart box">
         <h2>Your cart is empty</h2>
         <p>Pick a dish, or tell Genie what you feel like eating.</p>
+        {avoiding}
       </section>
     );
   }
@@ -41,9 +52,7 @@ export function CartPanel({ busy, onSetQuantity, onOrder }: Props) {
         <span>₹{cart.total}</span>
       </p>
       <p className="facts">No extra fees. Arrives in about {cart.eta_minutes} min.</p>
-      {cart.extra_allergens.length > 0 && (
-        <p>Also avoiding: {cart.extra_allergens.map((name) => ALLERGENS[name]).join(", ")}</p>
-      )}
+      {avoiding}
       {cart.problems.map((text) => (
         <p key={text} className="error">
           {text}

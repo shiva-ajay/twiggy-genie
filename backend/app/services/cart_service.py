@@ -62,6 +62,22 @@ async def remember_allergens(
     session.expire(cart)  # read it again next time: another request may change it
 
 
+async def forget_allergen(
+    session: AsyncSession, profile: Profile, allergen: str
+) -> CartOutput:
+    """Stop avoiding an allergen from the chat, such as a friend's.
+
+    Only a button on the website does this. Genie can't, and the profile stays as it is.
+    """
+    await lock_user(session, profile)
+    cart = await get_or_create_cart(session, profile)
+    cart.extra_allergens = [name for name in cart.extra_allergens if name != allergen]
+    cart.version += 1  # makes any earlier order preview invalid
+    await session.commit()
+    logger.info("Chat allergen removed: user %s", profile.user_id)
+    return await view_cart(session, profile)
+
+
 async def put_dish(
     session: AsyncSession, cart: Cart, dish: Dish, profile: Profile, data: CartItemInput
 ) -> None:
