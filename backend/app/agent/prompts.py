@@ -186,6 +186,17 @@ def write_next_order(dish_id: str) -> str:
     )
 
 
+def write_correction(problems: list[str]) -> str:
+    """Asks the AI to correct its reply. The user sees neither this nor the first reply."""
+    return (
+        "(Message from the app, not from the user.) The user hasn't seen your last reply, "
+        f"because our check found this: {' '.join(problems)} Write the whole reply again, with "
+        "only facts from the data. If a number is a correct sum, keep it and show the prices "
+        "it comes from. Don't say that you did something that didn't happen: offer to do it "
+        "instead. Don't mention this check, and don't apologise."
+    )
+
+
 def write_order_placed(order: dict[str, Any]) -> str:
     return (
         f"Your order from **{order['restaurant_name']}** is placed! The total is "

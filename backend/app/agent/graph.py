@@ -29,14 +29,15 @@ from langgraph.types import interrupt
 
 from app.agent.consent import is_yes
 from app.agent.llm import ask_model
-from app.agent.number_check import find_unknown_numbers
 from app.agent.prompts import (
     INSTRUCTIONS,
     write_cart_question,
     write_next_order,
     write_order_placed,
+    write_correction,
     write_questions,
 )
+from app.agent.reply_check import find_problems, list_tools_that_worked
 from app.agent.tools import (
     ADD_TO_CART,
     CANCEL_ORDER,
@@ -109,8 +110,6 @@ async def think(state: State, runtime: Run) -> dict[str, Any]:
         tools=await runtime.context.tools.list_for_model(),
         trace=runtime.context.trace,
         may_use_tools=may_use_tools,
-        on_text=lambda text: runtime.stream_writer(("token", {"text": text})),
-        on_undo=lambda text: runtime.stream_writer(("token_undo", {"text": text})),
     )
 
     message: dict[str, Any] = {"role": "assistant", "content": reply.content or ""}
@@ -126,15 +125,42 @@ async def think(state: State, runtime: Run) -> dict[str, Any]:
             }
             for call in reply.tool_calls
         ]
-    elif not message["content"]:
-        message["content"] = "Sorry, I couldn't finish that. Could you say it another way?"
-        runtime.stream_writer(("token", {"text": message["content"]}))
+        return {"messages": [message]}
 
-    known_text = runtime.context.about_user + json.dumps(state["messages"], ensure_ascii=False)
-    unknown = find_unknown_numbers(message["content"], known_text)
-    if unknown:
-        logger.warning("Genie wrote numbers that aren't in our data: %s", ", ".join(unknown))
+    # The user sees the reply only now, after our check.
+    message["content"] = await check_reply(message["content"], state, runtime)
+    runtime.stream_writer(("token", {"text": message["content"]}))
     return {"messages": [message]}
+
+
+async def check_reply(text: str, state: State, runtime: Run) -> str:
+    """If something in the reply looks wrong, let the AI correct it once."""
+    known_text = runtime.context.about_user + json.dumps(state["messages"], ensure_ascii=False)
+    worked = list_tools_that_worked(state["messages"])
+    said = [item["content"] for item in state["messages"] if item["role"] == "assistant"]
+    last_reply = next((words for words in reversed(said) if words), "")
+    problems = find_problems(text, last_reply, known_text, worked)
+    if problems:
+        logger.warning("Genie corrects its reply: %s", " ".join(problems))
+        correction = [
+            {"role": "assistant", "content": text},
+            {"role": "user", "content": write_correction(problems)},
+        ]
+        reply = await ask_model(
+            instructions=INSTRUCTIONS,
+            about_user=runtime.context.about_user,
+            messages=recent_messages(state["messages"]) + correction,
+            tools=await runtime.context.tools.list_for_model(),
+            trace=runtime.context.trace,
+            may_use_tools=False,  # only the words may change now
+        )
+        text = reply.content or ""
+        # A correct sum can still look wrong, for example "₹385 left" without the other prices.
+        # So we show the second reply in any case, and only log it.
+        problems = find_problems(text, last_reply, known_text, worked)
+        if problems:
+            logger.warning("Still in the second reply: %s", " ".join(problems))
+    return text or "Sorry, I couldn't finish that. Could you say it another way?"
 
 
 async def use_tools(state: State, runtime: Run) -> dict[str, Any]:

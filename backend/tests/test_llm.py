@@ -204,10 +204,8 @@ def test_settings_reach_both_models(
         assert 123 in (request.get("max_tokens"), request.get("max_completion_tokens"))
 
 
-def test_the_reply_arrives_in_pieces(providers: tuple[FakeProvider, FakeProvider]) -> None:
-    pieces: list[str] = []
-    reply = asyncio.run(ask_model(*SYSTEM, QUESTION, TOOLS, NO_TRACE, on_text=pieces.append))
-    assert pieces == ["Let me ", "look."]
+def test_the_pieces_of_a_reply_are_joined(providers: tuple[FakeProvider, FakeProvider]) -> None:
+    reply = asyncio.run(ask_model(*SYSTEM, QUESTION, TOOLS, NO_TRACE))
     assert reply.content == "Let me look."
     call = reply.tool_calls[0]
     assert (call.id, call.function.name, call.function.arguments) == (
@@ -222,18 +220,9 @@ def test_fallback_takes_over_in_the_middle_of_a_reply(
 ) -> None:
     openrouter, gateway = providers
     openrouter.breaks_off = True
-    screen = []  # what the user sees
-    reply = asyncio.run(
-        ask_model(
-            *SYSTEM, QUESTION, TOOLS, NO_TRACE,
-            on_text=screen.append,
-            on_undo=lambda text: screen.append(f"<undo {text}>"),
-        )
-    )  # fmt: skip
-    assert reply.content == "Let me look."
+    reply = asyncio.run(ask_model(*SYSTEM, QUESTION, TOOLS, NO_TRACE))
+    assert reply.content == "Let me look."  # nothing from the half reply
     assert len(gateway.requests) == 1
-    # The half reply is removed before the fallback starts again.
-    assert screen == ["Let me ", "<undo Let me >", "Let me ", "look."]
 
 
 def test_tools_can_be_switched_off(providers: tuple[FakeProvider, FakeProvider]) -> None:

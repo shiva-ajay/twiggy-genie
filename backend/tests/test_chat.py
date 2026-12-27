@@ -4,7 +4,7 @@ import json
 import logging
 import threading
 import uuid
-from collections.abc import Callable, Iterator
+from collections.abc import Iterator
 from concurrent.futures import ThreadPoolExecutor
 from types import SimpleNamespace
 from typing import Any
@@ -60,8 +60,6 @@ class FakeAI:
         tools: list[dict[str, Any]],
         trace: Any,
         may_use_tools: bool,
-        on_text: Callable[[str], None],
-        on_undo: Callable[[str], None],
     ) -> Any:
         self.requests.append(
             {
@@ -74,8 +72,6 @@ class FakeAI:
         reply = self.script.pop(0)
         if isinstance(reply, Exception):
             raise reply
-        if reply.content:
-            on_text(reply.content)
         return reply
 
     def last_tool_result(self) -> str:
@@ -372,20 +368,46 @@ def test_the_ai_sees_the_new_cart(api: TestClient, ai: FakeAI) -> None:
     assert "\nAllergies: egg\n" in ai.requests[-1]["about_user"]
 
 
-def test_a_wrong_price_is_logged(
+def test_a_wrong_price_is_corrected_before_the_user_sees_it(
+    api: TestClient, ai: FakeAI
+) -> None:
+    headers = login(api)
+    ai.script = [
+        use("add_to_cart", dish_id="D2114"),
+        say("I added it for ₹99999."),
+        say(f"I added it for ₹{PRICE}."),
+    ]
+    response = post(api, headers, "add a dosa")
+    assert "99999" not in response.text
+    events = dict(read_events(response))
+    assert events["token"]["text"] == events["done"]["reply"] == f"I added it for ₹{PRICE}."
+
+    correction = ai.requests[-1]
+    assert "99999" in correction["messages"][-1]["content"]
+    assert correction["may_use_tools"] is False
+
+    # The wrong reply isn't remembered either.
+    ai.script = [say("Anything else?")]
+    talk(api, headers, "thanks", events["conversation"]["id"])
+    assert "99999" not in str(ai.requests[-1]["messages"])
+
+
+def test_a_false_claim_is_corrected(api: TestClient, ai: FakeAI) -> None:
+    headers = login(api)
+    ai.script = [say("I've added a dosa to your cart."), say("Shall I add a dosa?")]
+    events, _ = talk(api, headers, "do you have dosa?")
+    assert events["done"]["reply"] == "Shall I add a dosa?"
+    assert view(api, headers)["items"] == []
+
+
+def test_a_second_doubtful_reply_is_shown_and_logged(
     api: TestClient, ai: FakeAI, caplog: pytest.LogCaptureFixture
 ) -> None:
     headers = login(api)
-    caplog.set_level(logging.WARNING)
-    ai.script = [use("add_to_cart", dish_id="D2114"), say(f"Added for ₹{PRICE}.")]
-    _, chat = talk(api, headers, "add a dosa")
-    assert "aren't in our data" not in caplog.text
-    ai.script = [say("Yes, ₹777 is fine.")]  # the user's own number, after a ₹ sign
-    talk(api, headers, "is ₹777 enough?", chat)
-    assert "aren't in our data" not in caplog.text
-    ai.script = [say("Your dosa costs ₹99999.")]
-    talk(api, headers, "how much is it?", chat)
-    assert "aren't in our data: 99999" in caplog.text
+    ai.script = [say("You have ₹385 left."), say("You have ₹385 left.")]  # may be a right sum
+    events, _ = talk(api, headers, "how much is left?")
+    assert events["done"]["reply"] == "You have ₹385 left."
+    assert "Still in the second reply: These numbers aren't in the data: 385." in caplog.text
 
 
 def test_genie_remembers_the_conversation(api: TestClient, ai: FakeAI) -> None:
