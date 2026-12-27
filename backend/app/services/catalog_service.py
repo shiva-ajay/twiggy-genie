@@ -26,6 +26,19 @@ logger = logging.getLogger(__name__)
 INDIA_TIME = timezone(timedelta(hours=5, minutes=30))
 TOP_DISHES = 3
 SIMILAR_ENOUGH = 0.75  # "idly" becomes "idli", but "pizza" stays "pizza"
+# People ask for these, but no dish name has the word. Names are without the size.
+KINDS_OF_FOOD = {
+    "snacks": [
+        "Bhel Puri", "Chicken Kathi Roll", "Dabeli", "Medu Vada", "Pani Puri", "Pav Bhaji",
+        "Sprouts Chaat", "Vada Pav",
+    ],
+    "starters": ["Chilli Paneer", "Fish Fry", "Medu Vada", "Veg Manchurian"],
+    "breakfast": [
+        "Aloo Paratha", "Idli Sambar", "Masala Dosa", "Medu Vada", "Mysore Masala Dosa",
+        "Rava Upma",
+    ],
+    "sweets": ["Chocolate Brownie", "Fruit Custard", "Gulab Jamun", "Peanut Chikki", "Rasmalai"],
+}  # fmt: skip
 PUNCTUATION_TO_SPACES = str.maketrans(dict.fromkeys(string.punctuation, " "))
 
 # ---------- Search ----------
@@ -166,7 +179,7 @@ def correct_spelling(query: str, restaurants: list[Restaurant], dishes: list[Dis
     """Change each unknown word to the most similar word of a dish name, if there is one."""
     dish_names = " ".join(dish.name for dish in dishes)
     dish_words = sorted(set(remove_punctuation(dish_names).split()))
-    known_text = dish_names.lower()
+    known_text = f"{dish_names} {' '.join(KINDS_OF_FOOD)}".lower()
     for restaurant in restaurants:
         known_text += f" {restaurant.name} {restaurant.cuisine}".lower()
 
@@ -190,13 +203,19 @@ def matches_words(restaurant: Restaurant, dish: Dish, query: str) -> bool:
     "chicken biryani" must not find Butter Chicken from a restaurant called Biryani Hub, so
     the two are only mixed if the query has the restaurant's name, such as "biryani hub".
     """
-    food = f"{dish.name} {restaurant.cuisine}"
+    food = f"{dish.name} {restaurant.cuisine} {get_kinds_of_food(dish)}"
     if has_every_word(food, query) or has_every_word(restaurant.name, query):
         return True  # no words = every dish matches
     name_without_number = restaurant.name.rsplit(" ", maxsplit=1)[0]
     if name_without_number.lower() not in query.lower():
         return False
     return has_every_word(f"{food} {restaurant.name}", query)
+
+
+def get_kinds_of_food(dish: Dish) -> str:
+    """ "Medu Vada (Large)" -> "snacks starters breakfast"."""
+    name = dish.name.split(" (")[0]
+    return " ".join(kind for kind, names in KINDS_OF_FOOD.items() if name in names)
 
 
 def matches_filters(restaurant: Restaurant, dish: Dish, filters: SearchFilters) -> bool:

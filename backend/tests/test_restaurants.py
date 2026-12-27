@@ -9,6 +9,7 @@ from fastapi.testclient import TestClient
 from app.db.models import Dish
 from app.db.seed import load_rows
 from app.services.catalog_service import (
+    KINDS_OF_FOOD,
     correct_spelling,
     is_within_hours,
     remove_punctuation,
@@ -377,6 +378,31 @@ def test_search_corrects_spelling(api: TestClient, typed: str, corrected: str | 
         search(api, headers, query=corrected or "masala dosa", limit=20)["restaurants"]
     )
     assert found["restaurants"]
+
+
+@pytest.mark.parametrize(
+    ("query", "kind"),
+    [("snacks", "snacks"), ("Snack", "snacks"), ("starter", "starters"),
+     ("breakfast", "breakfast"), ("sweets", "sweets")],
+)  # fmt: skip
+def test_everyday_words_find_real_dishes(api: TestClient, query: str, kind: str) -> None:
+    found = search(api, login(api), query=query, limit=20)
+    assert found["restaurants"] and found["corrected_query"] is None
+    for result in found["restaurants"]:
+        for dish in result["top_dishes"]:
+            assert dish["name"].split(" (")[0] in KINDS_OF_FOOD[kind]
+
+
+def test_everyday_words_keep_the_allergy_check(api: TestClient) -> None:
+    found = search(api, login(api, "Bengaluru", "nonveg", "peanut"), query="sweets", limit=20)
+    names = [dish["name"] for r in found["restaurants"] for dish in r["top_dishes"]]
+    assert names and not any("Peanut Chikki" in name for name in names)
+
+
+def test_kinds_of_food_name_only_real_dishes() -> None:
+    real_names = {dish["name"].split(" (")[0] for dish in DISHES.values()}
+    for names in KINDS_OF_FOOD.values():
+        assert set(names) <= real_names
 
 
 @pytest.mark.parametrize("query", ["pizza", "burger", "cake", "momos", "!!!"])
