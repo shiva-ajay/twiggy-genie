@@ -1,0 +1,7 @@
+# Leave everything out, then allow only what the server needs.
+# So .env and its secrets can never get into the image.
+*
+!app
+!pyproject.toml
+!uv.lock
+**/__pycache__

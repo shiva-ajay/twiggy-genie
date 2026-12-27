@@ -352,6 +352,7 @@ flowchart LR
 - The MCP and eval limits are deliberately generous so the hidden tests aren't blocked.
 - If Redis is down or not set, each server counts in its own memory. Ordering keeps working.
 - **Known limit:** someone can send 10 messages at the end of one minute and 10 more at the start of the next. The daily limit still holds.
+- **Docker:** `backend/Dockerfile` builds the server that Render runs. It installs the exact versions from `uv.lock` and doesn't run as root. `.dockerignore` lets in only the code and the package list, so `.env` can never get into the image. Migrations are still run by hand.
 - **On Render:** every request comes through Cloudflare, so the login and test-token limits use the address in its `CF-Connecting-IP` header. `X-Forwarded-For` isn't used, because a visitor can write a fake address in it. Behind another proxy, change `get_ip` in `api/deps.py`.
 - Also set a spending cap in the model provider's dashboard.
 
