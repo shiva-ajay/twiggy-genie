@@ -8,6 +8,7 @@ const NAMES: Record<Tab, string> = {
   genie: "Genie",
   cart: "Cart",
   orders: "Orders",
+  connect: "Connect",
   profile: "Profile",
 };
 

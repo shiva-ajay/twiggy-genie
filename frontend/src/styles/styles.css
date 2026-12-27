@@ -1000,6 +1000,10 @@ summary {
   text-align: center;
 }
 
+.also .link {
+  color: var(--sun); /* pink is too dark here */
+}
+
 /* Room at the end of a page, so the cart button never covers the last thing on it. */
 .home:has(.cart-bar) .also,
 .home:has(.cart-bar) .tab-page > .page {
@@ -1572,6 +1576,24 @@ dialog.drawer {
   font-weight: 400;
 }
 
+/* Text to copy, such as a command, with its button below. */
+.copy-box {
+  width: 100%;
+  margin-bottom: 0.5rem;
+}
+
+.copy-box pre {
+  margin-bottom: 0.75rem;
+  padding: 0.75rem;
+  font-size: 0.9375rem;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere; /* a token is one very long word */
+}
+
+.copy-box span {
+  margin-left: 0.75rem;
+}
+
 .two-columns {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr));
@@ -2046,7 +2068,7 @@ button[aria-busy="true"]::after {
 
   .tabs {
     display: grid;
-    grid-template-columns: repeat(5, 1fr);
+    grid-template-columns: repeat(6, 1fr);
     gap: 0;
     padding: 0 0 env(safe-area-inset-bottom);
     border-top: 3px solid var(--line);

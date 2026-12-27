@@ -43,10 +43,11 @@ type Props = {
   still: boolean;
   isGuest: boolean;
   onAsk: (message: string) => void;
+  onConnect: () => void; // opens the page about Claude and Cursor
 };
 
 // The start page. Its links open RestaurantsPage and MenuPage (see usePlace.ts).
-export function FoodPage({ busy, happy, still, isGuest, onAsk }: Props) {
+export function FoodPage({ busy, happy, still, isGuest, onAsk, onConnect }: Props) {
   const profile = useStore((store) => store.profile); // null = loading
   const home = useStore((store) => store.home);
   const foodVersion = useStore((store) => store.foodVersion);
@@ -151,7 +152,7 @@ export function FoodPage({ busy, happy, still, isGuest, onAsk }: Props) {
         </section>
       )}
 
-      <HowItWorks />
+      <HowItWorks onConnect={onConnect} />
     </div>
   );
 }

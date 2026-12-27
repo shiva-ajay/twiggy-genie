@@ -18,6 +18,7 @@ import { useStore } from "../store/store";
 import { DEFAULT_CITY } from "../utils/location";
 import type { Dish, OrderSummary, Profile } from "../types/types";
 import { flyToCart } from "../utils/flyToCart";
+import { ConnectPage } from "./ConnectPage";
 import { FoodPage } from "./FoodPage";
 import { GeniePage } from "./GeniePage";
 import { MenuPage } from "./MenuPage";
@@ -41,12 +42,14 @@ const GUEST: Profile = { ...EMPTY_PROFILE, city: DEFAULT_CITY, diet: "nonveg" };
 
 type Props = {
   isGuest: boolean;
-  onNeedLogin: (reason: string) => void; // opens the login page
+  firstTab: Tab;
+  // Opens the login page. Afterwards the user sees backTo, or else the food.
+  onNeedLogin: (reason: string, backTo?: Tab) => void;
   onLogOut: () => void;
 };
 
-export function HomePage({ isGuest, onNeedLogin, onLogOut }: Props) {
-  const [tab, setTab] = useState<Tab>("food");
+export function HomePage({ isGuest, firstTab, onNeedLogin, onLogOut }: Props) {
+  const [tab, setTab] = useState(firstTab);
   const place = usePlace();
   const { search, restaurantId } = readPlace(place);
   const [cartOpen, setCartOpen] = useState(false);
@@ -119,7 +122,11 @@ export function HomePage({ isGuest, onNeedLogin, onLogOut }: Props) {
   }, [still]);
 
   // Back and Forward always show a food page.
-  useEffect(() => setTab("food"), [place]);
+  useEffect(() => {
+    const showFood = () => setTab("food");
+    addEventListener("hashchange", showFood);
+    return () => removeEventListener("hashchange", showFood);
+  }, []);
 
   const noMotion = still || matchMedia("(prefers-reduced-motion: reduce)").matches;
 
@@ -305,6 +312,7 @@ export function HomePage({ isGuest, onNeedLogin, onLogOut }: Props) {
             still={noMotion}
             isGuest={isGuest}
             onAsk={ask}
+            onConnect={() => setTab("connect")}
           />
         </div>
         {!profile && !hasFailed && (tab !== "food" || place !== "") && (
@@ -369,6 +377,14 @@ export function HomePage({ isGuest, onNeedLogin, onLogOut }: Props) {
                   onSaved={handleProfileSaved}
                   onStill={setStill}
                   onLogOut={onLogOut}
+                />
+              </div>
+            )}
+            {tab === "connect" && (
+              <div className="tab-page">
+                <ConnectPage
+                  isGuest={isGuest}
+                  onLogIn={() => onNeedLogin("Log in to create your token.", "connect")}
                 />
               </div>
             )}

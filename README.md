@@ -47,7 +47,7 @@ Send it as `Authorization: Bearer <token>`. It works for both the API and the MC
 
 ### Connecting an AI app (MCP)
 
-There are 8 tools: `search_restaurants`, `get_menu`, `add_to_cart`, `view_cart`, `preview_order`, `place_order`, `track_order` and `cancel_order`. The server uses Streamable HTTP, and every request needs a token. Use a test token, or log in and call `POST /api/auth/mcp-token` for one that lasts 30 days.
+There are 8 tools: `search_restaurants`, `get_menu`, `add_to_cart`, `view_cart`, `preview_order`, `place_order`, `track_order` and `cancel_order`. The server uses Streamable HTTP, and every request needs a token. Use a test token, or log in on the website and open the **Connect** tab. It creates a token that lasts 30 days, and shows the steps below with the token filled in.
 
 **MCP Inspector**
 

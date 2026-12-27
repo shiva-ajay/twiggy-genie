@@ -85,7 +85,7 @@ twiggy-genie/
 │   └── src/
 │       ├── main.tsx          # Starts the app
 │       ├── App.tsx           # Shows the home page, or the login page when it is needed
-│       ├── pages/            # LoginPage (also signup), HomePage, and its tabs: FoodPage (then RestaurantsPage and MenuPage), GeniePage, ProfilePage
+│       ├── pages/            # LoginPage (also signup), HomePage, and its tabs: FoodPage (then RestaurantsPage and MenuPage), GeniePage, ProfilePage, ConnectPage (Claude and Cursor)
 │       ├── components/       # The parts of a page
 │       │   ├── home/         # Hero, HowItWorks, and MagicDish (3D) with its dishModels and pixelPaint
 │       │   ├── food/         # DishCard, RestaurantCard, RestaurantList

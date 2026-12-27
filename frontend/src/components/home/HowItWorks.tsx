@@ -14,7 +14,7 @@ const STEPS = [
 ];
 
 // The end of the home page. The scooter rides home while you scroll (see styles.css).
-export function HowItWorks() {
+export function HowItWorks({ onConnect }: { onConnect: () => void }) {
   return (
     <section className="how">
       <h2>From your words to your door</h2>
@@ -31,7 +31,12 @@ export function HowItWorks() {
           </li>
         ))}
       </ol>
-      <p className="also">Genie also works inside Claude and Cursor, through MCP.</p>
+      <p className="also">
+        You can also order from Claude or Cursor, through MCP.{" "}
+        <button className="link" onClick={onConnect}>
+          Connect your app
+        </button>
+      </p>
     </section>
   );
 }

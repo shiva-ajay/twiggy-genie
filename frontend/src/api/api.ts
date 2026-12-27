@@ -15,6 +15,8 @@ import type {
 import { DEFAULT_CITY } from "../utils/location";
 
 const API_URL = import.meta.env.VITE_API_URL ?? "http://localhost:8000";
+// Always the live server, also when the website runs on your own computer.
+export const MCP_URL = "https://twiggy-genie-api-jg19.onrender.com/mcp";
 const TOKEN_KEY = "twiggy-token";
 
 // ---------- The login token ----------
@@ -71,6 +73,10 @@ export const logIn = (email: string, password: string) =>
 
 export const signUp = (email: string, password: string, profile: Profile) =>
   getJson<Account>("POST", "/api/auth/signup", { email, password, profile });
+
+// A token for the user's own AI app, such as Claude or Cursor.
+export const createMcpToken = () =>
+  getJson<{ token: string; expires_at: string }>("POST", "/api/auth/mcp-token");
 
 // Only for testing on your own computer. main.tsx uses it to skip the login page.
 export const createTestUser = () =>
