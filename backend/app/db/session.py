@@ -14,6 +14,8 @@ from sqlalchemy.ext.asyncio import (
 from app.core.config import get_settings
 
 LOCAL_HOSTS = ("localhost", "127.0.0.1")
+SHARED_PORT = 6543
+DEAD_AFTER_MS = 10_000  # give up on a connection that stops answering, such as after Wi-Fi drops
 
 
 def get_database_url() -> URL | None:
@@ -29,6 +31,16 @@ def get_database_url() -> URL | None:
     return url
 
 
+def use_shared_port(url: URL) -> URL:
+    """Supabase has two ports. On 5432 every connection takes one of 15 places, even when it
+    does nothing, and the 16th is refused. On 6543 connections share the places, so each one
+    is only used during a transaction. Other databases have one port.
+    """
+    if url.host and url.host.endswith(".pooler.supabase.com"):
+        return url.set(port=SHARED_PORT)
+    return url
+
+
 @lru_cache
 def get_engine() -> AsyncEngine | None:
     """Return the engine, or None if DATABASE_URL is not set."""
@@ -36,14 +48,16 @@ def get_engine() -> AsyncEngine | None:
     if url is None:
         return None
     return create_async_engine(
-        url,
-        # Supabase allows 15 connections in total. Each server opens at most 7: 5 here and 2
-        # in agent/memory.py. So two servers fit, such as the old and new one in a deploy.
-        # When all are busy, a request waits for a free one instead of failing.
+        use_shared_port(url),
+        # When all 5 are busy, a request waits for a free one instead of failing.
         pool_size=5,
         max_overflow=0,
         pool_pre_ping=True,  # replaces connections the server has dropped
-        connect_args={"connect_timeout": 5},
+        connect_args={
+            "connect_timeout": 5,
+            "tcp_user_timeout": DEAD_AFTER_MS,
+            "prepare_threshold": None,  # prepared statements don't work on the shared port
+        },
         hide_parameters=True,  # keeps emails and hashes out of error logs
     )
 

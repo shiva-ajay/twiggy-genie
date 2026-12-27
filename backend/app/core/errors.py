@@ -12,6 +12,9 @@ from starlette.exceptions import HTTPException
 
 logger = logging.getLogger(__name__)
 
+# Customers see this when the database is down. The real reason is in the log.
+DATABASE_DOWN = "We're having trouble right now. Please try again in a moment."
+
 
 class AppError(Exception):
     """An expected problem that the user should be told about."""
@@ -76,8 +79,7 @@ async def handle_http_error(_: Request, error: HTTPException) -> JSONResponse:
 
 async def handle_database_down(_: Request, error: Exception) -> JSONResponse:
     logger.error("Database problem: %s", error)
-    message = "The database can't be reached. Try again in a moment."
-    return error_reply(503, "DATABASE_UNAVAILABLE", message)
+    return error_reply(503, "DATABASE_UNAVAILABLE", DATABASE_DOWN)
 
 
 async def handle_unexpected_error(_: Request, error: Exception) -> JSONResponse:

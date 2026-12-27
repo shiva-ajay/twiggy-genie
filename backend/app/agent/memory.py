@@ -9,7 +9,7 @@ from psycopg import OperationalError
 from psycopg.rows import dict_row
 from psycopg_pool import AsyncConnectionPool
 
-from app.db.session import get_database_url
+from app.db.session import DEAD_AFTER_MS, get_database_url
 
 logger = logging.getLogger(__name__)
 
@@ -24,7 +24,7 @@ async def open_memory() -> AsyncIterator[AsyncPostgresSaver | None]:
     pool = AsyncConnectionPool(
         url.set(drivername="postgresql").render_as_string(hide_password=False),
         min_size=1,
-        max_size=2,  # see the limit in db/session.py
+        max_size=2,  # these take real places, see use_shared_port in db/session.py
         timeout=15,  # seconds to wait for a free connection
         open=False,
         check=AsyncConnectionPool.check_connection,  # replaces dropped connections
@@ -34,6 +34,7 @@ async def open_memory() -> AsyncIterator[AsyncPostgresSaver | None]:
             "prepare_threshold": 0,
             "row_factory": dict_row,
             "connect_timeout": 5,
+            "tcp_user_timeout": DEAD_AFTER_MS,
         },
     )
     async with pool:

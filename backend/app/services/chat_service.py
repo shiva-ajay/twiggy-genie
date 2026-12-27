@@ -18,7 +18,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.agent.graph import Context, Genie, new_message
 from app.agent.prompts import describe_user, write_order_placed
 from app.agent.tools import connect_tools
-from app.core.errors import AppError
+from app.core.errors import DATABASE_DOWN, AppError
 from app.core.tracing import Trace
 from app.db.models import Conversation, Message, Profile
 from app.db.session import get_session_factory
@@ -167,8 +167,7 @@ async def answer(
     except (OperationalError, NoFreeConnection, psycopg.OperationalError) as error:
         logger.error("Database problem in chat: %s", type(error).__name__)
         problem = "DATABASE_UNAVAILABLE"
-        message = "The database can't be reached. Try again in a moment."
-        yield "error", {"code": "DATABASE_UNAVAILABLE", "message": message}
+        yield "error", {"code": "DATABASE_UNAVAILABLE", "message": DATABASE_DOWN}
     except Exception:
         logger.exception("Genie crashed in conversation %s", conversation_id)
         problem = "SERVER_ERROR"

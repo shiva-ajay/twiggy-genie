@@ -20,7 +20,7 @@ from sqlalchemy.exc import TimeoutError as NoFreeConnection
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import get_settings
-from app.core.errors import AppError, not_authenticated
+from app.core.errors import DATABASE_DOWN, AppError, not_authenticated
 from app.core.rate_limits import MINUTE, check_limit
 from app.db.models import Profile
 from app.db.session import get_session_factory
@@ -55,8 +55,7 @@ async def start_tool(name: str) -> AsyncIterator[tuple[AsyncSession, Profile]]:
         raise ToolError(f"{error.code}: {error.message}") from error
     except (OperationalError, NoFreeConnection) as error:
         logger.error("Database problem: %s", error)
-        message = "DATABASE_UNAVAILABLE: The database can't be reached. Try again in a moment."
-        raise ToolError(message) from error
+        raise ToolError(f"DATABASE_UNAVAILABLE: {DATABASE_DOWN}") from error
 
 
 # ---------- Finding food ----------

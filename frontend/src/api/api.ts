@@ -33,6 +33,22 @@ export const whenLoggedOut = (action: () => void) => {
 
 // ---------- Sending requests ----------
 
+const WAITS_MS = [1000, 2000]; // before the second and the third try
+const TROUBLE = [502, 503, 504]; // the server or its database can't answer right now
+
+// Loading something changes nothing, so if it fails for a moment, we quietly try again.
+// Anything else is sent once: a second try could add a dish or place an order twice.
+async function fetchPatiently(url: string, options: RequestInit): Promise<Response> {
+  if (options.method === "GET") {
+    for (const wait of WAITS_MS) {
+      const response = await fetch(url, options).catch(() => null);
+      if (response && !TROUBLE.includes(response.status)) return response;
+      await new Promise((done) => setTimeout(done, wait));
+    }
+  }
+  return fetch(url, options);
+}
+
 async function send(method: string, path: string, body?: unknown): Promise<Response> {
   const token = getToken();
   const headers: Record<string, string> = { "Content-Type": "application/json" };
@@ -40,9 +56,9 @@ async function send(method: string, path: string, body?: unknown): Promise<Respo
 
   let response: Response;
   try {
-    response = await fetch(API_URL + path, { method, headers, body: JSON.stringify(body) });
+    response = await fetchPatiently(API_URL + path, { method, headers, body: JSON.stringify(body) });
   } catch {
-    throw new Error("Can't reach the server. Try again in a moment.");
+    throw new Error("We can't connect right now. Check your internet and try again.");
   }
   if (response.ok) return response;
 
