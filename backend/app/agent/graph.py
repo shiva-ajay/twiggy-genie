@@ -34,7 +34,7 @@ from app.agent.prompts import (
     write_order_placed,
     write_questions,
 )
-from app.agent.tools import ADD_TO_CART, PLACE_ORDER, SAVE_ALLERGY, Tools
+from app.agent.tools import ADD_TO_CART, PLACE_ORDER, SAVE_ALLERGY, SEARCH, Tools
 from app.core.tracing import Trace
 
 MAX_TOOL_CALLS = 8  # for each message from the user
@@ -52,6 +52,7 @@ class State(TypedDict):
     next_dish: str | None  # a dish from another restaurant, for a second order
     goes_on: bool  # the order is placed, and the second one comes next
     may_replace_with: str | None  # the dish that the last message asked about
+    avoid: list[str]  # allergens mentioned in this chat, such as a friend's
 
 
 @dataclass
@@ -123,6 +124,7 @@ async def use_tools(state: State, runtime: Run) -> dict[str, Any]:
     preview = None
     cart_question = None
     next_dish = state.get("next_dish")
+    avoid = state.get("avoid") or []
     used = state["tool_calls_used"]
 
     for call in state["messages"][-1]["tool_calls"]:
@@ -135,17 +137,20 @@ async def use_tools(state: State, runtime: Run) -> dict[str, Any]:
             used += 1
             runtime.stream_writer(("tool_start", {"tool": name, "inputs": inputs}))
             result = await runtime.context.tools.call_for_model(
-                name, inputs, state.get("may_replace_with")
+                name, inputs, state.get("may_replace_with"), avoid
             )
+            if result.ok and name in (SEARCH, ADD_TO_CART):
+                # Remember new ones, so the AI can't forget them in a later search.
+                avoid = sorted({*avoid, *json.loads(inputs).get("exclude_allergens", [])})
             event = {"tool": name, "ok": result.ok, "error": result.error}
-            if result.ok and name == "search_restaurants":
+            if result.ok and name == SEARCH:
                 # The app shows restaurant cards or dish cards, whichever the user asked for.
                 if json.loads(inputs).get("show") == "restaurants":
                     event["restaurants"] = result.data["restaurants"]
                 else:
                     event["dishes"] = list_dish_cards(result.data)
                 # The Add button sends these too, so an allergy from the chat isn't lost.
-                event["exclude_allergens"] = json.loads(inputs).get("exclude_allergens", [])
+                event["exclude_allergens"] = avoid
             runtime.stream_writer(("tool_end", event))
             for_ai = {key: value for key, value in result.data.items() if key != "address"}
             answer = result.error or json.dumps(for_ai, ensure_ascii=False)
@@ -178,6 +183,7 @@ async def use_tools(state: State, runtime: Run) -> dict[str, Any]:
         "questions": write_questions(preview) if preview else [],
         "cart_question": cart_question,
         "next_dish": next_dish,
+        "avoid": avoid,
     }
 
 

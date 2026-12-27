@@ -187,7 +187,7 @@ The dataset defines ETA as prep plus travel, but gives no speed. The 1.3 road fa
 | `nonveg` | All |
 
 - Blocked allergens are the profile's allergens plus any mentioned in chat. Chat can add an allergen, never remove one. Removing one requires editing the profile.
-- If users tell Genie that they have an allergy themselves, it is saved in their profile. A friend's allergy, or "no peanuts today", is only stored on the cart.
+- If users tell Genie that they have an allergy themselves, it is saved in their profile. A friend's allergy, or "no peanuts today", is only stored on the cart. Genie's memory of the chat keeps it too, and our code adds it to every later search and cart change, in case the AI forgets it.
 - If data is missing or an allergen name isn't recognised, refuse and explain. Never guess that a dish is safe.
 
 ### Search order

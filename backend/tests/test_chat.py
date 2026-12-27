@@ -547,6 +547,37 @@ def test_two_orders_one_by_one(api: TestClient, ai: FakeAI, database: Engine) ->
     assert "Shall I" not in events["done"]["reply"]
 
 
+def test_an_allergy_from_an_earlier_search_is_not_forgotten(
+    api: TestClient, ai: FakeAI
+) -> None:
+    headers = login(api)
+    peanut = find_dish("Bengaluru", allergens=["peanut"])
+    name = peanut["name"].split(" (")[0]
+    ai.script = [
+        use("search_restaurants", query="dosa", exclude_allergens=["Peanut"]),
+        say("Try the dosa."),
+    ]
+    _, chat = talk(api, headers, "a dosa, my friend can't eat peanuts")
+
+    # Now the AI forgets the peanuts, first in a search and then in the cart.
+    ai.script = [use("search_restaurants", query=name), say("Nothing without peanut.")]
+    events, _ = talk(api, headers, f"what about {name}?", chat)
+    for card in events["tool_end"]["dishes"]:
+        assert "peanut" not in DISHES[card["id"]]["allergens"]
+    assert [allergen.lower() for allergen in events["tool_end"]["exclude_allergens"]] == ["peanut"]
+
+    ai.script = [use("add_to_cart", dish_id=peanut["id"]), say("It contains peanut.")]
+    events, _ = talk(api, headers, "add it", chat)
+    assert events["tool_end"]["error"].startswith("ALLERGEN_BLOCKED")
+    assert get_allergies(api, headers) == []  # a friend's allergy isn't saved in the profile
+
+    # It belongs to this chat and cart, not to another user.
+    other_user = login(api)
+    ai.script = [use("add_to_cart", dish_id=peanut["id"]), say("Added.")]
+    events, _ = talk(api, other_user, "add it")
+    assert events["tool_end"]["ok"] is True
+
+
 def test_no_dish_cards_when_nothing_matches(api: TestClient, ai: FakeAI) -> None:
     ai.script = [use("search_restaurants", query="pizza"), say("No pizza here.")]
     events, _ = talk(api, login(api), "pizza")
