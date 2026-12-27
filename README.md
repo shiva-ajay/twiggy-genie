@@ -26,9 +26,9 @@ Genie finds dishes that fit, fills the cart, shows the bill, and orders only aft
 
 Anyone can look at the restaurants and menus. Adding to the cart, ordering and Genie need a login.
 
-| Test login | Profile |
-|---|---|
-| `demo@example.com` | Vegetarian, peanut allergy, Bengaluru, ₹500 budget |
+| Test login | Password | Profile |
+|---|---|---|
+| `demo@example.com` | `Shiva54510$` | Vegetarian, peanut allergy, Bengaluru, ₹500 budget |
 
 This is a shared demo account, so please don't save anything private in it. If someone has changed the profile or used up its daily messages, [get a test token](#getting-a-test-token) instead.
 
