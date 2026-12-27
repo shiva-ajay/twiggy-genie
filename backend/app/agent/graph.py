@@ -15,6 +15,7 @@ our code places the order, and only after the user says yes.
 """
 
 import json
+import logging
 import operator
 from collections.abc import Awaitable, Callable
 from dataclasses import dataclass
@@ -28,6 +29,7 @@ from langgraph.types import interrupt
 
 from app.agent.consent import is_yes
 from app.agent.llm import ask_model
+from app.agent.number_check import find_unknown_numbers
 from app.agent.prompts import (
     INSTRUCTIONS,
     write_cart_question,
@@ -44,6 +46,8 @@ from app.agent.tools import (
     Tools,
 )
 from app.core.tracing import Trace
+
+logger = logging.getLogger(__name__)
 
 MAX_TOOL_CALLS = 8  # for each message from the user
 MAX_USER_MESSAGES = 10  # how far back the AI can look
@@ -125,6 +129,11 @@ async def think(state: State, runtime: Run) -> dict[str, Any]:
     elif not message["content"]:
         message["content"] = "Sorry, I couldn't finish that. Could you say it another way?"
         runtime.stream_writer(("token", {"text": message["content"]}))
+
+    known_text = runtime.context.about_user + json.dumps(state["messages"], ensure_ascii=False)
+    unknown = find_unknown_numbers(message["content"], known_text)
+    if unknown:
+        logger.warning("Genie wrote numbers that aren't in our data: %s", ", ".join(unknown))
     return {"messages": [message]}
 
 

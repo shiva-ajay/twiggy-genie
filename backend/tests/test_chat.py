@@ -372,6 +372,22 @@ def test_the_ai_sees_the_new_cart(api: TestClient, ai: FakeAI) -> None:
     assert "\nAllergies: egg\n" in ai.requests[-1]["about_user"]
 
 
+def test_a_wrong_price_is_logged(
+    api: TestClient, ai: FakeAI, caplog: pytest.LogCaptureFixture
+) -> None:
+    headers = login(api)
+    caplog.set_level(logging.WARNING)
+    ai.script = [use("add_to_cart", dish_id="D2114"), say(f"Added for ₹{PRICE}.")]
+    _, chat = talk(api, headers, "add a dosa")
+    assert "aren't in our data" not in caplog.text
+    ai.script = [say("Yes, ₹777 is fine.")]  # the user's own number, after a ₹ sign
+    talk(api, headers, "is ₹777 enough?", chat)
+    assert "aren't in our data" not in caplog.text
+    ai.script = [say("Your dosa costs ₹99999.")]
+    talk(api, headers, "how much is it?", chat)
+    assert "aren't in our data: 99999" in caplog.text
+
+
 def test_genie_remembers_the_conversation(api: TestClient, ai: FakeAI) -> None:
     headers = login(api)
     ai.script = [say("What do you like?"), say("Dosa it is.")]
