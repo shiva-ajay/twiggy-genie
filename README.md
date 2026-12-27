@@ -226,7 +226,6 @@ uv run python -m evals.judge    # after run_evals; about 40 seconds and 3 cents
 ## Known limits
 
 - With an outside AI app, we can prove that an order was previewed, but not that a person said yes.
-- Genie can read the number in a restaurant's name, such as "Sweet Corner 85", as a price limit.
 - The dataset lists only 7 allergens. Fish isn't one, so Genie says that it can't check.
 - There is no password reset, and a token can't be cancelled early.
 
