@@ -170,3 +170,12 @@ def test_the_redis_password_is_not_logged(
 ) -> None:
     try_login(api)
     assert "my-secret" not in caplog.text
+
+
+def test_guests_are_limited_but_users_are_not(
+    api: TestClient, monkeypatch: pytest.MonkeyPatch, clock: dict[str, float]
+) -> None:
+    set_limit(monkeypatch, "guest_per_minute", 2)
+    path = "/api/restaurants/choices"
+    assert [api.get(path).status_code for _ in range(3)] == [200, 200, 429]
+    assert api.get(path, headers=login(api)).status_code == 200

@@ -8,7 +8,13 @@ import { EMPTY_PROFILE, ProfileFields } from "../components/profile/ProfileField
 // Only hides the link. The backend refuses signups by itself.
 const SIGNUP_OPEN = import.meta.env.VITE_SIGNUP_OPEN === "true";
 
-export function LoginPage({ onLogin }: { onLogin: (token: string) => void }) {
+type Props = {
+  reason: string; // such as "Log in to talk to Genie."
+  onLogin: (token: string) => void;
+  onBack: () => void;
+};
+
+export function LoginPage({ reason, onLogin, onBack }: Props) {
   const [isNew, setIsNew] = useState(false); // new = signing up
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -36,7 +42,7 @@ export function LoginPage({ onLogin }: { onLogin: (token: string) => void }) {
     <main className="form-page">
       <Genie />
       <h1>Twiggy Genie</h1>
-      <p>Say what you feel like eating. Genie finds it, and orders only after your yes.</p>
+      <p>{reason}</p>
 
       <form onSubmit={submit}>
         <h2>{isNew ? "Create your account" : "Log in"}</h2>
@@ -94,6 +100,9 @@ export function LoginPage({ onLogin }: { onLogin: (token: string) => void }) {
         </button>
       </form>
 
+      <button className="link" onClick={onBack}>
+        Back to the food
+      </button>
       {SIGNUP_OPEN && (
         <button
           className="link"

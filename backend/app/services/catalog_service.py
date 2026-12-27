@@ -307,6 +307,8 @@ async def get_menu(
 
 async def get_chat_allergens(session: AsyncSession, profile: Profile) -> list[str]:
     """Return the allergies the user mentioned in the chat. They are saved on the cart."""
+    if profile.user_id is None:
+        return []  # a guest has no cart
     query = select(Cart.extra_allergens).where(
         Cart.user_id == profile.user_id, Cart.status == "active"
     )

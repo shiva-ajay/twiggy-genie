@@ -9,14 +9,14 @@ import { createRoot } from "react-dom/client";
 import { createTestUser, getToken, saveToken } from "./api/api";
 import { App } from "./App";
 
-// Skip the login page while testing. DEV is false in the built app that we
-// deploy, so the real website always shows the login page.
+// Log in as a test user by itself while testing. DEV is false in the built app that we
+// deploy, so visitors of the real website are guests until they log in.
 const skipLogin = import.meta.env.DEV && import.meta.env.VITE_SKIP_LOGIN === "true";
 if (skipLogin && !getToken()) {
   try {
     saveToken((await createTestUser()).token);
   } catch {
-    // The backend isn't running. The login page will say so.
+    // The backend isn't running. The home page will say so.
   }
 }
 

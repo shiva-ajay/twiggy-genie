@@ -11,10 +11,11 @@ const NAMES: Record<Tab, string> = {
   profile: "Profile",
 };
 
-type Props = { open: Tab; dishCount: number; onOpen: (tab: Tab) => void };
+type Props = { open: Tab; isGuest: boolean; dishCount: number; onOpen: (tab: Tab) => void };
 
 // At the bottom on phones, at the top on computers. "Cart" opens the drawer, not a page.
-export function Tabs({ open, dishCount, onOpen }: Props) {
+// A guest has no profile, so that tab says "Log in".
+export function Tabs({ open, isGuest, dishCount, onOpen }: Props) {
   const avatar = useStore((store) => store.profile?.avatar);
   return (
     <nav className="tabs">
@@ -26,7 +27,7 @@ export function Tabs({ open, dishCount, onOpen }: Props) {
           onClick={() => onOpen(tab)}
         >
           {tab === "profile" && avatar ? <Avatar name={avatar} /> : <Icon name={tab} />}
-          {NAMES[tab]}
+          {tab === "profile" && isGuest ? "Log in" : NAMES[tab]}
           {tab === "cart" && dishCount > 0 && (
             <span className="count" key={dishCount}>
               {dishCount}

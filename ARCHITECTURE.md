@@ -84,7 +84,7 @@ twiggy-genie/
 │   ├── public/art/           # The finished pictures
 │   └── src/
 │       ├── main.tsx          # Starts the app
-│       ├── App.tsx           # Shows the login page or the home page
+│       ├── App.tsx           # Shows the home page, or the login page when it is needed
 │       ├── pages/            # LoginPage (also signup), HomePage, and its tabs: FoodPage (then RestaurantsPage and MenuPage), GeniePage, ProfilePage
 │       ├── components/       # The parts of a page
 │       │   ├── home/         # Hero, HowItWorks, and MagicDish (3D) with its dishModels and pixelPaint
@@ -258,7 +258,7 @@ Status is calculated from `placed_at` and the current time, so it stays correct 
 | `GET /api/profile`, `PUT /api/profile` | Read and update the profile |
 | `POST /api/auth/mcp-token` | Token for the user's own MCP client |
 | `POST /api/eval/token` | Fresh test user and token; exact contract in the problem statement |
-| `GET /api/restaurants`, `GET /api/restaurants/{id}/menu` | Search and menus. `dish` looks only at dish names, and `offset` with `limit` gives the next restaurants for the endless list. `sort` is `rating`, `time`, `price` or `distance` |
+| `GET /api/restaurants`, `GET /api/restaurants/{id}/menu` | Search and menus. `dish` looks only at dish names, and `offset` with `limit` gives the next restaurants for the endless list. `sort` is `rating`, `time`, `price` or `distance`. Without a token, a guest sees Hyderabad with no diet or allergies. A guest can only look: everything else needs a login |
 | `GET /api/restaurants/choices` | The dishes and cuisines that fit the user, for the start page |
 | `GET /api/cart`, `POST /api/cart/items` | Read and edit the cart |
 | `DELETE /api/cart/allergens/{allergen}` | Stop avoiding an allergen from the chat. Not an MCP tool, so an AI can't do it |
@@ -347,6 +347,7 @@ flowchart LR
 | `POST /api/chat` | 10 per minute and 100 per day, per user. 300 per day, per IP address. 500 per day for all test users together, because anyone can get a new test user |
 | `/mcp` | 120 per minute, per user |
 | Login and signup | 10 per minute, per IP |
+| Restaurants and menus without a token | 120 per minute, per IP |
 | `POST /api/eval/token` | 60 per minute, per IP |
 
 - The code is in `core/rate_limits.py`. A Redis counter is named after the user (or IP address) and the current minute or day, so each new minute starts from zero.
@@ -436,7 +437,7 @@ Finish each step's check before starting the next, and commit after each one.
 | `LLM_MODEL`, `LLM_FALLBACK_MODEL` | LiteLLM model names |
 | `OPENROUTER_API_KEY`, `LLM_GATEWAY_API_KEY` | Access to the AI models |
 | `LLM_TEMPERATURE`, `LLM_MAX_TOKENS`, `LLM_TIMEOUT_SECONDS` | How the models answer |
-| `CHAT_PER_MINUTE`, `CHAT_PER_DAY`, `CHAT_PER_DAY_PER_IP`, `CHAT_PER_DAY_TEST_USERS`, `LOGIN_PER_MINUTE`, `MCP_PER_MINUTE`, `EVAL_TOKENS_PER_MINUTE` | Rate limits (section 11) |
+| `CHAT_PER_MINUTE`, `CHAT_PER_DAY`, `CHAT_PER_DAY_PER_IP`, `CHAT_PER_DAY_TEST_USERS`, `GUEST_PER_MINUTE`, `LOGIN_PER_MINUTE`, `MCP_PER_MINUTE`, `EVAL_TOKENS_PER_MINUTE` | Rate limits (section 11) |
 | `LANGFUSE_PUBLIC_KEY`, `LANGFUSE_SECRET_KEY`, `LANGFUSE_BASE_URL` | Tracing. Empty keys = nothing is recorded |
 | `FRONTEND_ORIGIN` | Allowed CORS origin |
 | `TRAVEL_SPEED_KMPH`, `ROAD_FACTOR` | ETA assumptions |

@@ -16,6 +16,8 @@ Genie finds dishes that fit, fills the cart, shows the bill, and orders only aft
 | MCP server | `https://twiggy-genie-api-jg19.onrender.com/mcp` |
 | API docs | https://twiggy-genie-api-jg19.onrender.com/docs |
 
+Anyone can look at the restaurants and menus. Adding to the cart, ordering and Genie need a login.
+
 **Test logins**
 
 | Email | Profile |
@@ -211,7 +213,7 @@ npm run dev
 
 Open http://localhost:5173 and create an account. If the backend runs somewhere else, change `VITE_API_URL` in `frontend/.env`. `npm run build` makes the files to deploy, in `frontend/dist`.
 
-To test without logging in, set `VITE_SKIP_LOGIN=true` in `frontend/.env`. The app then opens as a new test user. This works only with `npm run dev`; the built app always shows the login page.
+To test without logging in, set `VITE_SKIP_LOGIN=true` in `frontend/.env`. The app then opens as a new test user. This works only with `npm run dev`; in the built app, everyone starts as a guest.
 
 The design follows [SWIGGY_DESIGN_RULES.md](SWIGGY_DESIGN_RULES.md). All pictures are our own pixel art, drawn by the code in `frontend/art`. After changing that code, run `npm run art` to make the pictures again.
 

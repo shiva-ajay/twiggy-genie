@@ -41,11 +41,12 @@ type Props = {
   busy: boolean;
   happy: boolean;
   still: boolean;
+  isGuest: boolean;
   onAsk: (message: string) => void;
 };
 
 // The start page. Its links open RestaurantsPage and MenuPage (see usePlace.ts).
-export function FoodPage({ busy, happy, still, onAsk }: Props) {
+export function FoodPage({ busy, happy, still, isGuest, onAsk }: Props) {
   const profile = useStore((store) => store.profile); // null = loading
   const home = useStore((store) => store.home);
   const foodVersion = useStore((store) => store.foodVersion);
@@ -72,7 +73,10 @@ export function FoodPage({ busy, happy, still, onAsk }: Props) {
 
       <section className="page">
         <h2>Pick a dish</h2>
-        <p>{profile ? describeProfile(profile) : "Checking your diet and allergies"}</p>
+        <p>
+          {isGuest && "All kinds of food. Log in to see only what suits your diet and allergies."}
+          {!isGuest && (profile ? describeProfile(profile) : "Checking your diet and allergies")}
+        </p>
         {error && (
           <div className="error box" role="alert">
             {error}

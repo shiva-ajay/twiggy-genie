@@ -268,11 +268,38 @@ def test_hidden_instructions_never_appear(api: TestClient) -> None:
         assert row["description"] not in reply
 
 
+def test_a_guest_can_look_at_the_food(api: TestClient) -> None:
+    """Without a token: the same food as a new user in Hyderabad who eats everything."""
+    user = login(api, city="Hyderabad", diet="nonveg")
+    for path in ("", "?dish=dosa&sort=price", "/choices", "/R004/menu"):
+        guest_reply = api.get(f"/api/restaurants{path}")
+        assert guest_reply.status_code == 200
+        assert guest_reply.json() == api.get(f"/api/restaurants{path}", headers=user).json()
+
+
+def test_a_guest_can_only_look(api: TestClient) -> None:
+    for method, path in [
+        ("GET", "/api/cart"),
+        ("POST", "/api/cart/items"),
+        ("DELETE", "/api/cart/allergens/peanut"),
+        ("POST", "/api/orders/preview"),
+        ("POST", "/api/orders"),
+        ("GET", "/api/orders"),
+        ("GET", "/api/profile"),
+        ("GET", "/api/conversations"),
+        ("POST", "/api/chat"),
+        ("POST", "/mcp"),
+    ]:
+        assert api.request(method, path, json={}).status_code == 401, path
+
+
+def test_a_bad_token_is_not_a_guest(api: TestClient) -> None:
+    """Otherwise someone whose login expired would see food that is unsafe for them."""
+    assert api.get("/api/restaurants", headers=bearer("bad-token")).status_code == 401
+
+
 def test_bad_requests(api: TestClient) -> None:
     headers = login(api)
-    assert api.get("/api/restaurants").status_code == 401
-    assert api.get("/api/restaurants/R001/menu").status_code == 401
-    assert api.get("/api/restaurants/choices").status_code == 401
     for bad in (
         {"max_prise": 300},  # misspelt filter
         {"cuisine": "Martian"},

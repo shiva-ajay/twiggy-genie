@@ -8,11 +8,14 @@ import type { CartTools } from "../components/food/DishCard";
 import { GenieButton } from "../components/genie/GenieButton";
 import { LocationBar } from "../components/profile/LocationBar";
 import { LocationForm } from "../components/profile/LocationForm";
+import { EMPTY_PROFILE } from "../components/profile/ProfileFields";
+import { LoginPrompt } from "../components/shared/LoginPrompt";
 import { Loading, MenuSkeleton, RestaurantSkeletons } from "../components/shared/Skeleton";
 import { type Tab, Tabs } from "../components/shared/Tabs";
 import { useChat } from "../hooks/useChat";
 import { readPlace, usePlace } from "../hooks/usePlace";
 import { useStore } from "../store/store";
+import { DEFAULT_CITY } from "../utils/location";
 import type { Dish, OrderSummary, Profile } from "../types/types";
 import { flyToCart } from "../utils/flyToCart";
 import { FoodPage } from "./FoodPage";
@@ -33,8 +36,16 @@ type NewFood = {
 const FINISHED = ["DELIVERED", "CANCELLED"];
 const ORDER_REFRESH_MS = 5000;
 const HAPPY_MS = 1500;
+// Someone who isn't logged in. The backend uses the same city, and shows them all food.
+const GUEST: Profile = { ...EMPTY_PROFILE, city: DEFAULT_CITY, diet: "nonveg" };
 
-export function HomePage({ onLogOut }: { onLogOut: () => void }) {
+type Props = {
+  isGuest: boolean;
+  onNeedLogin: (reason: string) => void; // opens the login page
+  onLogOut: () => void;
+};
+
+export function HomePage({ isGuest, onNeedLogin, onLogOut }: Props) {
   const [tab, setTab] = useState<Tab>("food");
   const place = usePlace();
   const { search, restaurantId } = readPlace(place);
@@ -82,6 +93,7 @@ export function HomePage({ onLogOut }: { onLogOut: () => void }) {
   }
 
   function load() {
+    if (isGuest) return setProfile(GUEST); // nothing else to load
     attempt(async () => {
       await loadProfile();
       await Promise.all([refresh(), chat.loadConversations()]);
@@ -120,6 +132,7 @@ export function HomePage({ onLogOut }: { onLogOut: () => void }) {
 
   // Genie needs to know where to deliver before it can search, so it asks that first.
   function ask(message: string) {
+    if (isGuest) return onNeedLogin("Log in to order with Genie.");
     setCartOpen(false);
     setTab("genie");
     if (profile?.address) sendMessage(message);
@@ -139,7 +152,11 @@ export function HomePage({ onLogOut }: { onLogOut: () => void }) {
     attempt(() => chat.open(id));
   }
 
+  const logIn = () => onNeedLogin("Welcome back.");
+
   function openTab(name: Tab) {
+    if (isGuest && name === "profile") return logIn();
+    if (isGuest && name === "genie") return onNeedLogin("Log in to order with Genie.");
     if (name === "cart") return setCartOpen(true);
     if (name === "orders") setOpenOrder(null); // the whole list
     if (name === "food" && tab === "food") location.hash = ""; // back to the start page
@@ -173,6 +190,7 @@ export function HomePage({ onLogOut }: { onLogOut: () => void }) {
   }
 
   function addOneDish(dish: Dish, avoid: string[]) {
+    if (isGuest) return onNeedLogin(`Log in to add ${dish.name} to your cart.`);
     async function save(replaceCart: boolean) {
       setCart(await addDish(dish.id, avoid, replaceCart));
       cheer();
@@ -236,7 +254,9 @@ export function HomePage({ onLogOut }: { onLogOut: () => void }) {
       <button onClick={() => setError("")}>Hide</button>
     </p>
   );
-  const cartAndOrders = (
+  const cartAndOrders = isGuest ? (
+    <LoginPrompt title="Your cart" text="Log in to add dishes and order them." onLogIn={logIn} />
+  ) : (
     <>
       <CartPanel
         busy={chat.busy}
@@ -263,9 +283,9 @@ export function HomePage({ onLogOut }: { onLogOut: () => void }) {
           <img src="/art/icon.png" alt="" width={56} height={56} />
           <span>Twiggy Genie</span>
         </p>
-        {profile && <LocationBar profile={profile} onSaved={handleProfileSaved} />}
+        {!isGuest && profile && <LocationBar profile={profile} onSaved={handleProfileSaved} />}
       </header>
-      <Tabs open={tab} dishCount={dishCount} onOpen={openTab} />
+      <Tabs open={tab} isGuest={isGuest} dishCount={dishCount} onOpen={openTab} />
 
       <main>
         {hasFailed && (
@@ -283,6 +303,7 @@ export function HomePage({ onLogOut }: { onLogOut: () => void }) {
             busy={chat.busy || !profile}
             happy={happy}
             still={noMotion}
+            isGuest={isGuest}
             onAsk={ask}
           />
         </div>
@@ -312,7 +333,14 @@ export function HomePage({ onLogOut }: { onLogOut: () => void }) {
                 />
               </div>
             )}
-            {tab === "genie" && (
+            {isGuest && tab === "orders" && (
+              <LoginPrompt
+                title="Your orders"
+                text="Log in to see your orders and track them."
+                onLogIn={logIn}
+              />
+            )}
+            {!isGuest && tab === "genie" && (
               <GeniePage
                 chat={chat}
                 tools={tools}
@@ -322,7 +350,7 @@ export function HomePage({ onLogOut }: { onLogOut: () => void }) {
                 onOpen={openChat}
               />
             )}
-            {tab === "orders" && (
+            {!isGuest && tab === "orders" && (
               <div className="tab-page">
                 <OrdersPage
                   busy={chat.busy}
@@ -360,7 +388,7 @@ export function HomePage({ onLogOut }: { onLogOut: () => void }) {
       )}
 
       {tab === "food" && place === "" && profile && (
-        <GenieButton eatsMeat={profile.diet === "nonveg"} onOpen={() => setTab("genie")} />
+        <GenieButton eatsMeat={profile.diet === "nonveg"} onOpen={() => openTab("genie")} />
       )}
 
       {cartOpen && (

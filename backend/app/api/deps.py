@@ -10,7 +10,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.config import get_settings
 from app.core.errors import not_authenticated
 from app.core.rate_limits import DAY, MINUTE, check_limit
-from app.db.models import User
+from app.db.models import Profile, User
 from app.db.session import get_session_factory
 from app.services import user_service
 
@@ -23,6 +23,7 @@ async def get_session() -> AsyncIterator[AsyncSession]:
 
 Session = Annotated[AsyncSession, Depends(get_session)]
 _bearer = HTTPBearer(auto_error=False)
+GUEST_CITY = "Hyderabad"  # the same as DEFAULT_CITY on the website
 
 
 async def get_current_user(
@@ -60,6 +61,26 @@ def get_ip(request: Request) -> str:
     if get_settings().render and "CF-Connecting-IP" in request.headers:
         return request.headers["CF-Connecting-IP"]
     return request.client.host if request.client else "unknown"
+
+
+async def get_viewer(
+    request: Request,
+    session: Session,
+    credentials: Annotated[HTTPAuthorizationCredentials | None, Depends(_bearer)],
+) -> Profile:
+    """Who is looking at the food: the logged-in user, or a guest.
+
+    A guest has no diet or allergies, and is never saved. Guests can only look: the cart,
+    orders, profile and chat use CurrentUser, which refuses them.
+    """
+    if credentials is None:
+        await check_limit("guest", get_ip(request), get_settings().guest_per_minute, MINUTE)
+        return Profile(city=GUEST_CITY, diet="nonveg", allergens=[])
+    user = await user_service.get_user_by_token(session, credentials.credentials)
+    return await user_service.get_profile(session, user)
+
+
+Viewer = Annotated[Profile, Depends(get_viewer)]
 
 
 async def limit_login(request: Request) -> None:
