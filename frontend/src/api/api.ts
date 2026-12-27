@@ -104,7 +104,30 @@ export const createTestUser = () =>
   });
 
 export const getProfile = () => getJson<Profile>("GET", "/api/profile");
-export const saveProfile = (profile: Profile) => getJson<Profile>("PUT", "/api/profile", profile);
+
+// Saves only what the user changed in a form. before = the profile when the form opened.
+// The backend replaces the whole profile, and an open form can be old: Genie or another device
+// may have saved an allergy since. So we get the newest profile first, and change only that.
+export async function saveProfileChanges(before: Profile, after: Profile): Promise<Profile> {
+  const newest = await getProfile();
+  const changes: Partial<Profile> = {};
+  for (const key of Object.keys(after) as (keyof Profile)[]) {
+    if (after[key] !== before[key]) Object.assign(changes, { [key]: after[key] });
+  }
+
+  // The address, city and map location belong together.
+  const { address, city, lat, lng } = after;
+  const hasMoved = ["address", "city", "lat", "lng"].some((key) => key in changes);
+  if (hasMoved) Object.assign(changes, { address, city, lat, lng });
+
+  // Remove only the allergies that the user removed here, and keep new ones from elsewhere.
+  const removed = before.allergens.filter((name) => !after.allergens.includes(name));
+  const kept = newest.allergens.filter((name) => !removed.includes(name));
+  const added = after.allergens.filter((name) => !before.allergens.includes(name));
+  changes.allergens = [...kept, ...added];
+
+  return getJson<Profile>("PUT", "/api/profile", { ...newest, ...changes });
+}
 
 export const searchRestaurants = (filters: Record<string, string>) =>
   getJson<SearchResult>("GET", `/api/restaurants?${new URLSearchParams(filters)}`);

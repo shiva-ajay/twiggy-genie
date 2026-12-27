@@ -716,7 +716,7 @@ Every push to `main` updates the live site. Migrations are run by hand. `backend
 
 - **Consent in outside apps.** We can prove that an order was previewed, but not that a person, rather than their AI, said yes.
 - **"Keep my cart".** After Genie asks about replacing the cart, our code allows the replacement for that one dish in the next message. Understanding the answer is up to the AI.
-- **Saving the profile replaces all of it, and the last save wins.** A form left open on a second device can overwrite a newer change, including an allergy.
+- **`PUT /api/profile` replaces the whole profile.** The web app gets the newest profile first and changes only what the user changed, so an old form can't delete a newer allergy. Two saves at the same moment can still overwrite each other.
 - **Numbers in restaurant names.** Genie can read the 85 in "Sweet Corner 85" as a price limit.
 - **Only 7 allergens are listed** in the dataset. Fish isn't one of them, so Genie says that it can't check.
 - **Tokens can't be cancelled early,** except by changing `JWT_SECRET`, which logs everyone out.

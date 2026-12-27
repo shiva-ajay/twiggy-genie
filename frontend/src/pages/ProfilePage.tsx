@@ -1,6 +1,6 @@
 import { type FormEvent, useState } from "react";
 
-import { saveProfile } from "../api/api";
+import { saveProfileChanges } from "../api/api";
 import { AvatarPicker } from "../components/profile/AvatarPicker";
 import { ClearCartQuestion } from "../components/profile/ClearCartQuestion";
 import { ProfileFields } from "../components/profile/ProfileFields";
@@ -16,6 +16,7 @@ type Props = {
 };
 
 export function ProfilePage({ saved, still, onSaved, onStill, onLogOut }: Props) {
+  const [opened, setOpened] = useState(saved); // before the user changed anything here
   const [profile, setProfile] = useState(saved);
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
@@ -30,21 +31,22 @@ export function ProfilePage({ saved, still, onSaved, onStill, onLogOut }: Props)
 
   function submit(event: FormEvent) {
     event.preventDefault();
-    if (hasCart && profile.city !== saved.city) setIsAsking(true);
+    if (hasCart && profile.city !== opened.city) setIsAsking(true);
     else save();
   }
 
   function answer(yes: boolean) {
     setIsAsking(false);
     if (yes) save();
-    else change({ ...profile, city: saved.city });
+    else change({ ...profile, city: opened.city });
   }
 
   async function save() {
     setError("");
     setBusy(true);
     try {
-      const changed = await saveProfile(profile);
+      const changed = await saveProfileChanges(opened, profile);
+      setOpened(changed);
       setProfile(changed); // the backend tidies the name and phone number
       onSaved(changed);
       setMessage("Profile saved.");

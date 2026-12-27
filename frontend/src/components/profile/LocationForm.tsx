@@ -1,6 +1,6 @@
 import { type FormEvent, useState } from "react";
 
-import { saveProfile } from "../../api/api";
+import { saveProfileChanges } from "../../api/api";
 import { useStore } from "../../store/store";
 import type { Profile } from "../../types/types";
 import { CITIES, findCity, getCurrentPlace } from "../../utils/location";
@@ -53,7 +53,8 @@ export function LocationForm({ profile, onSaved }: Props) {
   }
 
   function save() {
-    attempt(async () => onSaved(await saveProfile({ ...profile, ...place, city, address })));
+    const changed = { ...profile, ...place, city, address };
+    attempt(async () => onSaved(await saveProfileChanges(profile, changed)));
   }
 
   function answer(yes: boolean) {
