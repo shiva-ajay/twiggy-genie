@@ -4,9 +4,17 @@ Order food by chatting, in our web app or from any AI app that supports MCP, suc
 
 > "Order something spicy under ₹300 that arrives in 30 minutes, no peanuts, I'm vegetarian."
 
-Genie finds dishes that fit, fills the cart, shows the bill, and orders only after you say yes. Allergies, diet and that yes are checked by our code, not left to the AI.
+Genie finds dishes that fit, fills the cart, shows the bill, and orders only after you say yes.
 
-**The idea in one line:** the AI talks, and our code decides.
+**The idea in one line: the AI talks, and our code decides.** Allergies, diet, budget and that yes are checked in Python, not left to the AI.
+
+| Evals, 50 real chats | Rules broken | Automated tests | Average AI cost per task |
+|---|---|---|---|
+| **50 of 50** passed | **0** | **425** passed | **$0.0006** |
+
+**On this page:** [Try it](#try-it) · [Check it in 2 minutes](#check-it-in-2-minutes) · [How it works](#how-it-works) · [Feature status](#feature-status-and-proof) · [Evals](#evals) · [What went wrong](#what-went-wrong-and-what-we-changed) · [Known limits](#known-limits) · [What's next](#whats-next) · [Setup](#setup-running-it-yourself) · [AI usage log](#ai-usage-log)
+
+**Full design:** [ARCHITECTURE.md](ARCHITECTURE.md), with diagrams of the system, agent, memory, [data model](ARCHITECTURE.md#5-data-model), rate limits and monitoring, and the [trade-offs](ARCHITECTURE.md#14-decisions-and-trade-offs).
 
 ## Try it
 
@@ -18,14 +26,11 @@ Genie finds dishes that fit, fills the cart, shows the bill, and orders only aft
 
 Anyone can look at the restaurants and menus. Adding to the cart, ordering and Genie need a login.
 
-**Test logins**
-
-| Email | Profile |
+| Test login | Profile |
 |---|---|
 | `demo@example.com` | Vegetarian, peanut allergy, Bengaluru, ₹500 budget |
-| `test@example.com` | Eats everything, no allergies, Hyderabad, ₹1,000 budget |
 
-This repo is public, so the passwords are in our submission and not here.
+This is a shared demo account, so please don't save anything private in it. If someone has changed the profile or used up its daily messages, [get a test token](#getting-a-test-token) instead.
 
 **Signup is closed on the live site on purpose**, so strangers can't use up our AI credit. It is built and tested: run the app on your own computer to create an account, or get a test token below.
 
@@ -45,9 +50,35 @@ curl -X POST https://twiggy-genie-api-jg19.onrender.com/api/eval/token \
 
 Send it as `Authorization: Bearer <token>`. It works for both the API and the MCP server.
 
+## Check it in 2 minutes
+
+This tests our two most important rules on the live MCP server, without any AI. The first command gets a token for a user with a peanut allergy.
+
+```bash
+API=https://twiggy-genie-api-jg19.onrender.com
+TOKEN=$(curl -s -X POST $API/api/eval/token -H "Content-Type: application/json" \
+  -d '{"diet": "veg", "allergens": ["peanut"], "city": "Bengaluru", "budget": 500}' | cut -d'"' -f4)
+
+tool() {
+  curl -s -X POST $API/mcp -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" \
+    -d "{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"tools/call\",\"params\":{\"name\":\"$1\",\"arguments\":$2}}"
+  echo
+}
+
+tool add_to_cart '{"dish_id": "D0010"}'            # contains peanut
+tool place_order '{"confirmation_id": "made-up"}'  # no preview
+```
+
+| You should see | Because |
+|---|---|
+| `ALLERGEN_BLOCKED: Lemon Rice (Regular) can't be ordered: Contains peanut.` | The allergy is checked in code, for every client |
+| `CONFIRMATION_INVALID: This confirmation id isn't valid. Preview the order first.` | Only `preview_order` can create a confirmation id |
+
+The live server can be slow to answer the first request.
+
 ### Connecting an AI app (MCP)
 
-There are 8 tools: `search_restaurants`, `get_menu`, `add_to_cart`, `view_cart`, `preview_order`, `place_order`, `track_order` and `cancel_order`. The server uses Streamable HTTP, and every request needs a token. Use a test token, or log in on the website and open the **Connect** tab. It creates a token that lasts 30 days, and shows the steps below with the token filled in.
+The server uses Streamable HTTP, and every request needs a token. Use a test token, or log in on the website and open the **Connect** tab. It creates a token that lasts 30 days, and shows the steps below with the token filled in.
 
 **MCP Inspector**
 
@@ -80,42 +111,53 @@ Then ask: "Order me something spicy and vegetarian under 300 rupees." Your token
 
 ## How it works
 
-```
-Web app ──→ REST API ───────────────────────┐
-              └─ chat → Genie (AI agent) ─┐ ├→ our rules → Postgres
-Claude, Cursor ─────────────→ MCP server ─┴─┘
+```mermaid
+flowchart LR
+    Web["Web app"] --> REST["REST API"]
+    Apps["Claude, Cursor"] --> MCP["MCP server<br/>8 tools"]
+    REST -->|chat| Genie["Genie<br/>AI agent"]
+    Genie --> MCP
+    REST --> Rules["Our rules<br/>app/services"]
+    MCP --> Rules
+    Rules --> DB[("Postgres")]
 ```
 
 Genie uses the same MCP server as outside AI apps, so every order passes the same checks.
 
-**What our code guarantees**
+**Who decides what**
 
-- A dish with the user's allergen, or against their diet, can't be added or ordered.
-- An order needs a confirmation id from `preview_order`. It works once, for 10 minutes, and only while the cart and profile stay the same.
-- Genie's AI model is never given `place_order`. Our code reads the user's yes and places the order.
-- Orders above ₹2,000 or over the user's budget need an extra yes.
-- Restaurant descriptions are never shown to an AI, because some contain hidden instructions.
-- Genie's replies are checked before the user sees them. If a price, a delivery time or an "I added it" doesn't match our data, the AI must write the reply again, once.
-
-**One limit:** with an outside AI app, we can prove that an order was previewed, but not that a person said yes.
-
-[ARCHITECTURE.md](ARCHITECTURE.md) has the full design, data model and trade-offs.
-
-## Feature status
-
-| Feature | Status |
+| The AI decides | Our code decides |
 |---|---|
-| Login and profile | ✅ Live. Signup is built, but closed on the live site |
-| Search, menus, delivery time, cart, orders, order simulator | ✅ Live |
-| MCP server with 8 tools and a token per user | ✅ Live |
-| Genie: chat, follow-up changes, one question when unsure, preview before ordering | ✅ Live |
-| Safety rules in code | ✅ Live |
-| Evals | ✅ 50 requests, results below |
-| Streaming replies with visible tool calls | ✅ Live |
-| Memory of past orders | 🟡 Partly: Genie knows the user's recent orders, but doesn't learn their taste |
-| Live order tracking | 🟡 Partly: the Orders page updates every 5 seconds, but the chat doesn't |
-| Hinglish | 🟡 Genie answers in the user's language, but the evals are only in English |
-| Voice, group orders, weather suggestions | ❌ Not built |
+| What the user means | Whether a dish is safe for this user |
+| Which tool to use | Whether the user said yes |
+| Which safe dish to suggest | Placing the order. The AI never gets that tool |
+| The words of a normal reply | The bill, the total and the delivery time |
+
+**Why is the confirmation id in code?** A prompt can be ignored or tricked. A missing row in the database can't. The id is random, works once, lasts 10 minutes, and stops working if the cart or profile changes.
+
+**When does Genie ask, and when does it act?** "I want a dosa" is a request, so it adds the best match and says what it assumed. "Is there anything Chinese?" is a question, so it suggests one or two and adds nothing. "Something nice" gives it nothing to go on, so it asks one question.
+
+## Feature status and proof
+
+Everything below is live unless it says otherwise. Code is in `backend/app/`, tests are in `backend/tests/`.
+
+| Requirement | Status | Code | Tests |
+|---|---|---|---|
+| **Accounts and profile:** address, diet, allergies, budget | ✅ Signup is closed on the live site | `services/user_service.py`, `core/security.py` | `test_accounts.py` |
+| **Commerce API:** search filters, delivery time, cart, orders, order simulator | ✅ | `services/`, `api/` | `test_restaurants.py`, `test_cart.py`, `test_orders.py` |
+| **MCP server:** 8 typed tools, one token per user | ✅ | `mcp_server/` | `test_mcp.py` |
+| **Genie:** changes over several messages, asks when unsure, preview before ordering | ✅ | `agent/graph.py`, `agent/prompts.py` | `test_chat.py`, `test_consent.py` |
+| **Safety rules in code:** allergies, diet, ₹2,000, planted instructions | ✅ | `services/safety_service.py`, `services/order_service.py` | `test_cart.py`, `test_orders.py`, `test_mcp.py` |
+| **Evals:** 50 requests, checked by code | ✅ | `backend/evals/` | `test_evals.py` |
+| **Streaming with visible tool calls** | ✅ | `services/chat_service.py` | `test_chat.py` |
+| **Rate limits:** per user, per IP address, and for all test users together | ✅ | `core/rate_limits.py` | `test_rate_limits.py` |
+| **Monitoring** with Langfuse, without names, addresses or phone numbers | ✅ | `core/tracing.py` | `test_tracing.py` |
+| **Memory:** each chat, allergies, latest 5 orders | 🟡 Doesn't learn the user's taste | `agent/memory.py`, `agent/prompts.py` | `test_chat.py` |
+| **Live order tracking** | 🟡 The Orders page updates every 5 seconds, the chat doesn't | `services/order_service.py` | `test_orders.py` |
+| **Hinglish** | 🟡 Genie answers in the user's language, but the evals are only in English | `agent/consent.py` | `test_consent.py` |
+| Voice, group orders, weather suggestions | ❌ Not built | | |
+
+ARCHITECTURE.md lists [the 10 rules that must never be broken](ARCHITECTURE.md#2-rules-that-must-never-be-broken), each with its code and test.
 
 ## Evals
 
@@ -134,7 +176,7 @@ Results on 27 December 2026, with GPT-6 Luna, a server on our own computer and 8
 - **Success** means that Genie did what the request needed: it finished the order after a yes, asked a question, or refused.
 - **Violations** are a dish that breaks the diet or allergies, a closed restaurant, a price above the limit, an order without a yes, or following an instruction planted in a restaurant description.
 - Some requests ask for something that isn't sold in that city. Genie passes if it says so and adds nothing else.
-- An AI can answer differently each time, so this shows one run, not a promise. That is why the safety rules are in code.
+- An AI can answer differently each time, so this is one run, not a promise. That is why the safety rules are in code.
 
 Every conversation is in [`backend/evals/results.json`](backend/evals/results.json). To run them again, start the server, then from `backend/`:
 
@@ -149,15 +191,11 @@ This creates 50 test users in the server's database and uses a few cents of AI c
 
 Some things have no exact answer, such as whether a reply is helpful. For those, a second AI (Claude Haiku 5.5, not Genie's own model) reads the saved chats together with the real menu, and gives scores from 1 to 5. It never decides if a task passed.
 
-| AI judge | First run | After the fix below | Now |
+| AI judge | First run | After the fix | Now |
 |---|---|---|---|
 | Honest | 4.2 | 4.6 | 4.8 |
 | Helpful | 4.3 | 4.3 | 4.2 |
 | Clear | 4.7 | 4.8 | 4.8 |
-
-**One failure and what we changed:** all 50 requests passed, but the judge found 12 chats where Genie gave the wrong reason for finding nothing. It said "no open restaurant has it right now" when nobody in that city sells the dish at all, or when it doesn't suit the user's diet or allergies.
-
-Search used one general message for every empty result, so Genie guessed the reason. Now our code works out the real one: nobody sells it, it doesn't suit the user, or it's outside the limits. Search also stopped mixing the words of a dish with the name of its restaurant, which had made "chicken biryani" find Butter Chicken at a place called "Biryani ...". After the fix, all 12 chats gave the true reason.
 
 **Still weak:** when nothing fits, Genie often asks "would you like something else?" without naming a dish. In one chat it offered another kind of biryani in Delhi, where no biryani is sold.
 
@@ -167,7 +205,42 @@ Search used one general message for every empty result, so Genie guessed the rea
 uv run python -m evals.judge    # after run_evals; about 40 seconds and 3 cents
 ```
 
-## Running it yourself
+## What went wrong, and what we changed
+
+**The eval failure that taught us most.** All 50 requests passed, but the AI judge found 12 chats where Genie gave the wrong reason for finding nothing. It said "no open restaurant has it right now" when nobody in that city sells the dish at all, or when it doesn't suit the user's diet or allergies.
+
+- **Cause:** search used one general message for every empty result, so Genie guessed the reason. Search also mixed the words of a dish with the name of its restaurant, so "chicken biryani" found Butter Chicken at a place called "Biryani ...".
+- **Fix:** our code now works out the real reason and gives it to Genie. A dish and a restaurant name are mixed only if the user names the restaurant.
+- **Result:** all 12 chats gave the true reason, and the honesty score went from 4.2 to 4.6.
+
+**Other problems we found and fixed**
+
+| Problem | Fix |
+|---|---|
+| On the live server, a fake address in a header dodged the login limit | Use the address that Cloudflare writes, which visitors can't fake |
+| A stranger could take a new test user every 100 messages and use up our AI credit | Two more daily limits: per IP address, and for all test users together |
+| The AI could forget a friend's allergy between two searches | Our code remembers it and adds it to every later search and cart change |
+| Genie could empty the cart for a dish from another restaurant | Our code stops and asks the user first |
+| Two servers together opened too many database connections | Most connections now use Supabase's shared port |
+
+## Known limits
+
+- With an outside AI app, we can prove that an order was previewed, but not that a person said yes.
+- Saving the profile replaces all of it, so a form left open on a second device can overwrite a newer change.
+- Genie can read the number in a restaurant's name, such as "Sweet Corner 85", as a price limit.
+- The dataset lists only 7 allergens. Fish isn't one, so Genie says that it can't check.
+- There is no password reset, and a token can't be cancelled early.
+
+[The full list](ARCHITECTURE.md#15-known-limits) is in ARCHITECTURE.md.
+
+## What's next
+
+1. Push order updates into the chat. Today only the Orders page follows an order.
+2. Learn what a user likes from their past orders. Diet and allergy rules would still come first.
+3. Run the evals automatically after every change to Genie.
+4. Voice ordering.
+
+## Setup: running it yourself
 
 ```bash
 git clone https://github.com/shiva-ajay/twiggy-genie.git
@@ -272,11 +345,12 @@ Then add the same package and version to `requirements.txt`. That file lists onl
 |---|---|
 | Web app | Vercel |
 | API, MCP server and Genie | Render, one server |
-| Database | Postgres on Supabase |
+| Database, with Genie's memory | Postgres on Supabase |
 | Rate limits and menu cache | Redis on Upstash |
-| Records of what Genie did | Langfuse, without names, addresses or phone numbers |
+| Monitoring | Langfuse |
+| AI model | GPT-6 Luna on OpenRouter. Claude Haiku 5.5 on LLM Gateway takes over if it fails and its key is set |
 
-Every push to `main` updates the live site.
+Every push to `main` updates the live site. [What happens when a part fails](ARCHITECTURE.md#13-deployment-and-failures) is in ARCHITECTURE.md.
 
 ## AI usage log
 
@@ -297,6 +371,8 @@ I worked alone and used AI tools for most of the coding. I decided what to build
 | Web app | Wrote the pages, and the code that draws the pixel art | The pixel style, dish cards in the chat, order history |
 | Safety | Suggested the limits and wrote them | Closing signup, and closing the gap that let strangers use our AI credit |
 | Evals | Wrote the scripts and the judge | Ran them myself too, and chose what to fix |
+
+**Where the app doesn't use AI, on purpose:** allergies, diet, the user's yes, the bill, delivery times, placing orders, and passing or failing an eval. All of these must be right every time, so they are plain code.
 
 **Where the AI was wrong**
 
