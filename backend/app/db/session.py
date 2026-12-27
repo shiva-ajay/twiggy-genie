@@ -37,8 +37,11 @@ def get_engine() -> AsyncEngine | None:
         return None
     return create_async_engine(
         url,
+        # Supabase allows 15 connections in total. Each server opens at most 7: 5 here and 2
+        # in agent/memory.py. So two servers fit, such as the old and new one in a deploy.
+        # When all are busy, a request waits for a free one instead of failing.
         pool_size=5,
-        max_overflow=5,
+        max_overflow=0,
         pool_pre_ping=True,  # replaces connections the server has dropped
         connect_args={"connect_timeout": 5},
         hide_parameters=True,  # keeps emails and hashes out of error logs

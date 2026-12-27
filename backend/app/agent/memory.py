@@ -24,8 +24,8 @@ async def open_memory() -> AsyncIterator[AsyncPostgresSaver | None]:
     pool = AsyncConnectionPool(
         url.set(drivername="postgresql").render_as_string(hide_password=False),
         min_size=1,
-        max_size=3,
-        timeout=5,  # seconds to wait for a free connection
+        max_size=2,  # see the limit in db/session.py
+        timeout=15,  # seconds to wait for a free connection
         open=False,
         check=AsyncConnectionPool.check_connection,  # replaces dropped connections
         # LangGraph needs the first three settings.
