@@ -359,6 +359,18 @@ def test_the_ai_knows_the_user_but_not_the_secrets(
         assert secret not in everything
 
 
+def test_the_ai_sees_the_new_cart(api: TestClient, ai: FakeAI) -> None:
+    headers = login(api)
+    ai.script = [use("add_to_cart", dish_id="D2114"), say("It's in your cart.")]
+    _, chat = talk(api, headers, "add a dosa")
+    assert "Cart: empty" in ai.requests[0]["about_user"]
+    assert f"Cart: 1 x {DISHES['D2114']['name']}" in ai.requests[1]["about_user"]
+
+    ai.script = [use("save_allergy", allergens=["egg"]), say("Saved in your profile.")]
+    talk(api, headers, "I'm allergic to eggs", chat)
+    assert "\nAllergies: egg\n" in ai.requests[-1]["about_user"]
+
+
 def test_genie_remembers_the_conversation(api: TestClient, ai: FakeAI) -> None:
     headers = login(api)
     ai.script = [say("What do you like?"), say("Dosa it is.")]
@@ -541,6 +553,9 @@ def test_two_orders_one_by_one(api: TestClient, ai: FakeAI, database: Engine) ->
     assert "Shall I place this order?" in events["done"]["reply"]
     assert "Message from the app" not in events["done"]["reply"]
     assert in_cart(api, headers) == [other]
+    # When the AI went on, it saw an empty cart and the order that was just placed.
+    assert "Cart: empty" in ai.requests[-2]["about_user"]
+    assert "(D2114) from" in ai.requests[-2]["about_user"].split("Latest orders")[1]
 
     events, _ = talk(api, headers, "yes", chat)  # each order needs its own yes
     assert count_orders(database) == before + 2

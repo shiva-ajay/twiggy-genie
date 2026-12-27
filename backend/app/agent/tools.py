@@ -31,6 +31,7 @@ logger = logging.getLogger(__name__)
 PLACE_ORDER = "place_order"
 ADD_TO_CART = "add_to_cart"
 SEARCH = "search_restaurants"
+CANCEL_ORDER = "cancel_order"
 SAVE_ALLERGY = "save_allergy"
 
 SAVE_ALLERGY_TOOL = {

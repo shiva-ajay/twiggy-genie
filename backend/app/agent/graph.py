@@ -16,6 +16,7 @@ our code places the order, and only after the user says yes.
 
 import json
 import operator
+from collections.abc import Awaitable, Callable
 from dataclasses import dataclass
 from typing import Annotated, Any, Literal, TypedDict
 
@@ -34,7 +35,14 @@ from app.agent.prompts import (
     write_order_placed,
     write_questions,
 )
-from app.agent.tools import ADD_TO_CART, PLACE_ORDER, SAVE_ALLERGY, SEARCH, Tools
+from app.agent.tools import (
+    ADD_TO_CART,
+    CANCEL_ORDER,
+    PLACE_ORDER,
+    SAVE_ALLERGY,
+    SEARCH,
+    Tools,
+)
 from app.core.tracing import Trace
 
 MAX_TOOL_CALLS = 8  # for each message from the user
@@ -62,6 +70,7 @@ class Context:
     tools: Tools
     about_user: str
     trace: Trace
+    read_about_user: Callable[[], Awaitable[str]]  # reads the cart, profile and orders again
 
 
 Genie = CompiledStateGraph[State, Context]
@@ -126,6 +135,7 @@ async def use_tools(state: State, runtime: Run) -> dict[str, Any]:
     next_dish = state.get("next_dish")
     avoid = state.get("avoid") or []
     used = state["tool_calls_used"]
+    something_changed = False
 
     for call in state["messages"][-1]["tool_calls"]:
         name, inputs = call["function"]["name"], call["function"]["arguments"]
@@ -142,6 +152,8 @@ async def use_tools(state: State, runtime: Run) -> dict[str, Any]:
             if result.ok and name in (SEARCH, ADD_TO_CART):
                 # Remember new ones, so the AI can't forget them in a later search.
                 avoid = sorted({*avoid, *json.loads(inputs).get("exclude_allergens", [])})
+            if result.ok and name in (ADD_TO_CART, SAVE_ALLERGY, CANCEL_ORDER):
+                something_changed = True
             event = {"tool": name, "ok": result.ok, "error": result.error}
             if result.ok and name == SEARCH:
                 # The app shows restaurant cards or dish cards, whichever the user asked for.
@@ -175,6 +187,9 @@ async def use_tools(state: State, runtime: Run) -> dict[str, Any]:
                 # The AI doesn't need the address or the confirmation id.
                 answer = "The app is now showing the order and asking the user to confirm."
         results.append({"role": "tool", "tool_call_id": call["id"], "content": answer})
+
+    if something_changed and not preview and not cart_question:  # the AI is asked again next
+        runtime.context.about_user = await runtime.context.read_about_user()
 
     return {
         "messages": results,
@@ -248,6 +263,7 @@ async def place_order(state: State, runtime: Run) -> dict[str, Any]:
     if next_dish:  # tell the AI to go on with the second order
         runtime.stream_writer(("token", {"text": "\n\n"}))
         messages.append({"role": "user", "content": write_next_order(next_dish)})
+        runtime.context.about_user = await runtime.context.read_about_user()
     return {
         "messages": messages,
         "preview": None,

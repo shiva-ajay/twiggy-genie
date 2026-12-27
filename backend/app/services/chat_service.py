@@ -24,7 +24,7 @@ from app.db.models import Conversation, Message, Profile
 from app.db.session import get_session_factory
 from app.schemas.chat import ConversationOutput, ConversationSummary, MessageOutput
 from app.schemas.user import ProfileOutput
-from app.services import cart_service, order_service
+from app.services import cart_service, order_service, user_service
 
 logger = logging.getLogger(__name__)
 
@@ -123,6 +123,14 @@ async def tell_genie_about_user(session: AsyncSession, profile: Profile) -> str:
     )
 
 
+async def read_about_user(token: str) -> str:
+    """The same text again, after Genie changed the cart, the profile or an order."""
+    async with get_session_factory()() as session:
+        user = await user_service.get_user_by_token(session, token)
+        profile = await user_service.get_profile(session, user)
+        return await tell_genie_about_user(session, profile)
+
+
 async def answer(
     genie: Genie,
     conversation_id: uuid.UUID,
@@ -189,7 +197,12 @@ async def run_genie(
 
     order_placed = ""
     async with connect_tools(token, trace) as tools:
-        context = Context(tools=tools, about_user=about_user, trace=trace)
+        context = Context(
+            tools=tools,
+            about_user=about_user,
+            trace=trace,
+            read_about_user=lambda: read_about_user(token),
+        )
         async for event in genie.astream(
             start,
             config,
