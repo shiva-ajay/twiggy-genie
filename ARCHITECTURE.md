@@ -1,8 +1,8 @@
 # Twiggy Genie: Architecture
 
-Twiggy Genie lets people order food by chatting, either in our own web app or from any MCP client such as Cursor or Claude. Parts of sections 8 to 12 describe steps that are still to come. This file says what we are building, with which tools, under which rules, and in what order.
+Twiggy Genie lets people order food by chatting, either in our own web app or from any MCP client such as Cursor or Claude. This file says what we are building, with which tools, under which rules, and in what order.
 
-**Status:** the database, REST API and MCP server are built. Tick the boxes in [section 13](#13-build-steps) as steps are finished.
+**Status:** built and live. The [README](README.md) has the links and says which features are finished.
 
 **For coding agents:** read the problem statement first (kept out of this public repo), then this file. Work through section 13 in order. The rules in [section 2](#2-rules-that-must-never-be-broken) override everything else here. If a change contradicts this file, update this file in the same commit.
 
@@ -355,7 +355,7 @@ flowchart LR
 - The MCP and eval limits are deliberately generous so the hidden tests aren't blocked.
 - If Redis is down or not set, each server counts in its own memory. Ordering keeps working.
 - **Known limit:** someone can send 10 messages at the end of one minute and 10 more at the start of the next. The daily limit still holds.
-- **Docker:** `backend/Dockerfile` builds the server that Render runs. It installs the exact versions from `uv.lock` and doesn't run as root. `.dockerignore` lets in only the code and the package list, so `.env` can never get into the image. Migrations are still run by hand.
+- **Docker:** `backend/Dockerfile` builds the same server for any host that runs Docker. Render doesn't use it yet: it installs the packages and starts the server directly. The image has the exact versions from `uv.lock` and doesn't run as root. `.dockerignore` lets in only the code and the package list, so `.env` can never get into the image. Migrations are still run by hand.
 - **On Render:** every request comes through Cloudflare, so the login and test-token limits use the address in its `CF-Connecting-IP` header. `X-Forwarded-For` isn't used, because a visitor can write a fake address in it. Behind another proxy, change `get_ip` in `api/deps.py`.
 - Also set a spending cap in the model provider's dashboard.
 
@@ -410,7 +410,7 @@ Finish each step's check before starting the next, and commit after each one.
   *Check: every test in section 10 passes, apart from the agent ones.*
 - [x] **6. MCP server.** The 8 tools and token auth.
   *Check: a full order works from MCP Inspector.*
-- [ ] **7. First deployment.** Backend, frontend, CORS and secrets.
+- [x] **7. First deployment.** Backend, frontend, CORS and secrets.
   *Check: a full order works on the live `/mcp` from a real client.*
 - [x] **8. Agent.** Graph, memory, pause and streaming.
   *Check: the example request reaches a preview, and nothing is ordered before "yes".*
@@ -461,7 +461,7 @@ Finish each step's check before starting the next, and commit after each one.
 | Question | Current default |
 |---|---|
 | Which AI models? | GPT-6 Luna on OpenRouter first, then Claude Haiku 5.5 on LLM Gateway. They use separate accounts, so one running out of credits doesn't stop Genie. The evals may change this |
-| Where to host? | Not chosen. The backend must stay awake, and everything must stay up until 31 January |
+| Where to host? | Backend on Render, web app on Vercel. A request every 10 minutes keeps the free backend awake. Everything must stay up until 31 January |
 | Enforce `open_hours` as well as `is_open`? | No, show a warning. The brief only names `is_open`, and strict hours could fail tests run at night |
 | Add dishes from another city? | Search stays in the user's city. Adding by id is allowed, but ordering is refused, because food can't travel between cities. Adding stays possible because the organisers' tests use D0001 (Bengaluru) and their example user is in Pune |
 | Does the budget cover the whole order? | Yes, the whole cart |
