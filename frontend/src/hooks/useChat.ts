@@ -37,6 +37,11 @@ export function useChat({ onCart, onProfileChanged, onOrderPlaced, onError }: Op
         return setConversationId(data.id);
       case "token":
         return changeReply((reply) => ({ ...reply, content: reply.content + data.text }));
+      case "token_undo": // the main AI failed halfway, and the backup starts again
+        return changeReply((reply) => ({
+          ...reply,
+          content: reply.content.slice(0, -data.text.length),
+        }));
       case "tool_start":
         return changeReply((reply) => ({
           ...reply,

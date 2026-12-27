@@ -61,6 +61,7 @@ class FakeAI:
         trace: Any,
         may_use_tools: bool,
         on_text: Callable[[str], None],
+        on_undo: Callable[[str], None],
     ) -> Any:
         self.requests.append(
             {

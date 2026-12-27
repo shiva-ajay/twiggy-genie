@@ -222,8 +222,18 @@ def test_fallback_takes_over_in_the_middle_of_a_reply(
 ) -> None:
     openrouter, gateway = providers
     openrouter.breaks_off = True
-    assert ask().content == "Let me look."
+    screen = []  # what the user sees
+    reply = asyncio.run(
+        ask_model(
+            *SYSTEM, QUESTION, TOOLS, NO_TRACE,
+            on_text=screen.append,
+            on_undo=lambda text: screen.append(f"<undo {text}>"),
+        )
+    )  # fmt: skip
+    assert reply.content == "Let me look."
     assert len(gateway.requests) == 1
+    # The half reply is removed before the fallback starts again.
+    assert screen == ["Let me ", "<undo Let me >", "Let me ", "look."]
 
 
 def test_tools_can_be_switched_off(providers: tuple[FakeProvider, FakeProvider]) -> None:

@@ -33,12 +33,14 @@ async def ask_model(
     trace: Trace,
     may_use_tools: bool = True,
     on_text: Callable[[str], None] = lambda text: None,
+    on_undo: Callable[[str], None] = lambda text: None,
 ) -> Any:
     """Send the conversation to the main model and return its reply.
 
     instructions must be the same text every time, so the AI provider can cache it.
     Everything that changes, such as the cart and the time, belongs in about_user.
     on_text gets the reply piece by piece, so the user can read along.
+    on_undo gets the unfinished text of a model that failed, so the page can remove it.
     If the model fails for any reason, such as no credits left, a limit or an
     outage, the fallback model gets the same conversation.
     """
@@ -51,6 +53,7 @@ async def ask_model(
         seen = [{"role": "system", "content": about_user}, *messages]
         step = trace.start("generation", "ask the AI", seen, model=model)
         first_text_at = None
+        shown = ""  # what the user has read so far
         try:
             stream = await litellm.acompletion(
                 **connection,
@@ -68,12 +71,15 @@ async def ask_model(
                 first_text_at = first_text_at or datetime.now(UTC)
                 pieces.append(piece)
                 if piece.choices and piece.choices[0].delta.content:
+                    shown += piece.choices[0].delta.content
                     on_text(piece.choices[0].delta.content)
             reply = litellm.stream_chunk_builder(pieces, messages=messages)
         except OpenAIError as error:  # LiteLLM uses these errors for every provider
             # Only the type: the full message could contain part of the conversation.
             logger.warning("Model %s failed: %s", model, type(error).__name__)
             step.finish(error=type(error).__name__)
+            if shown:
+                on_undo(shown)
             continue
         if reply is None or not reply.choices:
             logger.warning("Model %s sent an empty reply", model)

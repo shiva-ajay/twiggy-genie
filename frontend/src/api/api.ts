@@ -131,6 +131,7 @@ export type ChatEvent =
   | { name: "token"; data: { text: string } }
   | { name: "tool_start"; data: { tool: string } }
   | { name: "tool_end"; data: ToolCall }
+  | { name: "token_undo"; data: { text: string } }
   | { name: "cart_updated"; data: Cart }
   | { name: "profile_updated"; data: { saved_allergies: string[] } }
   | { name: "confirmation_required"; data: { question: string } }

@@ -315,7 +315,7 @@ flowchart LR
 - **Model access:** `agent/llm.py` is the only file that uses LiteLLM. If the main model fails for any reason, such as no credits left, the fallback gets the same conversation. The models and their settings come from environment variables.
 - **Prompt caching:** the tools and fixed instructions come first, followed by a mark, and only then the user's details. The provider remembers everything up to the mark for about 30 minutes. The log shows how much came from the cache.
 
-`POST /api/chat` streams these events: `conversation`, `token`, `tool_start`, `tool_end`, `cart_updated`, `profile_updated`, `cart_question`, `confirmation_required`, `order_placed`, `error`, `done`. The `done` event holds the complete reply, which replaces the text shown so far. AI models often send a whole reply within a fraction of a second, so the web app (`useTyping.ts`) shows it word by word. Cards and buttons appear when the text is complete.
+`POST /api/chat` streams these events: `conversation`, `token`, `token_undo` (remove a half reply, because the backup AI starts again), `tool_start`, `tool_end`, `cart_updated`, `profile_updated`, `cart_question`, `confirmation_required`, `order_placed`, `error`, `done`. The `done` event holds the complete reply, which replaces the text shown so far. AI models often send a whole reply within a fraction of a second, so the web app (`useTyping.ts`) shows it word by word. Cards and buttons appear when the text is complete.
 
 ## 10. Guardrails
 

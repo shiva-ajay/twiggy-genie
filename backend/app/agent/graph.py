@@ -106,6 +106,7 @@ async def think(state: State, runtime: Run) -> dict[str, Any]:
         trace=runtime.context.trace,
         may_use_tools=may_use_tools,
         on_text=lambda text: runtime.stream_writer(("token", {"text": text})),
+        on_undo=lambda text: runtime.stream_writer(("token_undo", {"text": text})),
     )
 
     message: dict[str, Any] = {"role": "assistant", "content": reply.content or ""}
